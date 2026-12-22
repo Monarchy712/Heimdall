@@ -91,7 +91,7 @@ export async function loadSaved(holder: Addr, get: GetJson): Promise<Saved> {
     const command = `The command line can scan it: npm run heimdall -- scan ${holder}`;
     if (size < 0 && tokens.tokens[holder]) throw new LoadError("not a treasury", `This is the contract of a token. By design it can read every balance and payment of its holders. Look up a holder instead. ${command}`);
     if (size < 0 && bucket.idle.includes(holder)) throw new LoadError("not a treasury", `This is the contract of an app. It never held a confidential token and never let anybody move or read one. It can read ${size === -1 ? "a value" : "values"} that its users gave it. ${command}`);
-    if (size < 0) throw new LoadError("too large", `This address has ${-size} events, too many for a web page. It is probably an app, not a treasury. ${command}`);
+    if (size < 0) throw new LoadError("too large", `This address has ${-size} events, too many for a web page. That is normal for an app. It can also mean that somebody sent it many worthless events. ${command}`);
     const own = size && !bucket.rows[holder] ? ((await read(ownFile(holder), again)) as OwnFile | null) : null;
     const { block } = index.asOf;
     if ([bucket.block, shared.block, tokens.block, ...(own ? [own.block] : [])].some((b) => b !== block) || (size && !bucket.rows[holder] && !own)) {
@@ -183,9 +183,9 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
 
   // Is a value that is new to the holder new at all? (P5-A2)
   const saved = reduce(mergeLogs(s.file?.logs ?? [], s.delegations).map(toEvent), from);
-  const late = lateValues(saved, logs.map(toEvent), holder);
+  const late = lateValues(saved, logs.map(toEvent), holder, new Set(s.file?.meta.contracts ?? []));
   const made = new Map<Hex, Set<Hex>>();
-  await pool([...new Set(late.map((l) => l.tx))].slice(0, 60), p.lanes, async (tx) => {
+  await pool([...new Set(late.flatMap((l) => l.tx ?? []))].slice(0, 60), p.lanes, async (tx) => {
     try {
       made.set(tx, madeIn((await ask(() => p.rpc.getReceipt!(tx))).logs));
     } catch {

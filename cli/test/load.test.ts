@@ -128,7 +128,7 @@ describe("when the saved history cannot be used, nothing is shown", () => {
     expect((await run(holder, get)).phase).toBe("current");
   });
   it("tells how to scan an address that is too large", async () => {
-    await expect(run(holder, change(/^b\//, (v) => ({ ...v, holders: { [holder]: -43_353 } })))).rejects.toThrow(`43353 events, too many for a web page. It is probably an app, not a treasury. The command line can scan it: npm run heimdall -- scan ${holder}`);
+    await expect(run(holder, change(/^b\//, (v) => ({ ...v, holders: { [holder]: -43_353 } })))).rejects.toThrow(`43353 events, too many for a web page. That is normal for an app. It can also mean that somebody sent it many worthless events. The command line can scan it: npm run heimdall -- scan ${holder}`);
   });
 });
 

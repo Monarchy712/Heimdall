@@ -2,7 +2,7 @@ import { getAddress } from "viem";
 import { CHAIN, WILDCARD } from "../lib/chains.js";
 import type { Hex } from "../lib/rpc.js";
 import { before, low, type Addr, type Pos } from "./events.js";
-import type { Delegation, State, Transfer } from "./reducer.js";
+import { givenBy, type Delegation, type Grant, type State, type Transfer } from "./reducer.js";
 import type { Meta } from "./tape.js";
 
 /**
@@ -137,13 +137,19 @@ export interface Summary {
   mayBeOlder: number;
   /** totals that the holder gave to auditors with ScopedDisclosure: access it chose, so not for review, but always shown */
   totalsDisclosed: { totals: number; auditors: Addr[] };
+  /** accounts that can move, per token: any contract can say that it is a known token and that everybody is an operator */
+  movable: { token: string; accounts: number }[];
+  /** tokens that also sent events of a known kind that cannot be read. A permission may be missing */
+  unclear: string[];
 }
 
 export interface Own {
   /** the token, or for app values the app */
   token: Addr;
   type: keyof Count;
-  /** both sides of the transfer, or the operator whose limit this is */
+  /** other tokens that gave the holder this value and say that it was a transfer or balance of theirs */
+  also?: Addr[];
+  /** both sides of the transfer, or the operator whose limit this is. If several tokens claim the value: those that all of them name */
   parties: Set<Addr>;
   /** the holder's transfers with this amount */
   transfers?: Transfer[];
@@ -153,6 +159,7 @@ const zero = (): Count => ({ amounts: 0, balances: 0, appValues: 0 });
 const total = (c: Count) => c.amounts + c.balances + c.appValues;
 
 const ANY = low(WILDCARD);
+const NONE: Addr = `0x${"0".repeat(40)}`;
 const DISCLOSURE = new Set<Addr>(CHAIN.disclosureContracts);
 const FOREVER = 4_102_444_800; // 1 Jan 2100: anything later is shown as "no expiry"
 export const show = (a: Addr) => getAddress(a);
@@ -168,54 +175,104 @@ export const values = (c: Count) => {
  * - An amount is the holder's if it is in a transfer to or from the holder AND the contract that emitted the transfer is
  *   the one that gave the holder access. Without the second condition, a fake token could name someone else's handle in
  *   its event and make its author look like the other side of a real transfer.
+ *   If several contracts meet it for one value, nobody can say which is the real token. Each one counts as a token of the
+ *   holder, and an account is the other side only if all of them say so: a false claim can add to the report, but it
+ *   never hides anything.
  * - Any other value is the holder's if the holder is the first wallet that got access to it. Contracts may come earlier:
  *   an app often lets a helper contract compute the value first. A holder that is itself a contract must be the first
  *   account after the one that gave the access. If someone else came first (an amount shared with an auditor, a pool
  *   total), the value is counted as shared, not as the holder's.
  * - Such a value is a balance if the token gave it in a transaction with one of the holder's transfers, otherwise it is
- *   an app value.
+ *   an app value. For a balance, only the token's own grants say who came first: a payer's contract can make the same
+ *   encrypted value a moment earlier and open it to anybody (P6-C2).
+ * - The current balance is the last one that the token opened before its last transfer event of that transaction. Some
+ *   tokens open one more value after the event, and anybody can make a freezable token do that. If nothing was opened
+ *   before the event, it is the last one after it.
  */
 export function ownValues(s: State, holder: Addr, contracts: ReadonlySet<Addr>) {
   const own = new Map<Hex, Own>();
-  const inTx = new Set<string>();
-  const latestBalance = new Map<Addr, Hex>();
+  /** `token|transaction`: the last transfer event of the holder in it */
+  const inTx = new Map<string, Pos>();
+  const claims = new Map<Hex, Map<Addr, Transfer[]>>();
+  const newest = new Map<Addr, { h: Hex; pos: Pos; early: boolean }>();
   let unknown = 0;
   let unreadable = 0;
   for (const t of s.transfers.get(holder) ?? []) {
     // Some tokens open the new balance to the holder, but not the amount. Only the token's own values are looked up by
     // this key, so an event from any other contract changes nothing. Checked against 42 real balances (P5-A1).
-    inTx.add(`${t.token}|${t.pos.hash}`);
-    const g = s.grants.get(t.amount)?.get(holder);
-    if (!g || g.caller !== t.token) {
+    inTx.set(`${t.token}|${t.pos.hash}`, t.pos);
+    if (!givenBy(s.grants.get(t.amount)?.get(holder), t.token)) {
       if (s.grants.has(t.amount)) unreadable++;
       else unknown++;
       continue;
     }
-    const o = own.get(t.amount) ?? { token: t.token, type: "amounts" as const, parties: new Set<Addr>(), transfers: [] };
-    o.parties.add(t.from).add(t.to);
-    o.transfers!.push(t);
-    own.set(t.amount, o);
+    const c = claims.get(t.amount) ?? new Map<Addr, Transfer[]>();
+    claims.set(t.amount, c.set(t.token, [...(c.get(t.token) ?? []), t]));
+  }
+  for (const [h, c] of claims) {
+    const first = s.grants.get(h)!.get(holder)!.caller;
+    const token = c.has(first) ? first : [...c.keys()][0]!;
+    const sides = [...c.values()].map((ts) => new Set(ts.flatMap((t) => [t.from, t.to])));
+    const also = [...c.keys()].filter((t) => t !== token);
+    own.set(h, { token, type: "amounts", parties: new Set([...sides[0]!].filter((a) => sides.every((x) => x.has(a)))), transfers: [...c.values()].flat(), ...(also.length ? { also } : {}) });
   }
   const shared = new Map<Addr, number>();
   for (const h of s.handlesOf.get(holder) ?? []) {
     if (own.has(h)) continue;
     const grants = s.grants.get(h)!;
-    const { caller, pos } = grants.get(holder)!;
-    // The same rule as for amounts: only the contract that gave the holder this value can say that it is a limit.
-    const limit = s.limits.get(h);
-    if (limit && limit.holder === holder && limit.token === caller) {
-      own.set(h, { token: caller, type: "appValues", parties: new Set([limit.operator]), limit: true });
+    const mine = grants.get(holder)!;
+    // The same rule as for amounts: only a contract that gave the holder this value can say that it is a limit.
+    const limiter = giversOf(mine).find((c) => s.limits.has(`${h}|${c}|${holder}`));
+    if (limiter) {
+      own.set(h, { token: limiter, type: "appValues", parties: new Set(s.limits.get(`${h}|${limiter}|${holder}`)), limit: true });
       continue;
     }
-    const first = [...grants.keys()].find((a) => a !== caller && (contracts.has(holder) || !contracts.has(a)));
-    if (first !== holder || caller === holder) shared.set(caller, (shared.get(caller) ?? 0) + 1);
-    else if (inTx.has(`${caller}|${pos.hash}`)) {
-      own.set(h, { token: caller, type: "balances", parties: new Set() });
-      latestBalance.set(caller, h);
-    } else own.set(h, { token: caller, type: "appValues", parties: new Set() });
+    const [token, ...also] = giversOf(mine).filter((c) => c !== holder && inTx.has(`${c}|${givenBy(mine, c)!.hash}`) && firstReader(grants, c, holder, contracts, true) === holder);
+    if (!token) {
+      const { caller } = mine;
+      if (caller === holder || firstReader(grants, caller, holder, contracts, false) !== holder) shared.set(caller, (shared.get(caller) ?? 0) + 1);
+      else own.set(h, { token: caller, type: "appValues", parties: new Set() });
+      continue;
+    }
+    own.set(h, { token, type: "balances", parties: new Set(), ...(also.length ? { also } : {}) });
+    for (const t of [token, ...also]) {
+      const pos = givenBy(mine, t)!;
+      const x = { h, pos, early: before(pos, inTx.get(`${t}|${pos.hash}`)!) < 0 };
+      const y = newest.get(t);
+      if (!y || (x.pos.block - y.pos.block || x.pos.tx - y.pos.tx || Number(x.early) - Number(y.early) || x.pos.log - y.pos.log) > 0) newest.set(t, x);
+    }
   }
-  return { own, shared, latestBalance, unknown, unreadable };
+  return { own, shared, latestBalance: new Map([...newest].map(([t, x]) => [t, x.h])), unknown, unreadable };
 }
+/** The token of a value, or all of them if several claim it. */
+export const tokensOfValue = (o: Own): Addr[] => (o.also ? [o.token, ...o.also] : [o.token]);
+/** Everybody who gave this access. */
+export const giversOf = (g: Grant): Addr[] => (g.also ? [g.caller, ...g.also.keys()] : [g.caller]);
+/**
+ * The account whose value this probably is: the first one that got it, not counting contracts. For a holder that is
+ * itself a contract, contracts count too, and so they do for a total of our own disclosure contract: it opens the total
+ * to the holder first, who may be a multisig, and then to the auditor. `strict`: only what `caller` itself gave counts.
+ */
+export function firstReader(grants: ReadonlyMap<Addr, Grant>, caller: Addr, holder: Addr, contracts: ReadonlySet<Addr>, strict: boolean): Addr | undefined {
+  const every = contracts.has(holder) || DISCLOSURE.has(caller);
+  let best: { a: Addr; pos: Pos } | undefined;
+  for (const [a, g] of grants) {
+    if (a === caller || (!every && contracts.has(a))) continue;
+    if (!strict) return a; // they are in the order in which each account got its first access
+    const pos = givenBy(g, caller);
+    if (pos && (!best || before(pos, best.pos) < 0)) best = { a, pos };
+  }
+  return best?.a;
+}
+
+/** Every token that the report says something about. */
+export const tokensNamed = (s: State, holder: Addr, own: ReadonlyMap<Hex, Own>): Set<Addr> =>
+  new Set([
+    ...[...own.values()].filter((o) => o.type !== "appValues").flatMap(tokensOfValue),
+    ...[...s.operators.values()].filter((o) => o.holder === holder).map((o) => o.token),
+    ...(s.observers.get(holder)?.keys() ?? []),
+    ...[...s.delegations.values()].filter((d) => d.delegator === holder).map((d) => d.contract),
+  ]);
 
 /**
  * `unsure`: values that may be older than the saved history (core/fresh.ts). Only the web page has any. They are counted
@@ -226,7 +283,6 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   const contracts = new Set(meta.contracts);
   const { own, shared, latestBalance, unknown, unreadable } = ownValues(s, holder, contracts);
   const kind = (a: Addr): Kind => (contracts.has(a) ? "contract" : "wallet");
-  const sym = (t: Addr) => meta.tokens[t]?.symbol || show(t);
   const held = new Map<Addr, Count>();
   const apps = new Map<Addr, number>();
   for (const o of own.values()) {
@@ -235,16 +291,31 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       apps.set(o.token, (apps.get(o.token) ?? 0) + 1);
       continue;
     }
-    const c = held.get(o.token) ?? zero();
-    c[o.type]++;
-    held.set(o.token, c);
+    for (const t of tokensOfValue(o)) {
+      const c = held.get(t) ?? zero();
+      c[o.type]++;
+      held.set(t, c);
+    }
   }
   const tokens = [...held.keys()].sort();
-  const observerNow = (t: Addr, a: Addr) => s.observers.find((o) => o.token === t && o.account === a && !o.to)?.observer ?? null;
+  const observerNow = (t: Addr) => {
+    const o = s.observers.get(holder)?.get(t)?.at(-1);
+    return o && !o.to ? o.observer : null;
+  };
+  // Any contract can use the name of a known token. If two tokens in this report share a name, each is shown with its
+  // address, so that no sentence about one can be taken for the other (P6-C2).
+  const named = tokensNamed(s, holder, own);
+  const users = new Map<string, number>();
+  for (const t of named) users.set(meta.tokens[t]?.symbol ?? "", (users.get(meta.tokens[t]?.symbol ?? "") ?? 0) + 1);
+  const sym = (t: Addr) => {
+    const name = meta.tokens[t]?.symbol;
+    if (!name) return show(t);
+    return (users.get(name) ?? 0) > (named.has(t) ? 1 : 0) ? `${name} at ${show(t)}` : name;
+  };
 
   // Who can move the tokens
   // A token that gave the holder a value may hold tokens for it, also when it reports no payment.
-  const gave = new Set([...(s.handlesOf.get(holder) ?? [])].filter((h) => !own.get(h)?.limit).map((h) => s.grants.get(h)!.get(holder)!.caller));
+  const gave = new Set([...(s.handlesOf.get(holder) ?? [])].filter((h) => !own.get(h)?.limit).flatMap((h) => giversOf(s.grants.get(h)!.get(holder)!)));
   const canMove: Mover[] = [];
   const canMoveLater: Mover[] = [];
   let expiredOperators = 0;
@@ -260,11 +331,12 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     const reason = later
       ? `Can move ${o.limit ? "" : "any "}${sym(o.token)} you receive later${o.limit ? ", up to an encrypted limit" : ""}${o.limit && t !== "no expiry" ? "," : ""}${when}.`
       : `Can move ${o.limit ? "up to an encrypted limit" : "any amount"} of your ${sym(o.token)}${when}.${held.has(o.token) ? "" : " This token reports no payments to you, so we cannot tell whether you hold any now."}`;
-    (later ? canMoveLater : canMove).push({ account: show(o.operator), kind: kind(o.operator), token: sym(o.token), tokenAddress: show(o.token), layout: o.layout, level: "REVIEW", until: t, limit: o.limit, reason, set: at(o.pos) });
+    (later ? canMoveLater : canMove).push({ account: show(o.operator), kind: kind(o.operator), token: sym(o.token), tokenAddress: show(o.token), layout: s.layouts.get(o.token) ?? o.layout, level: "REVIEW", until: t, limit: o.limit, reason, set: at(o.pos) });
   }
   const observers: Observer[] = [];
-  for (const w of s.observers) {
-    if (w.account !== holder || w.to || w.observer === holder) continue;
+  for (const list of s.observers.get(holder)?.values() ?? []) {
+    const w = list.at(-1)!;
+    if (w.to || w.observer === holder) continue;
     const later = !held.has(w.token);
     observers.push({ account: show(w.observer), kind: kind(w.observer), token: sym(w.token), tokenAddress: show(w.token), later, reason: later ? `Will read every ${sym(w.token)} payment and balance you receive later, as your observer.` : `Reads every new ${sym(w.token)} payment and balance of yours, as your observer.`, set: at(w.from) });
   }
@@ -281,7 +353,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       const g = s.grants.get(h)!;
       if (!g.has(d.delegator) || (d.contract !== ANY && !g.has(d.contract))) continue;
       c[o.type]++;
-      if (latestBalance.get(o.token) === h) current.add(sym(o.token));
+      for (const t of tokensOfValue(o)) if (latestBalance.get(t) === h) current.add(sym(t));
     }
     return { c, current: [...current].sort() };
   };
@@ -301,7 +373,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     const reason = mine
       ? `You let it decrypt everything you can read on ${scope}, ${when}: ${what} so far.`
       : held.has(d.delegator)
-        ? `The token contract ${sym(d.delegator)} lets it read every holder's amounts, ${when}. Only the token's owner can end this.`
+        ? `The token contract ${sym(d.delegator)} lets it read ${d.contract === ANY || d.contract === d.delegator ? "every holder's amounts" : `the amounts that ${scope} can read too`}, ${when}. Only the token's owner can end this.`
         : `Can read ${what} of yours ${when}, because ${show(d.delegator)} can and lets it.`;
     const entry: Delegate = { delegator: show(d.delegator), account: show(d.delegate), kind: kind(d.delegate), level: "REVIEW", scope, contract: show(d.contract), until: until(d.expiry), count: c, currentBalanceOf: current, reason, set: at(d.pos) };
     if (mine) delegates.push(entry);
@@ -342,7 +414,8 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       // says nothing about the holder's other values (ADR-009).
       // Heimdall's own disclosure contracts are known by address. They have no owner and no upgrade, and give an auditor
       // the total only, on the holder's own order (ADR-014).
-      const role = DISCLOSURE.has(a) && g.caller === holder ? "Heimdall's disclosure contract" : DISCLOSURE.has(o.token) && g.caller === o.token && a !== o.token ? "the auditor of a total you disclosed" : a === o.token ? (o.type === "appValues" && !o.limit ? "the app itself" : "token") : !o.parties.has(a) ? null : o.limit ? "an operator, for its own limit" : "other side of a transfer";
+      const tokenGave = givenBy(g, o.token);
+      const role = DISCLOSURE.has(a) && givenBy(g, holder) ? "Heimdall's disclosure contract" : DISCLOSURE.has(o.token) && tokenGave && a !== o.token ? "the auditor of a total you disclosed" : a === o.token ? (o.type === "appValues" && !o.limit ? "the app itself" : "token") : !o.parties.has(a) ? null : o.limit ? "an operator, for its own limit" : "other side of a transfer";
       if (role) {
         if (role === "the auditor of a total you disclosed") totals.add(h);
         r.roles.add(role);
@@ -350,16 +423,23 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
         continue;
       }
       r.review[o.type]++;
-      if (latestBalance.get(o.token) === h) r.current.add(sym(o.token));
-      const others = [...o.parties].filter((p) => p !== holder);
-      const wasOperator = (x: Addr) => s.operators.has(`${o.token}|${x}|${a}`);
-      const watched = (x: Addr) => s.observers.filter((w) => w.token === o.token && w.account === x && w.observer === a);
+      for (const t of tokensOfValue(o)) if (latestBalance.get(t) === h) r.current.add(sym(t));
+      // The zero address is the other side of a mint or a burn. It chooses nobody.
+      const others = [...o.parties].filter((p) => p !== holder && p !== NONE);
+      // A permission explains the access only if it was there first.
+      const wasOperator = (x: Addr) => {
+        const first = s.operators.get(`${o.token}|${x}|${a}`)?.first;
+        return !!first && !!tokenGave && before(first, tokenGave) < 0;
+      };
+      const watched = (x: Addr) => (s.observers.get(x)?.get(o.token) ?? []).filter((w) => w.observer === a && !!tokenGave && w.from.block <= tokenGave.block);
       const mine = watched(holder);
       let code: Why;
       let last: Pos | null = null;
-      if (g.caller === holder) code = "you-allowed";
-      else if (g.caller === a) code = "self-grant";
-      else if (g.caller !== o.token) code = o.transfers?.some((t) => t.to === holder && t.from === g.caller && contracts.has(t.from) && fundedBefore(o.token, a, t.from, t.pos)) ? "probable-payer" : "re-share";
+      // Whoever gave it first counts, but nobody can hide what the holder or the token gave by giving it a moment before.
+      const from = g.caller === holder || g.caller === o.token ? g.caller : givenBy(g, holder) ? holder : tokenGave ? o.token : g.caller;
+      if (from === holder) code = "you-allowed";
+      else if (from === a) code = "self-grant";
+      else if (from !== o.token) code = o.transfers?.some((t) => t.to === holder && t.from === from && contracts.has(t.from) && fundedBefore(o.token, a, t.from, t.pos)) ? "probable-payer" : "re-share";
       else if (o.type === "appValues") code = "app-allowed";
       else if (mine.length) {
         last = mine.at(-1)!.to;
@@ -373,7 +453,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       let q = r.reasons.get(key);
       if (!q) r.reasons.set(key, (q = { code, token: o.token, count: zero(), via: new Set(), example: { handle: h, block: g.pos.block, tx: g.pos.hash }, last }));
       q.count[o.type]++;
-      if (code === "re-share" || code === "app-allowed" || code === "probable-payer") q.via.add(g.caller);
+      if (code === "re-share" || code === "app-allowed" || code === "probable-payer") q.via.add(from);
     }
   }
   const text = (r: Group, account: Addr): string => {
@@ -400,9 +480,9 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       case "past-observer":
         return `It was your observer on ${sym(r.token)} until block ${r.last!.block}, and still reads ${n} from that time.`;
       case "operator":
-        return `It moved your ${sym(r.token)} as your operator, which lets it read ${n}.`;
+        return `It is or was your operator on ${sym(r.token)}, and the token let it read ${n}. That happens when an operator moves tokens.`;
       case "other-side-operator":
-        return `It moved ${sym(r.token)} for the other side of your transfers, which lets it read ${n}.`;
+        return `It is or was the operator of the other side of your ${sym(r.token)} transfers, and the token let it read ${n}.`;
       case "other-side-observer":
         return `It observes the other side of your ${sym(r.token)} transfers, which lets it read ${n}.`;
       case "token-allowed":
@@ -429,7 +509,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     const p = s.public.get(h);
     if (!p) continue;
     pub[o.type]++;
-    const burned = o.parties.has(`0x${"0".repeat(40)}`);
+    const burned = o.parties.has(NONE);
     const t = p.caller === holder ? "You made it public." : p.caller === o.token && burned ? `Unwrapping or burning ${sym(o.token)} publishes the amount.` : p.caller === o.token ? `The token ${sym(o.token)} published it.` : `${show(p.caller)} made it public.`;
     const q = pubReasons.get(t) ?? { text: t, count: 0, example: { handle: h, block: p.pos.block, tx: p.pos.hash } };
     q.count++;
@@ -468,10 +548,12 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     },
     mayBeOlder: unsure.size,
     totalsDisclosed: { totals: totals.size, auditors: permanentAccess.filter((r) => r.roles.includes("the auditor of a total you disclosed")).map((r) => r.account).sort() },
+    movable: [...canMove.reduce((n, m) => n.set(m.token, (n.get(m.token) ?? 0) + 1), new Map<string, number>())].map(([token, accounts]) => ({ token, accounts })).sort((x, y) => y.accounts - x.accounts || (x.token < y.token ? -1 : 1)),
+    unclear: [...named].filter((t) => s.malformed.has(t)).map(sym).sort(),
   };
   return {
     holder: show(holder),
-    tokens: tokens.map((t) => ({ token: show(t), symbol: sym(t), amounts: held.get(t)!.amounts, balances: held.get(t)!.balances, observer: observerNow(t, holder) && show(observerNow(t, holder)!) })),
+    tokens: tokens.map((t) => ({ token: show(t), symbol: sym(t), amounts: held.get(t)!.amounts, balances: held.get(t)!.balances, observer: observerNow(t) && show(observerNow(t)!) })),
     canMove,
     canMoveLater,
     observers,
@@ -486,6 +568,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   };
 }
 
+const list = (all: string[]) => (all.length <= 3 ? all.join(", ").replace(/, ([^,]*)$/, " and $1") : `${all.slice(0, 3).join(", ")} and ${all.length - 3} more`);
 const at = (p: Pos) => ({ block: p.block, tx: p.hash });
 
 /** What is said about values that may belong to somebody else. Empty when there are none. */
@@ -504,7 +587,8 @@ export function conclusion(c: Summary, hasTokens: boolean): string {
   const p = c.publicValues;
   const kinds = [p.amounts ? plural(p.amounts, "transfer amount") : "", p.balances ? plural(p.balances, "balance") : "", p.appValues ? plural(p.appValues, "app value") : ""].filter(Boolean);
   const n = c.mayBeOlder;
-  const others = sharedText(c.sharedValues) + (n ? ` ${plural(n, "value")} reached you after the saved history ends and may be older than that. Whoever could read ${n === 1 ? "it" : "them"} before appears after the next refresh.` : "");
+  const unclear = c.unclear.length ? ` Some events of ${list(c.unclear)} cannot be read, so a permission on ${c.unclear.length === 1 ? "it" : "them"} may be missing here.` : "";
+  const others = sharedText(c.sharedValues) + unclear + (n ? ` ${plural(n, "value")} reached you after the saved history ends and may be older than that. Whoever could read ${n === 1 ? "it" : "them"} before appears after the next refresh.` : "");
   const none = hasTokens || c.canMove || c.canReadPayments ? "" : "You hold no confidential token that we know of. ";
   if (!hasTokens && !c.needReview) return others ? `No transfer or balance on this chain is known to be yours.${others}` : "This address has no confidential token history on this chain.";
   const t = c.totalsDisclosed;
@@ -513,7 +597,7 @@ export function conclusion(c: Summary, hasTokens: boolean): string {
   if (!c.needReview && others) return `Nothing needs review among the values known to be yours.${open}`;
   if (!c.needReview) return `Nothing needs review: only you, each token for its own values, the other side of each transfer and the apps you used have access.${open}`;
   const parts = [
-    c.canMove ? `${c.canMove} can move your tokens` : "",
+    c.canMove ? `${c.canMove} can move ${c.movable.some((m) => m.accounts !== c.canMove) ? "some of " : ""}your tokens${c.movable.some((m) => m.accounts !== c.canMove) ? ` (${list(c.movable.map((m) => `${m.accounts} ${m.token}`))})` : ""}` : "",
     c.canMoveLater ? `${c.canMoveLater} can move tokens you receive later` : "",
     c.canReadPayments ? `${c.canReadPayments} can read some of your transfers or balances${c.canReadCurrentBalance ? ` (${c.canReadCurrentBalance} of them a current balance)` : ""}` : "",
     c.canReadOnlyAppValues ? `${c.canReadOnlyAppValues} can read only values that apps made for you, none of them known to be a transfer or a balance` : "",

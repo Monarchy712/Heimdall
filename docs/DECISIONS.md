@@ -218,7 +218,7 @@
 - **Consequences:** Right after a payment, a total can be NOT CONFIRMED until a second provider answers or the next hourly job has run. Two providers that leave out the same event are not noticed here; `verify` compares more sources.
 
 ## ADR-019 What the audit of ScopedDisclosure changed, and why there is no version 3
-- **Date:** 2026-12-24. **Status:** Accepted
+- **Date:** 2026-12-23. **Status:** Accepted
 - **Context:** An audit by an agent that did not write the code (P6-C1) found three ways in which a total can show a payment although the contract accepts it, and one way in which a stranger can make every later total impossible. All were reproduced by tests.
   1. A stranger sends an empty payment. The holder has then "2 payments", and the total is the other one.
   2. The holder's delegate **for the disclosure contract** can read every payment that the contract may use. SPEC said that nobody can use the contract's access. That was wrong.
@@ -234,3 +234,17 @@
   3. A payment that the auditor can read for good, or that is public, is left out of the total and listed apart, on both sides. Such a payment tells the auditor nothing new. A delegation that ended or can end does not count for this.
   4. SPEC names every limit in plain words.
 - **Consequences:** The check costs one more free signature before the first total. A holder who calls the contract without Heimdall has only the contract's rules. The comments in the deployed source still say that nobody can use the contract to pass on an amount: that is true for the contract, not for the holder's delegates. They cannot be changed without a new deployment.
+
+## ADR-020: What the audit of the scanner changed (2026-12-23)
+
+An auditor who had not seen the code wrote 22 failing tests: ways to hide access from a report, to accuse a normal account, and to stop the hourly job (`cli/test/audit-scanner.test.ts`, `audit-slices.test.ts`, `audit-fresh.test.ts`). All are fixed. The rules that changed:
+
+1. **Who gave a value.** Encrypted values are the same for the same calculation in one block. A payer's contract can therefore open a token's own value to the holder a moment before the token does. Heimdall kept only the first giver, so the token's own grant was dropped and the holder "held no token". Now every giver is kept, and a value belongs to a token if the token is one of them.
+2. **Several contracts claim one payment.** Nobody can tell which one lies. Every one counts as a token of the holder, and an account is "the other side" only if all of them name it. A false claim can add to a report, but never hide anything.
+3. **The current balance** is the last value that the token opened *before* its last transfer event in that transaction. Some tokens open one more value afterwards (`confidentialAvailable`). Checked on every holder and token in the history: 3,478 of 3,478 are the same as the chain at block 150,009,987, before the change 9 were not.
+4. **An encrypted limit** belongs to one token and one holder. Any contract can name any value in its event.
+5. **Two tokens with one name** are shown with their addresses in every sentence, and the summary says how many accounts can move which token.
+6. **A holder's file** holds what others did only as far as a sentence of the report needs it. Before, 15,000 worthless events about the zero address were copied into everybody's file.
+7. **An address with other bits before it**, which no compiler writes, makes a token event unreadable. The report says when a token sent such events.
+
+What stays possible: anybody can send one address about 15,000 events. The page then says that there are too many, and the command line still scans the address.

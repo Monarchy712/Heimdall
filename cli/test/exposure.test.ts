@@ -109,9 +109,12 @@ describe("exposure map", () => {
       .transfer("T", "payer", "holder", "a1")
       .tx((w) => w.allow("payer", "thief", "a1"))
       .tx((w) => w.allow("fake", "fake", "a1").allow("fake", "holder", "a1").transferEvent("fake", "thief", "holder", "a1"));
+    // Two contracts say that this value was their transfer, and nobody can tell which one lies. So nobody is excused by
+    // only one of them: the thief is listed, and so is the payer, who gave the value away in the first place (P6-C2).
     const r = reviewed(map(w));
-    expect(r.map((x) => x.account).sort()).toEqual([up("fake"), up("thief")].sort());
+    expect(r.map((x) => x.account).sort()).toEqual([up("fake"), up("payer"), up("thief")].sort());
     expect(r.every((x) => x.roles.length === 0)).toBe(true);
+    expect(map(w).tokens.map((t) => [t.token, t.amounts])).toEqual([[up("T"), 1], [up("fake"), 1]].sort());
   });
 
   it("counts public amounts and transfers the ACL has never seen, without calling them readable", () => {

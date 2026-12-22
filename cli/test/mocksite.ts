@@ -69,7 +69,7 @@ export function node(name: string, w: World, head: number, o: { contracts?: numb
       return ret(TOKEN_ABI, q.functionName, o.lie === "balance" ? hashOf(1) : (g ?? hashOf(0)));
     }
     q = read(OBSERVER_ABI);
-    if (q?.functionName === "observer") return ret(OBSERVER_ABI, q.functionName, getAddress(state.observers.find((x) => x.token === low(to) && x.account === low(q!.args[0]) && !x.to)?.observer ?? A("0")));
+    if (q?.functionName === "observer") return ret(OBSERVER_ABI, q.functionName, getAddress(state.observers.get(low(q!.args[0]))?.get(low(to))?.findLast((x) => !x.to)?.observer ?? A("0")));
     q = read(DISCLOSURE_ABI);
     if (q?.functionName === "disclosures") return o.disclosures?.(low(to), q.args[0] as bigint) ?? null;
     if (read(REGISTRY_ABI)) return ret(REGISTRY_ABI, "getTokenConfidentialTokenPairs", [{ tokenAddress: getAddress(A("USD")), confidentialTokenAddress: getAddress(A("T")), isValid: true }]);

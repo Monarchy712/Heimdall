@@ -2,9 +2,18 @@ import { before, describe, type Addr, type Ev, type Pos } from "./events.js";
 import type { Hex } from "../lib/rpc.js";
 
 export interface Grant {
+  /** who gave the access first */
   caller: Addr;
   pos: Pos;
+  /**
+   * everybody else who gave the same access again, with their first time. It changes nothing on chain, but it shows who
+   * stands behind a value: encrypted values are the same for the same calculation in one block, so a payer's contract can
+   * open a token's own value a moment before the token does (P6-C2).
+   */
+  also?: Map<Addr, Pos>;
 }
+/** When `who` gave this access, if it did. */
+export const givenBy = (g: Grant | undefined, who: Addr): Pos | undefined => (g?.caller === who ? g.pos : g?.also?.get(who));
 export interface Delegation {
   delegator: Addr;
   delegate: Addr;
@@ -32,6 +41,8 @@ export interface Operator {
   limit: Hex | null;
   layout: 1 | 2;
   pos: Pos;
+  /** the first time that this permission was given and not taken away */
+  first: Pos | null;
 }
 export interface Transfer {
   token: Addr;
@@ -73,16 +84,19 @@ export interface State {
   delegationPeriods: Map<Addr, DelegationPeriod[]>;
   /** key: token|holder|operator */
   operators: Map<string, Operator>;
-  /** every encrypted limit an operator ever had, with whose it was */
-  limits: Map<Hex, { token: Addr; holder: Addr; operator: Addr }>;
+  /** the operators who ever had this encrypted limit. The key is value|token|holder: any contract can name any value (P6-C2) */
+  limits: Map<string, Set<Addr>>;
   /** account -> its transfers, on either side */
   transfers: Map<Addr, Transfer[]>;
-  observers: ObserverPeriod[];
+  /** account -> token -> its observers, oldest first. Only the last one can still be set */
+  observers: Map<Addr, Map<Addr, ObserverPeriod[]>>;
   denied: Set<Addr>;
   /** every account ever named by an ACL event */
   accounts: Set<Addr>;
   /** token look-alike events that do not decode, per contract */
   malformed: Map<Addr, number>;
+  /** the newest event layout that each token used. It says which function ends an operator */
+  layouts: Map<Addr, 1 | 2>;
   problems: Problem[];
 }
 
@@ -112,19 +126,22 @@ export function reduce(events: Iterable<Ev>, block = Number.MAX_SAFE_INTEGER): S
     operators: new Map(),
     limits: new Map(),
     transfers: new Map(),
-    observers: [],
+    observers: new Map(),
     denied: new Set(),
     accounts: new Set(),
     malformed: new Map(),
+    layouts: new Map(),
     problems: [],
   };
   let last: Ev | null = null;
+  /** the period of each delegation that nothing has replaced yet. Searching for it would take too long in a long list */
+  const open = new Map<string, DelegationPeriod>();
   for (const e of events) {
     if (e.block > block) break;
     if (last && before(last, e) >= 0) problem(s, last, e);
     last = e;
     s.events++;
-    apply(s, e);
+    apply(s, e, open);
   }
   return s;
 }
@@ -138,18 +155,19 @@ function problem(s: State, last: Ev, e: Ev) {
   });
 }
 
-function apply(s: State, e: Ev): void {
+function apply(s: State, e: Ev, open: Map<string, DelegationPeriod>): void {
+  if ((e.kind === "transfer" || e.kind === "operator") && e.layout > (s.layouts.get(e.token) ?? 0)) s.layouts.set(e.token, e.layout);
   const pos: Pos = { block: e.block, tx: e.tx, log: e.log, hash: e.hash };
   switch (e.kind) {
     case "allow": {
       s.accounts.add(e.caller).add(e.account);
       let g = s.grants.get(e.handle);
       if (!g) s.grants.set(e.handle, (g = new Map()));
-      if (!g.has(e.account)) {
-        // A repeated grant changes nothing on chain, so the first one is kept as the origin.
+      const old = g.get(e.account);
+      if (!old) {
         g.set(e.account, { caller: e.caller, pos });
         push(s.handlesOf, e.account, e.handle);
-      }
+      } else if (old.caller !== e.caller && !old.also?.has(e.caller)) (old.also ??= new Map()).set(e.caller, pos);
       return;
     }
     case "public":
@@ -166,9 +184,14 @@ function apply(s: State, e: Ev): void {
       if (e.counter !== counter || e.oldExpiry !== expiry)
         s.problems.push({ code: "delegation-chain", event: describe(e), detail: `it is change number ${e.counter} from expiry ${e.oldExpiry}, but the list before it gives number ${counter} from expiry ${expiry}: an earlier event is missing or altered` });
       s.delegations.set(key, { delegator: e.delegator, delegate: e.delegate, contract: e.contract, expiry: e.kind === "delegate" ? e.newExpiry : 0n, counter: e.counter, pos });
-      const open = s.delegationPeriods.get(e.delegate)?.find((p) => p.delegator === e.delegator && p.contract === e.contract && !p.to);
-      if (open) open.to = pos;
-      if (e.kind === "delegate") push(s.delegationPeriods, e.delegate, { delegator: e.delegator, delegate: e.delegate, contract: e.contract, from: pos, to: null, expiry: e.newExpiry });
+      const replaced = open.get(key);
+      if (replaced) replaced.to = pos;
+      open.delete(key);
+      if (e.kind === "delegate") {
+        const now: DelegationPeriod = { delegator: e.delegator, delegate: e.delegate, contract: e.contract, from: pos, to: null, expiry: e.newExpiry };
+        push(s.delegationPeriods, e.delegate, now);
+        open.set(key, now);
+      }
       return;
     }
     case "deny":
@@ -181,14 +204,24 @@ function apply(s: State, e: Ev): void {
       if (e.to !== e.from) push(s.transfers, e.to, t);
       return;
     }
-    case "operator":
-      s.operators.set(`${e.token}|${e.holder}|${e.operator}`, { token: e.token, holder: e.holder, operator: e.operator, until: e.until, limit: e.limit, layout: e.layout, pos });
-      if (e.limit) s.limits.set(e.limit, { token: e.token, holder: e.holder, operator: e.operator });
+    case "operator": {
+      const key = `${e.token}|${e.holder}|${e.operator}`;
+      const old = s.operators.get(key);
+      // A token that emits both layouts for one change: the older one has no place for a limit, so it does not remove it.
+      if (old?.limit && e.layout === 1 && old.layout === 2 && old.pos.hash === pos.hash && old.until === e.until) return;
+      s.operators.set(key, { token: e.token, holder: e.holder, operator: e.operator, until: e.until, limit: e.limit, layout: e.layout, pos, first: old?.first ?? (e.until ? pos : null) });
+      if (e.limit) {
+        const limit = `${e.limit}|${e.token}|${e.holder}`;
+        s.limits.set(limit, (s.limits.get(limit) ?? new Set()).add(e.operator));
+      }
       return;
+    }
     case "observer": {
-      const open = s.observers.find((o) => o.token === e.token && o.account === e.account && !o.to);
-      if (open) open.to = pos;
-      if (e.current !== NONE) s.observers.push({ token: e.token, account: e.account, observer: e.current, from: pos, to: null });
+      let mine = s.observers.get(e.account);
+      if (!mine) s.observers.set(e.account, (mine = new Map()));
+      const last = mine.get(e.token)?.at(-1);
+      if (last && !last.to) last.to = pos;
+      if (e.current !== NONE) push(mine, e.token, { token: e.token, account: e.account, observer: e.current, from: pos, to: null });
       return;
     }
     case "malformed":

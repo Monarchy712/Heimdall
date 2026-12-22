@@ -4,7 +4,7 @@ import { pool } from "../lib/pool.js";
 import type { Hex } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/windows.js";
 import { describe, low, toEvent, type Addr, type Ev } from "./events.js";
-import { ownValues } from "./exposure.js";
+import { giversOf, ownValues, tokensOfValue } from "./exposure.js";
 import { reduce, type State } from "./reducer.js";
 import type { Meta } from "./tape.js";
 
@@ -90,10 +90,10 @@ const sample = <T extends string>(xs: Iterable<T>, n: number): T[] => [...xs].ma
 export function tokensOf(s: State, holder: Addr, contracts: ReadonlySet<Addr>): { held: Addr[]; early: Addr[] } {
   const held = heldIn(s, holder, contracts);
   const early = new Set<Addr>([...s.operators.values()].filter((o) => o.holder === holder).map((o) => o.token));
-  for (const o of s.observers) if (o.account === holder) early.add(o.token);
+  for (const t of s.observers.get(holder)?.keys() ?? []) early.add(t);
   return { held: [...held].sort(), early: [...early].filter((t) => !held.has(t)).sort() };
 }
-const heldIn = (s: State, holder: Addr, contracts: ReadonlySet<Addr>) => new Set([...ownValues(s, holder, contracts).own.values()].filter((v) => v.type !== "appValues").map((v) => v.token));
+const heldIn = (s: State, holder: Addr, contracts: ReadonlySet<Addr>) => new Set([...ownValues(s, holder, contracts).own.values()].filter((v) => v.type !== "appValues").flatMap(tokensOfValue));
 
 /** What a PASS stands for, in plain words. Nothing Heimdall prints may promise more than this (ADR-012). */
 export const COVERS = {
@@ -105,6 +105,8 @@ export const COVERS = {
   no: [
     "A permission on a token that has no other event of this address: if the history had lost that one event, this check would not notice.",
     "What anybody did with an amount after reading it, and other addresses that the same person may have.",
+    "A copy of an amount: a contract that may use it for one transaction can compute a new value from it and open that one to others. Nothing then appears on the amount itself.",
+    "Rights that a token gives in its own code, for example agents who can move or freeze the tokens of every holder.",
   ],
 };
 
@@ -115,7 +117,8 @@ export function scope(final: State, holder: Addr) {
   const blocks = new Set<number>();
   for (const h of handles)
     for (const [a, g] of final.grants.get(h)!) {
-      accounts.add(a).add(g.caller);
+      accounts.add(a);
+      for (const c of giversOf(g)) accounts.add(c);
       blocks.add(g.pos.block);
     }
   for (const o of final.operators.values()) if (o.holder === holder) blocks.add(o.pos.block);
@@ -260,10 +263,11 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
       if (mine !== bal[i]) found.push({ check: "balance", block, subject: `current balance handle of ${holder} on ${t}`, rebuilt: mine, chain: bal[i]!, event: null });
     });
 
-    const watch = observed.filter((t) => heldNow.has(t) || s.observers.some((x) => x.token === t && x.account === holder));
+    const watch = observed.filter((t) => heldNow.has(t) || s.observers.get(holder)?.has(t));
     const obs = await view.observer(block, watch.map((token) => ({ token, account: holder })));
     watch.forEach((t, i) => {
-      const mine = s.observers.find((x) => x.token === t && x.account === holder && !x.to)?.observer ?? NONE;
+      const last = s.observers.get(holder)?.get(t)?.at(-1);
+      const mine = last && !last.to ? last.observer : NONE;
       if (!obs[i]) noAnswer.set(t, heldNow.has(t) || !!noAnswer.get(t));
       else if (mine !== obs[i]) found.push({ check: "observer", block, subject: `observer of ${holder} on ${t}`, rebuilt: mine, chain: obs[i]!, event: null });
     });
