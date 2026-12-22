@@ -1,0 +1,206 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "holder": "0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d",
+  "asOf": {
+    "chainId": 97,
+    "block": 149947527,
+    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
+    "timestamp": 1797936812,
+    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
+    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
+    "events": 184378
+  },
+  "verdict": "INCOMPLETE",
+  "conclusion": "The rebuild matches the chain: 1,168,121 answers at 12 blocks, 0 mismatches. Not checked: transaction receipts: receipt of 0xf9c62efd9218e79cf19a1473287146b19e6f9c27d614951da23c8efb46cb0f91 not found.",
+  "states": {
+    "checkpoints": [
+      {
+        "block": 149407527,
+        "timestamp": 1797693353,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 0,
+        "balances": 0,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149407528,
+        "timestamp": 1797693353,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149428096,
+        "timestamp": 1797702625,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149434245,
+        "timestamp": 1797705399,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149441390,
+        "timestamp": 1797708619,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149445297,
+        "timestamp": 1797710383,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149450026,
+        "timestamp": 1797712516,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149453383,
+        "timestamp": 1797714029,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149466231,
+        "timestamp": 1797719821,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149514222,
+        "timestamp": 1797741454,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149815753,
+        "timestamp": 1797877405,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149947527,
+        "timestamp": 1797936812,
+        "handles": 282,
+        "accounts": 3401,
+        "pairs": 959082,
+        "neverGranted": 958419,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 212,
+        "mismatches": 0
+      }
+    ],
+    "pairs": 1163814,
+    "neverGranted": 1155858,
+    "answers": 1168121,
+    "everyAccount": true,
+    "accountsEver": 3391
+  },
+  "secondPath": {
+    "aclEvents": 169380,
+    "operatorEvents": 20,
+    "transactions": null,
+    "receiptEvents": null,
+    "blocks": 20,
+    "blockEvents": 46,
+    "notChecked": [
+      "transaction receipts: receipt of 0xf9c62efd9218e79cf19a1473287146b19e6f9c27d614951da23c8efb46cb0f91 not found"
+    ]
+  },
+  "mismatches": [],
+  "mismatchCount": 0,
+  "exposureConclusion": "3 accounts need review: 3 can read your amounts. 20 of your amounts are public.",
+  "run": {
+    "seconds": 246,
+    "viewCalls": 281,
+    "logCalls": 0,
+    "receiptCalls": 0,
+    "archive": "RPC_BSC_TESTNET_2",
+    "independent": "RPC_BSC_TESTNET",
+    "independentCheckpoints": 1
+  },
+  "hashes": {
+    "report": "0xbbd4255fc727f9f88afd09dad48b00ba2cbaef4cbbd1a69180bc0bf826cc8a2e"
+  }
+}

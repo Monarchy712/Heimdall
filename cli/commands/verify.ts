@@ -126,8 +126,10 @@ export async function verify(address: string, all: Source[], o: VerifyOptions = 
     try {
       const r = await f(second);
       mismatches.push(...r.mismatches);
+      log("verify.second", { check: name, mismatches: r.mismatches.length, seconds: Math.round((Date.now() - t0) / 1000) });
       return r;
     } catch (e) {
+      log("verify.notChecked", { check: name, reason: errorMessage(e).slice(0, 200) });
       notChecked.push(`${name}: ${errorMessage(e).split("|").at(-1)!.trim().slice(0, 120)}`);
       return null;
     }
@@ -137,6 +139,7 @@ export async function verify(address: string, all: Source[], o: VerifyOptions = 
   const receipts = await attempt("transaction receipts", (s) => compareReceipts(s, tape.logs, [...txs].sort()));
   const blocks = await compareBlocks(archive, tape.logs, sampleBlocks(tape.logs, from, to, o.sampleBlocks ?? 20));
   mismatches.push(...blocks.mismatches);
+  log("verify.blocks", { blocks: blocks.blocks, events: blocks.events, mismatches: blocks.mismatches.length, seconds: Math.round((Date.now() - t0) / 1000) });
 
   for (const m of mismatches.filter((x) => x.find && !x.event).slice(0, 5)) m.event = await locate(m, pick, archive, tape.logs, from).catch(() => null);
 

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { pad } from "viem";
@@ -7,6 +7,7 @@ import type { Addr } from "../core/events.js";
 import { compareLists, type Mismatch } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
+import { writeAtomic } from "../lib/files.js";
 import { log } from "../lib/log.js";
 import { pool } from "../lib/pool.js";
 import type { Hex, RawLog } from "../lib/rpc.js";
@@ -82,7 +83,7 @@ export async function receipts(s: Source, hashes: Hex[], { rounds = 25, waitMs =
       }
     });
     mkdirSync(s.cache, { recursive: true });
-    writeFileSync(p, gzipSync(JSON.stringify(cache)));
+    writeAtomic(p, gzipSync(JSON.stringify(cache)));
     log("receipts.round", { round, have: hashes.filter((h) => cache[h]).length, of: hashes.length });
   }
   return { logs: hashes.flatMap((h) => cache[h]!), calls };
