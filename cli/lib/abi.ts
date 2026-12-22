@@ -80,6 +80,9 @@ export const TOPIC = {
   OBSERVER_SET: sel(OBSERVER_ABI, "ERC7984ObserverAccessObserverSet"),
 } as const;
 
+/** Seen on chain 97: the topic of layout 1, but with the amount in the data instead of a topic (245 logs, one emitter). */
+const TRANSFER_V1_PLAIN = parseAbi(["event ConfidentialTransfer(address indexed from, address indexed to, bytes32 amount)"]);
+
 export const UNLIMITED: Hex = `0x${"f".repeat(64)}`;
 
 export type TokenEvent =
@@ -96,6 +99,10 @@ export function decodeTokenLog(l: Pick<RawLog, "topics" | "data">): TokenEvent |
   const layout = t0 === TOPIC.TRANSFER_V1 || t0 === TOPIC.OPERATOR_V1 ? 1 : t0 === TOPIC.TRANSFER_V2 || t0 === TOPIC.OPERATOR_V2 ? 2 : null;
   if (layout === null) return null;
   const topics = l.topics as [Hex, ...Hex[]];
+  if (t0 === TOPIC.TRANSFER_V1 && topics.length === 3) {
+    const d = decodeEventLog({ abi: TRANSFER_V1_PLAIN, topics, data: l.data, strict: true });
+    return { kind: "transfer", layout: 1, from: d.args.from, to: d.args.to, amount: d.args.amount, memo: null };
+  }
   if (layout === 1) {
     const d = decodeEventLog({ abi: TOKEN_ABI_V1, topics, data: l.data, strict: true });
     return d.eventName === "ConfidentialTransfer"

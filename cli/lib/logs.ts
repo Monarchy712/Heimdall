@@ -119,7 +119,7 @@ export async function fetchLogsAdaptive(
       }
       if (isRateLimit(msg)) state.rateLimits++;
       if (retries >= maxRetries) throw new Error(`eth_getLogs failed at ${cursor}-${end}: ${msg}`);
-      const delay = 2 ** retries * 250 + Math.floor(Math.random() * 250);
+      const delay = Math.min(2 ** retries * 250, 30_000) + Math.floor(Math.random() * 250);
       retries++;
       log("logs.retry", { from: cursor, to: end, retries, delay, reason: msg.slice(0, 200) });
       await sleep(delay);

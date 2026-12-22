@@ -31,3 +31,16 @@ describe("history guard (ADR-003)", () => {
     expect((await checkHistory(rpc, ACL, DEPLOY)).ok).toBe(false);
   });
 });
+
+describe("history guard and rate limits", () => {
+  it("waits out a rate limit instead of calling it missing history", async () => {
+    const rpc = mockChain(logs, { deployBlock: DEPLOY });
+    const inner = rpc.getCode;
+    let n = 0;
+    rpc.getCode = async (a, b) => {
+      if (n++ < 2) throw new Error("Too Many Requests | status 429");
+      return inner(a, b);
+    };
+    expect((await checkHistory(rpc, ACL, DEPLOY, 3, 1)).ok).toBe(true);
+  });
+});

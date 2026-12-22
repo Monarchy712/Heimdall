@@ -1,4 +1,5 @@
 import { errorMessage } from "./log.js";
+import { isRateLimit } from "./logs.js";
 import type { Hex, LogFilter, Rpc } from "./rpc.js";
 import { TOPIC } from "./abi.js";
 
@@ -16,12 +17,24 @@ export interface HistoryCheck {
 
 export class HistoryError extends Error {}
 
-export async function checkHistory(rpc: Rpc, acl: Hex, deployBlock: bigint, tries = 3): Promise<HistoryCheck> {
+/** A rate limit says nothing about history, so wait and ask again instead of counting it as a failed check. */
+async function patient<T>(f: () => Promise<T>, waitMs: number): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await f();
+    } catch (e) {
+      if (i >= 6 || !isRateLimit(errorMessage(e))) throw e;
+      await new Promise((r) => setTimeout(r, waitMs * 2 ** i));
+    }
+  }
+}
+
+export async function checkHistory(rpc: Rpc, acl: Hex, deployBlock: bigint, tries = 3, waitMs = 1_000): Promise<HistoryCheck> {
   const checks: HistoryCheck["checks"] = [];
   // Load-balanced endpoints mix pruned and archive nodes, so every one of `tries` answers has to be right.
   const all = async (name: string, f: () => Promise<{ ok: boolean; detail: string }>) => {
     const rs = await Promise.all(
-      Array.from({ length: tries }, () => f().catch((e: unknown) => ({ ok: false, detail: errorMessage(e).slice(0, 160) }))),
+      Array.from({ length: tries }, () => patient(f, waitMs).catch((e: unknown) => ({ ok: false, detail: errorMessage(e).slice(0, 160) }))),
     );
     const bad = rs.find((r) => !r.ok);
     checks.push({ name, ok: !bad, detail: (bad ?? rs[0])?.detail ?? "" });

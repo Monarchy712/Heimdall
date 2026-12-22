@@ -21,7 +21,7 @@ export interface RawLog {
 
 export interface LogFilter {
   /** omitted: logs from every contract */
-  address?: Hex;
+  address?: Hex | Hex[];
   /** topics[0] may be a list of event selectors (OR). */
   topics: (Hex | Hex[] | null)[];
 }
@@ -40,6 +40,10 @@ export interface Rpc {
   getLogs(filter: LogFilter, fromBlock: bigint, toBlock: bigint): Promise<RawLog[]>;
   call(to: Hex, data: Hex, block: bigint | "latest"): Promise<Hex>;
   getCode(addr: Hex, block: bigint | "latest"): Promise<Hex>;
+  /** Run creation code in an eth_call and return what it returns, without deploying anything. */
+  run?(code: Hex, block: bigint | "latest"): Promise<Hex>;
+  /** Every receipt of a block: a path to the logs that does not use the node's log index. */
+  getBlockReceipts?(n: bigint): Promise<{ transactionHash: Hex; status: Hex; logs: RawLog[] }[]>;
 }
 
 const toQ = (n: bigint) => `0x${n.toString(16)}` as Hex;
@@ -47,12 +51,13 @@ const blk = (b: bigint | "latest") => (b === "latest" ? "latest" : toQ(b));
 
 /** Read-only JSON-RPC client over viem's HTTP transport. Never logs the URL. */
 export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
-  const client = createPublicClient({
-    chain,
-    transport: http(url, { retryCount: 4, retryDelay: 400, timeout: 60_000, batch: { batchSize: 50 } }),
-  });
-  const req = <T>(method: string, params: unknown[]): Promise<T> =>
+  const options = { retryCount: 4, retryDelay: 400, timeout: 60_000, maxResponseBodySize: 128 * 1024 * 1024 };
+  const batched = createPublicClient({ chain, transport: http(url, { ...options, batch: { batchSize: 50 } }) });
+  // Large answers (logs, receipts, matrices) are not batched: together they would exceed response limits.
+  const single = createPublicClient({ chain, transport: http(url, options) });
+  const send = <T>(client: typeof single, method: string, params: unknown[]): Promise<T> =>
     client.request({ method: method as never, params: params as never }) as Promise<T>;
+  const req = <T>(method: string, params: unknown[]): Promise<T> => send(batched, method, params);
   return {
     async chainId() {
       return Number(BigInt(await req<Hex>("eth_chainId", [])));
@@ -68,13 +73,21 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
       return { number: BigInt(b.number), hash: b.hash, timestamp: BigInt(b.timestamp) };
     },
     async getLogs(filter, fromBlock, toBlock) {
-      return req<RawLog[]>("eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
+      return send<RawLog[]>(single, "eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
     },
     async call(to, data, block) {
       return req<Hex>("eth_call", [{ to, data }, blk(block)]);
     },
     async getCode(addr, block) {
       return req<Hex>("eth_getCode", [addr, blk(block)]);
+    },
+    async run(code, block) {
+      return send<Hex>(single, "eth_call", [{ data: code }, blk(block)]);
+    },
+    async getBlockReceipts(n) {
+      const r = await send<{ transactionHash: Hex; status: Hex; logs: RawLog[] }[] | null>(single, "eth_getBlockReceipts", [toQ(n)]);
+      if (!r) throw new Error(`receipts of block ${n} not found`);
+      return r;
     },
   };
 }

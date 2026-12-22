@@ -1,0 +1,11 @@
+{
+  "provider": "OnFinality public endpoint",
+  "fromBlock": 148453775,
+  "toBlock": 149947527,
+  "windows": 150,
+  "calls": 150,
+  "tape": 10917,
+  "atProvider": 10917,
+  "onlyInTape": 0,
+  "onlyAtProvider": 0
+}
