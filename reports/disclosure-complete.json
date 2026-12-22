@@ -1,0 +1,57 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149961499,
+    "timestamp": 1797943113
+  },
+  "disclosure": {
+    "id": "3",
+    "contract": "0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e",
+    "holder": "0xe7784a26b887cf58c523b836c67d5330110bd40b",
+    "auditor": "0xed5651ea8cd34e65cc74f8757c61176766e2a14e",
+    "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+    "direction": "in",
+    "firstBlock": 149961107,
+    "lastBlock": 149961155,
+    "label": "Q4 2026 incoming",
+    "amounts": [
+      "0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500",
+      "0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500",
+      "0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500",
+      "0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500",
+      "0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500"
+    ],
+    "total": "0x64b6beab610f5a4f87dbf05eac1d0fff8a6885293dff00000000000000610500",
+    "opened": {
+      "block": 149961240,
+      "tx": "0x16205fe350327c7ef73fdedc7c7f8ee48c67db5c3670ef374c247982e5082e0a"
+    },
+    "batches": [
+      {
+        "block": 149961251,
+        "tx": "0x4fa1596ea4c4db8daf3437151253b62f754f04aef6976fd3cf2b154a5909ecc8",
+        "amounts": 3
+      },
+      {
+        "block": 149961255,
+        "tx": "0x981674b56b334f5d20a325e1c58b11a0dee1af2065e935e6d9bc0e15d4a2f6ff",
+        "amounts": 2
+      }
+    ],
+    "closed": {
+      "block": 149961267,
+      "tx": "0x534471cb8481bfb06dba31a43e6b60b2b28a12c9c8d329bd8d83d3cd96e361b3"
+    }
+  },
+  "result": "COMPLETE",
+  "payments": 5,
+  "missing": [],
+  "extra": [],
+  "mintsAndBurns": [],
+  "warnings": [],
+  "conclusion": "COMPLETE: the total holds all 5 payments: payments to 0xE7784a26B887CF58c523b836C67d5330110bD40b in cUSDCMock, blocks 149961107 to 149961155, and nothing else. This cannot show whether the holder has other wallets.",
+  "hashes": {
+    "report": "0x440e7d116b9ff3fcc939546d6d4d85effe2d629879e9177a2f5d6186abf02549"
+  }
+}

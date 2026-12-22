@@ -1,0 +1,60 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149961512,
+    "timestamp": 1797943119
+  },
+  "disclosure": {
+    "id": "5",
+    "contract": "0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e",
+    "holder": "0xe7784a26b887cf58c523b836c67d5330110bd40b",
+    "auditor": "0xab199f00988c7b4d05f8a45d7a1924fb335f4f22",
+    "token": "0xbd875fbc6048461f703691793049da082cef9e78",
+    "direction": "in",
+    "firstBlock": 149961107,
+    "lastBlock": 149961155,
+    "label": "one payment left out",
+    "amounts": [
+      "0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500",
+      "0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500",
+      "0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500",
+      "0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500"
+    ],
+    "total": "0xd074cb4aaa9dd78a956c9983eac480189941e71b07ff00000000000000610500",
+    "opened": {
+      "block": 149961475,
+      "tx": "0x775f9b356ffe40ae23bd4ad7d55f99ef3f866e3deb7273bbdbe9e6f9f9b915c3"
+    },
+    "batches": [
+      {
+        "block": 149961487,
+        "tx": "0x6f215abd0c8dad658a855c084bed80909ad018de35c1eace686463e54ceaaa3d",
+        "amounts": 4
+      }
+    ],
+    "closed": {
+      "block": 149961491,
+      "tx": "0x2ae5ea9d611cded7dcb7e8a48274048dcb3adb72049d4de1a0ccddf4b1c28a7a"
+    }
+  },
+  "result": "NOT COMPLETE",
+  "payments": 5,
+  "missing": [
+    {
+      "amount": "0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500",
+      "from": "0x4B1c511485AE210B9a983af80f5D527928a9CE37",
+      "to": "0xE7784a26B887CF58c523b836C67d5330110bD40b",
+      "block": 149961131,
+      "tx": "0x9fd3cfa5af7532a41e8ad9adfc32fee824791438f5a4f839122bd4e1ebb31258",
+      "reason": "not in the disclosure"
+    }
+  ],
+  "extra": [],
+  "mintsAndBurns": [],
+  "warnings": [],
+  "conclusion": "NOT COMPLETE: 1 payment missing, for payments to 0xE7784a26B887CF58c523b836C67d5330110bD40b in cUSDCMock, blocks 149961107 to 149961155. This cannot show whether the holder has other wallets.",
+  "hashes": {
+    "report": "0x645e88e331232f328257f31a5b4eb2296b92c275c70465ef4ac4205267ba0b99"
+  }
+}

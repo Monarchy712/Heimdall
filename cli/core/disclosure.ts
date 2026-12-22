@@ -125,13 +125,13 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
   const special = mintsAndBurns.map((t) => ({ ...listed(t), included: included.has(t.amount) }));
   const warnings = auditorAccess(s, d, timestamp, meta);
   const result = !d.closed ? "NOT CLOSED" : missing.length || extra.length ? "NOT COMPLETE" : "COMPLETE";
-  const scope = `${d.direction === "in" ? "payments to" : "payments from"} ${show(d.holder)} in ${symbol}, blocks ${d.firstBlock} to ${d.lastBlock}`;
+  const scope = `${d.direction === "in" ? "to" : "from"} ${show(d.holder)} in ${symbol}, blocks ${d.firstBlock} to ${d.lastBlock}`;
   const conclusion = [
     result === "COMPLETE"
-      ? `COMPLETE: the total holds all ${plural(payments.length, "payment")}: ${scope}, and nothing else.`
+      ? `COMPLETE: the total holds all ${plural(payments.length, "payment")} ${scope}, and nothing else.`
       : result === "NOT CLOSED"
-        ? `NOT CLOSED: the auditor has no total yet. ${plural(d.amounts.length, "amount")} added so far, for ${scope}.`
-        : `NOT COMPLETE: ${[missing.length ? `${plural(missing.length, "payment")} missing` : "", extra.length ? `${plural(extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}, for ${scope}.`,
+        ? `NOT CLOSED: the auditor has no total yet. ${plural(d.amounts.length, "amount")} added so far, for payments ${scope}.`
+        : `NOT COMPLETE: ${[missing.length ? `${plural(missing.length, "payment")} missing` : "", extra.length ? `${plural(extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}, for payments ${scope}.`,
     special.length ? `${plural(special.length, "mint or burn", "mints and burns")} in the period, listed separately${special.some((x) => x.included) ? ` (${special.filter((x) => x.included).length} in the total)` : ""}.` : "",
     warnings.length ? `Warning: ${warnings.join(" ")}` : "",
     "This cannot show whether the holder has other wallets.",
