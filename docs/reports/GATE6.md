@@ -246,7 +246,7 @@ npm run test:web          Test Files  15 passed | 1 skipped (16)
                                Tests  250 passed | 72 skipped (322)
 site check                4134 files, leaks [], licences true
 page = command line       chrome: 8 of 8 the same, firefox: 8 of 8 the same
-history-secrets           68 commits, 138672 possible keys, leaks []
+history-secrets           every version of every file, 138675 possible keys, leaks []
 ```
 
 All of it ran in the clean clone, except the last line. `npm run test:web` tests in Chrome and Firefox. The 72 skipped tests are screenshots, which are taken only in Chrome. The page also gave the command line's verdict for all 16 totals on the contract, in both browsers.
