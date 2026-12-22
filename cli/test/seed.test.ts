@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { scan } from "../commands/scan.js";
-import { checkSeed, readSeed } from "../commands/seed.js";
+import { checkSeed, madeAt, plantedUntil, readSeed } from "../commands/seed.js";
 import { exposure } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
 import { compare, type Planted } from "../core/seed.js";
+import { readManifest } from "../core/tape.js";
 import { readLabels, type Labels } from "../lib/labels.js";
 import { A, encode, FOREVER, H, meta, tapeOf, World } from "./world.js";
 
@@ -43,7 +44,9 @@ const planted = [
   p("airdrop attack", "Drop", "permanent access, self-grant"),
   p("public amount", "holder", "public, 1"),
 ];
-const real = Object.keys(readSeed());
+const saved = readManifest()!.pinned.block;
+/** A treasury that was made after the end of the saved history is not in it yet. */
+const real = Object.entries(readSeed()).filter(([, t]) => madeAt(t) <= saved).map(([name]) => name);
 const map = (w: World) => exposure(reduce(w.events), A("holder"), 2_000_000_000, m);
 
 describe("seeded treasuries (P3-C)", () => {
@@ -72,6 +75,21 @@ describe("seeded treasuries (P3-C)", () => {
     expect(scan(A("supplier"), tape, undefined, {})).not.toHaveProperty("labels");
   });
 
+  it("a treasury that is newer than the saved history gets a clear answer, and one that was used later is checked as it was made", () => {
+    const t = readSeed().RECORDING_4!;
+    const made = madeAt(t);
+    expect(made).toBeGreaterThan(149_000_000);
+    const later = structuredClone(t);
+    later.steps.x = { block: saved + 1 };
+    expect(() => checkSeed("recording_4", { RECORDING_4: later })).toThrow(/^RECORDING_4 was made up to block \d+, and the saved history ends at block \d+\. .*tape update$/);
+    // Its permissions were ended live at a later block. Without a note about that, the plan is still found.
+    const { changedAfter, ...plain } = t;
+    expect(changedAfter!.block).toBeGreaterThanOrEqual(made);
+    expect(checkSeed("RECORDING_4", { RECORDING_4: plain }).ok).toBe(true);
+    // A reserved one must still be as it was made.
+    expect(checkSeed("RECORDING_4", { RECORDING_4: { ...plain, reserved: "a test" } }).ok).toBe(false);
+    expect(plantedUntil("SHOWCASE", readSeed().SHOWCASE!)).toBeNull();
+  });
   it.each(real)("%s, on the real tape: every planted exposure is found, nothing else, and every account is labelled", (name) => {
     const r = checkSeed(name);
     expect(r.missing).toEqual([]);
@@ -82,7 +100,7 @@ describe("seeded treasuries (P3-C)", () => {
     expect(r.conclusion).toMatch(/^Seeded demo treasury\. 10 accounts need review/);
     expect(r.found.find((x) => x.what.startsWith("airdrop"))!.says).toMatch(/another token/);
     // Judging ends before April 2027: everything that was planted as active must still be active then.
-    if (readSeed()[name]!.changedAfter) return;
+    if (plantedUntil(name, readSeed()[name]!)) return;
     const report = scan(r.address);
     const ends = [...report.canMove, ...report.delegates, ...report.tokenLevelReaders.flatMap((t) => t.readers)].map((x) => x.until);
     expect(ends).toHaveLength(5);
