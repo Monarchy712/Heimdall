@@ -140,6 +140,8 @@ export function append(old: Tape | null, add: SlimLog[], pinned: Manifest["pinne
   };
   return { manifest, logs, meta };
 }
+/** The same events with other facts about addresses. */
+export const withMeta = (t: Tape, meta: Meta): Tape => ({ ...t, meta, manifest: { ...t.manifest, meta: { ...t.manifest.meta, sha256: sha([metaText(meta)]) } } });
 const metaText = (m: Meta) => JSON.stringify(m, null, 1) + "\n";
 
 /** Append a segment (or start a tape) on disk. The manifest is written last, so an interrupted write leaves the old tape valid. */

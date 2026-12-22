@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { encodeAbiParameters, encodeEventTopics, keccak256, stringToHex, toEventSelector, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
-import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Sure } from "../core/disclosure.js";
+import { checkDisclosure, expiriesToDate, readDisclosure, type Sure } from "../core/disclosure.js";
 import { blocksAt } from "../core/choose.js";
 import { toEvent } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
@@ -75,6 +75,20 @@ describe("disclosure check", () => {
     expect(r.result).toBe("NOT COMPLETE");
     expect(r.missing).toEqual([expect.objectContaining({ amount: H("p2"), block: 1_003, reason: "not in the disclosure" })]);
     expect(r.conclusion).toMatch(/^NOT COMPLETE: 1 payment missing/);
+  });
+
+  it("a payment that the auditor can read by itself is not missing, whoever opened it (P6-C1)", () => {
+    const without = [[H("p1"), H("p3")]];
+    for (const f of [(x: World) => x.allow("shop", "auditor", "p2"), (x: World) => x.open("shop", "p2")]) {
+      const r = check(without, {}, base().tx(f));
+      expect(r).toMatchObject({ result: "COMPLETE", payments: 2, missing: [], apart: [expect.objectContaining({ amount: H("p2") })] });
+      expect(r.conclusion).toMatch(/holds all 2 payments .* that the auditor cannot read directly, and nothing else\. 1 more payment/); // "all" and "1 more" alone would contradict each other
+      expect(r.conclusion).toContain("1 more payment in the period is not in the total, because the auditor can read it directly.");
+    }
+    // Access that ends does not count: the auditor may not have looked.
+    expect(check(without, {}, base().tx((x) => x.delegate("shop", "auditor", "T", FOREVER))).result).toBe("NOT COMPLETE");
+    // Somebody else's access does not either.
+    expect(check(without, {}, base().tx((x) => x.allow("shop", "helper", "p2"))).result).toBe("NOT COMPLETE");
   });
 
   it.each([
@@ -199,12 +213,6 @@ describe("P4-A4: an ex-delegate is judged by the time of each payment", () => {
     const at = async (ts: bigint[]) => [...(await blocksAt(ts, async (b) => times[b - 100]!, 100, 106)).values()];
     expect(await at([9n, 10n, 11n, 12n, 13n, 14n, 15n, 20n])).toEqual([100, 100, 102, 103, 103, 105, 106, 106]);
     await expect(at([21n])).rejects.toThrow("older than");
-  });
-
-  it("disclosure create refuses such payments unless it is told to go on", () => {
-    expect(() => refuseKnown(["w"], 1, false)).toThrow(/^w The contract cannot see this.*--allow-known-payments/s);
-    expect(() => refuseKnown(["w"], 1, true)).not.toThrow();
-    expect(() => refuseKnown([], 0, false)).not.toThrow();
   });
 });
 

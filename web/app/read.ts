@@ -15,8 +15,8 @@ import { wallet, type Wallet } from "./wallet.js";
  */
 export type Reading = { state: "asking"; since: number } | { state: "read"; value: bigint; ms: number } | { state: "not read"; why: NotRead; ms: number; anyway: boolean };
 export const readings = new Cell<ReadonlyMap<string, Reading>>(new Map());
-/** By wallet: after a switch to another account, what the first one read is not on screen. */
-export const keyOf = (account: string, amount: Hex) => `${low(account)}|${amount}`;
+/** By wallet: after a switch to another account, what the first one read is not on screen. By token: a fake one can repeat a value. */
+export const keyOf = (account: string, amount: Hex, contract: string) => `${low(account)}|${amount}|${low(contract)}`;
 const put = (key: string, r: Reading) => readings.set(new Map(readings.value).set(key, r));
 
 /** Keeps the session's key and permit, and refuses the SDK's cache of decrypted values: a cached amount would look like access. */
@@ -73,7 +73,7 @@ const answered = new Set<string>();
 export async function readAmount(amount: Hex, contract: string, delegator: string | null, anyway = false): Promise<Reading | null> {
   const w = wallet.value;
   if (!w) return null;
-  const key = keyOf(w.account, amount);
+  const key = keyOf(w.account, amount, contract);
   if (readings.value.get(key)?.state === "asking") return null;
   const began = Date.now();
   put(key, { state: "asking", since: began });
@@ -95,8 +95,26 @@ export async function readAmount(amount: Hex, contract: string, delegator: strin
   put(key, r);
   return r;
 }
-/** 1234500 with 6 decimals is "1.2345". Without known decimals the plain number is shown. */
+/** Several amounts of the wallet's own, at once, for one check in the page. They are returned and kept nowhere. */
+export async function readTogether(amounts: Hex[], contract: string): Promise<bigint[] | NotRead> {
+  const w = wallet.value;
+  if (!w) return notRead(new Error("no wallet is connected"));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { decryption } = await sdkFor(w, false);
+    const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(Object.assign(new Error("no answer"), { name: "TooLate" })), answered.has(w.account) ? LIMIT : LIMIT * 3)));
+    const out = (await Promise.race([decryption.decryptValues(amounts.map((a) => ({ encryptedValue: a, contractAddress: contract as Address }))), late])) as Record<Hex, unknown>;
+    answered.add(w.account);
+    return amounts.map((a) => BigInt(out[a] as bigint));
+  } catch (e) {
+    return notRead(e);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/** 1234500 with 6 decimals is "1.2345". Without known decimals the plain number is shown, and that it is one. */
 export function amountText(value: bigint, decimals: number | null | undefined): string {
+  if (decimals === null || decimals === undefined) return `${value.toLocaleString("en-US")} of the smallest unit (this page does not know the token's decimals)`;
   if (!decimals) return value.toLocaleString("en-US");
   const s = value.toString().padStart(decimals + 1, "0");
   const rest = s.slice(-decimals).replace(/0+$/, "").padEnd(2, "0");

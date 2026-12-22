@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149997019,
-    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123,
-    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
-    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
-    "events": 209703
+    "block": 150032891,
+    "blockHash": "0x66ff3137a3418b030f543fe92f019b8eec8a2ed09b072887e7a451c65f78e32a",
+    "timestamp": 1797975291,
+    "tapeSha256": "afd020e142cd208230fe36201c2112f2943573f41b4554ec7f6153063d5b830d",
+    "metaSha256": "b0fae18eaebc76bff9c5d96d4f35cd2ec71ee095595eaa5e44d7421e59084bf1",
+    "events": 224758
   },
   "holder": "0xE503eE5706e19095FaA03E713637Aa7F701760eA",
   "tokens": [
@@ -610,9 +610,11 @@
       "totals": 0,
       "auditors": []
     },
+    "movable": [],
+    "unclear": [],
     "conclusion": "11 accounts need review: 11 can read some of your transfers or balances. This address also gave itself access to 319 values. Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0xe23250c7bd18d2b3b126535a9c50e44608102959c43c05a793752450567e7870"
+    "report": "0x0defb55d0bc1b61f14498fdc4758ba59e10fbeb649867778845bf81df8533cb5"
   }
 }

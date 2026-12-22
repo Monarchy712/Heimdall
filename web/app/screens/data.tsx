@@ -98,7 +98,7 @@ export function DataScreen({ view }: { view: View }) {
 
       <section class="part">
         <h2>Who can see that you looked</h2>
-        <p>This page has no analytics and no tracker, and loads nothing from other sites but blockchain data. The host of the page (GitHub) sees which file you load, and the providers named above see which address is asked about. Decrypted amounts stay in this tab and are gone when you close it.</p>
+        <p>This page has no analytics and no tracker, and loads nothing from other sites but blockchain data. The host of the page (GitHub) sees which file you load, and the providers named above see which address is asked about. When you read an amount, Zama's relayer sees which wallet asks for which encrypted value. Decrypted amounts stay in this tab and are gone when you close it.</p>
       </section>
     </main>
   );
@@ -107,8 +107,8 @@ export function DataScreen({ view }: { view: View }) {
 const ROWS: [string, string, string, string][] = [
   ["Amount of a payment", "Yes", "Both sides, the token contract, the operator that sent it, and an observer of either side. Also everyone whom one of these lets in.", "Access to a single amount: for good. Through a delegation: until it ends, and for new payments too."],
   ["Balance", "Yes", "You, the token contract and your observer, and everyone whom one of these lets in.", "For good, but each payment makes a new balance that older access does not cover, unless the permission is a standing one."],
-  ["Limit of an operator", "Yes", "You and the operator.", "For good."],
-  ["Total you disclose to an auditor", "Yes", "You and the auditor. The payments in it stay encrypted for the auditor.", "For good."],
+  ["Limit of an operator", "Yes", "You and the operator, and everyone whom one of you lets in.", "For good."],
+  ["Total you disclose to an auditor", "Yes", "You and the auditor, and everyone whom one of you lets in. The payments in it stay encrypted for the auditor.", "For good."],
   ["Amount you unwrap or burn", "No", "Everyone.", "For good."],
   ["Addresses, tokens, times, number of payments, permissions", "No", "Everyone.", "For good."],
 ];

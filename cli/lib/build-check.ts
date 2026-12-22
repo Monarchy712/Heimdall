@@ -10,7 +10,7 @@ import type { Hex } from "./rpc.js";
  * Search files that will be published for keys and private RPC URLs. Three independent ways:
  *   1. any secret value from the environment, whole or in part (a key without 0x, the host or the token of a URL);
  *   2. any 32-byte number that is the private key of an address we use, which works without an .env;
- *   3. any URL that looks like it carries an API token.
+ *   3. any URL that looks like it carries an API token: in its path, its query, its login or its host name.
  * It reports the file and the kind of secret, never the secret.
  */
 export interface Leak {
@@ -18,9 +18,14 @@ export interface Leak {
   what: string;
 }
 const strip = (s: string) => s.toLowerCase().replace(/^0x/, "");
-const TOKEN_URL = /https?:\/\/[^\s"'`<>\\)]*?(?:\/|=)(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}(?![A-Za-z0-9_-])/g;
+const REST = "[^\\s\"'`<>\\\\)]*?";
+const MIXED = "(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])";
+/** A login, a long word without hyphens in the host name, or a long word after a slash or an equals sign. */
+const TOKEN_URL = new RegExp(`(?:https?|wss?)://(?:[^\\s"'\`<>\\\\)/@]+:[^\\s"'\`<>\\\\)/@]+@|[A-Za-z0-9.-]*?(?<![A-Za-z0-9])${MIXED}[A-Za-z0-9]{20,}(?![A-Za-z0-9])|${REST}[/=]${MIXED}(?:[A-Za-z0-9]{20,}|[A-Za-z0-9_-]{24,})(?![A-Za-z0-9_-]))`, "g");
 // Zama's public key files carry their ID in the URL. The ID is public.
 // A package file of the npm registry (package-lock.json) has a long name with digits, but only up to its version.
+/** An address in the link of an explorer is no token. 64 digits could be a key, so they still count. */
+const ADDRESS = /(?<=[/=])0x[0-9a-f]{40}(?![0-9a-z])/gi;
 const PUBLIC_URL = /amazonaws\.com\/PUB-p\d+\/(PublicKey|CRS)\/|^https:\/\/registry\.npmjs\.org\/(@[\w.-]+\/)?[\w.-]+\/-\/[\w.-]+$/;
 
 export function secretsOf(env: Record<string, string | undefined>): { name: string; parts: string[] }[] {
@@ -60,12 +65,13 @@ export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, o
       if (address) found.push(`the private key of ${address}`);
       else tested.add(n);
     }
-  if ([...text.matchAll(TOKEN_URL)].some((m) => !PUBLIC_URL.test(/^[^\s"'`<>\\)]*/.exec(text.slice(m.index, m.index + 2_000))![0]))) found.push("a URL with what looks like an API token");
+  const urls = [...text.matchAll(TOKEN_URL)].map((m) => /^[^\s"'`<>\\)]*/.exec(text.slice(m.index, m.index + 2_000))![0]);
+  if (urls.some((u) => !PUBLIC_URL.test(u) && u.replace(ADDRESS, "0x").search(TOKEN_URL) >= 0)) found.push("a URL with what looks like an API token");
   return [...new Set(found)];
 }
 
 const HISTORY = /\/data\/tape\/events-[\d-]+\.packed\.json\.gz$/;
-export function checkBuild(dir: string, env: Record<string, string | undefined>, ourAddresses: string[]): { files: number; leaks: Leak[] } {
+export function checkBuild(dir: string, env: Record<string, string | undefined>, ourAddresses: string[]): { files: number; leaks: Leak[]; licences: boolean } {
   const secrets = secretsOf(env);
   const ours = new Set(ourAddresses.map((a) => a.toLowerCase()));
   const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
@@ -84,5 +90,8 @@ export function checkBuild(dir: string, env: Record<string, string | undefined>,
   const tested = new Set<string>();
   for (const f of files) if (HISTORY.test(f)) for (const n of numbersIn(read(f))) tested.add(n);
   const leaks = files.flatMap((f) => checkText(read(f), secrets, ours, tested).map((what) => ({ file: relative(dir, f), what })));
-  return { files: files.length, leaks };
+  // A page made of other people's packages has to carry the texts of their licences (P6-C6).
+  const texts = files.find((f) => relative(dir, f) === "licenses.md");
+  const licences = !files.some((f) => relative(dir, f) === "index.html") || (!!texts && ["@zama-fhe/sdk", "@fhevm/sdk", "preact", "viem"].every((p) => readFileSync(texts, "utf8").includes(`## ${p} - `)));
+  return { files: files.length, leaks, licences };
 }

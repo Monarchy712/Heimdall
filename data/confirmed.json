@@ -1,8 +1,8 @@
 {
   "from": 139783775,
-  "to": 150009987,
-  "events": 218518,
+  "to": 150032891,
+  "events": 224758,
   "acl": "RPC_BSC_TESTNET",
   "tokens": "RPC_BSC_TESTNET",
-  "sha256": "bf75eb628e1f1191fb264e547d61932a3c0aecc09f368c04e680675af82b20bb"
+  "sha256": "afd020e142cd208230fe36201c2112f2943573f41b4554ec7f6153063d5b830d"
 }

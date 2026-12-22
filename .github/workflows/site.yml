@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      from_repository:
+        description: Ignore the published history and start from the one in the repository
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -34,15 +39,18 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
+      # In every run, not only after a push: otherwise the next hourly run would publish a commit whose tests failed.
+      - run: npm run lint && npm test
+      # Known problems in the packages that we ship. A warning only: a new report must not stop the hourly data.
       - if: github.event_name == 'push'
-        run: npm run lint && npm test
+        run: npm audit --omit=dev || echo "::warning title=npm audit::A package that we ship has a known problem. See the log of this step."
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: npm run build:web
       - name: Extend, confirm and cut the history
-        run: npm run --silent heimdall -- site data --out dist/site --published "$SITE"
+        run: npm run --silent heimdall -- site data --out dist/site ${SITE:+--published "$SITE"}
         env:
-          SITE: ${{ steps.pages.outputs.base_url }}
+          SITE: ${{ !inputs.from_repository && steps.pages.outputs.base_url || '' }}
           # The runner has 16 GB. Without this Node stops at 4 GB, which the history would need at the end of January.
           NODE_OPTIONS: --max-old-space-size=12000
       - name: Search the site for keys

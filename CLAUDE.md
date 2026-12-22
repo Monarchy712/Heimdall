@@ -2,7 +2,7 @@
 
 **What Heimdall is not.** Payroll, invoices, an AI agent, a backend or database, a mobile app, an auto-revoke bot, or a tool that hides addresses or timing. It never sends mainnet transactions.
 
-**Where things are.** `docs/SPEC.md` (what to build), `docs/PLAN.md` (phases and gates), `docs/DECISIONS.md` (ADRs), `docs/VERIFICATION_LEDGER.md` (facts with evidence), `TASKS.md` (status). `docs/research/DECISION.MD` is the original report. It uses the old name "Sightline", must not be edited, and loses to SPEC.md wherever they differ.
+**Where things are.** `docs/SPEC.md` (what to build), `docs/PLAN.md` (phases and gates), `docs/DECISIONS.md` (ADRs), `docs/VERIFICATION_LEDGER.md` (facts with evidence), `docs/THREAT_MODEL.md` (what is protected, what is not), `TASKS.md` (status). `docs/research/DECISION.MD` is the original report. It uses the old name "Sightline", must not be edited, and loses to SPEC.md wherever they differ.
 
 **Architectural constraints.** Change these only with an ADR.
 1. The reducer is a pure function from ordered events to state. No RPC calls, clock or randomness inside it.
@@ -20,7 +20,7 @@
 13. `verify` says PASS only if providers that did not build the tape confirmed the event list and answered at least one checkpoint. If they cannot answer, the verdict is INCOMPLETE, exit 3 (ADR-010, ADR-012).
 14. A delegation is over in the second it expires. An operator is still active in that second (ledger).
 15. ScopedDisclosure needs at least 2 different amounts, and never the same amount twice for one auditor (`docs/PLAN.md`, P3).
-16. A fix counts as ended only after a provider that did not build the tape says so. Never say that an account is "fixed": list what it can still move or read (ADR-015).
+16. A fix counts as ended only after a provider that supplied no part of the history says so. Never say that an account is "fixed": list what it can still move or read, from a new reading made after the fix (ADR-015, ADR-022).
 17. `cli/core` has no Node import except in `tape.ts`: the web page runs the same code (`cli/test/pure.test.ts`).
 
 **Conventions.**

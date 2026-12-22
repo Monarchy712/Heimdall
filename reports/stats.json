@@ -3,25 +3,25 @@
   "data": "BNB Chain testnet, chain 97. Test activity, not real money.",
   "asOf": {
     "chainId": 97,
-    "block": 149997019,
-    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123,
-    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
-    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
-    "events": 209703
+    "block": 150032891,
+    "blockHash": "0x66ff3137a3418b030f543fe92f019b8eec8a2ed09b072887e7a451c65f78e32a",
+    "timestamp": 1797975291,
+    "tapeSha256": "afd020e142cd208230fe36201c2112f2943573f41b4554ec7f6153063d5b830d",
+    "metaSha256": "b0fae18eaebc76bff9c5d96d4f35cd2ec71ee095595eaa5e44d7421e59084bf1",
+    "events": 224758
   },
-  "wallets": 1509,
+  "wallets": 1573,
   "with": {
     "activeOperator": {
-      "wallets": 397,
-      "share": "26.3%",
+      "wallets": 416,
+      "share": "26.4%",
       "accounts": {
         "wallets": 0,
-        "contracts": 220
+        "contracts": 226
       },
       "behind": {
         "onlyWallets": 0,
-        "onlyContracts": 397,
+        "onlyContracts": 416,
         "both": 0
       },
       "top": [
@@ -38,39 +38,39 @@
           "onlyOneIn": 13
         },
         {
+          "account": "0x249949ae20734F570Fa28824D69bCD7C964AeeF3",
+          "kind": "contract",
+          "wallets": 15,
+          "onlyOneIn": 13
+        },
+        {
           "account": "0x13D43886BD06b54178945347e1f3292AddB173cb",
           "kind": "contract",
           "wallets": 13,
           "onlyOneIn": 13
         },
         {
-          "account": "0x62d3449887124746eF6314608f6dd08bfD9bCe97",
+          "account": "0x9831E931D41859179A9Ed3A120D2C99462A34B2c",
           "kind": "contract",
-          "wallets": 12,
-          "onlyOneIn": 3
-        },
-        {
-          "account": "0x90a1ca88564bd058E38922CF2B593f95076fa219",
-          "kind": "contract",
-          "wallets": 12,
-          "onlyOneIn": 1
+          "wallets": 13,
+          "onlyOneIn": 13
         }
       ],
       "onlyFromTheTopFour": {
         "accounts": 4,
-        "wallets": 81
+        "wallets": 83
       }
     },
     "operatorWithoutExpiry": {
-      "wallets": 115,
+      "wallets": 119,
       "share": "7.6%",
       "accounts": {
         "wallets": 0,
-        "contracts": 40
+        "contracts": 42
       },
       "behind": {
         "onlyWallets": 0,
-        "onlyContracts": 115,
+        "onlyContracts": 119,
         "both": 0
       },
       "top": [
@@ -89,8 +89,8 @@
         {
           "account": "0x9831E931D41859179A9Ed3A120D2C99462A34B2c",
           "kind": "contract",
-          "wallets": 11,
-          "onlyOneIn": 11
+          "wallets": 13,
+          "onlyOneIn": 13
         },
         {
           "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
@@ -107,18 +107,18 @@
       ],
       "onlyFromTheTopFour": {
         "accounts": 4,
-        "wallets": 74
+        "wallets": 76
       }
     },
     "activeDelegate": {
-      "wallets": 10,
-      "share": "0.7%",
+      "wallets": 12,
+      "share": "0.8%",
       "accounts": {
-        "wallets": 7,
+        "wallets": 9,
         "contracts": 0
       },
       "behind": {
-        "onlyWallets": 10,
+        "onlyWallets": 12,
         "onlyContracts": 0,
         "both": 0
       },
@@ -148,7 +148,7 @@
           "onlyOneIn": 0
         },
         {
-          "account": "0x73efa0443e2aeA27071aA185e4D7A20cF7E0cFAb",
+          "account": "0x6BA1d1a386b4255371156FD41c5A225A55bEe6c3",
           "kind": "wallet",
           "wallets": 1,
           "onlyOneIn": 1
@@ -160,16 +160,16 @@
       }
     },
     "readerOfTransfersOrBalances": {
-      "wallets": 540,
-      "share": "35.8%",
+      "wallets": 545,
+      "share": "34.6%",
       "accounts": {
-        "wallets": 143,
-        "contracts": 59
+        "wallets": 146,
+        "contracts": 60
       },
       "behind": {
-        "onlyWallets": 384,
-        "onlyContracts": 120,
-        "both": 36
+        "onlyWallets": 387,
+        "onlyContracts": 121,
+        "both": 37
       },
       "top": [
         {
@@ -209,14 +209,14 @@
       }
     },
     "readerOfTheCurrentBalance": {
-      "wallets": 45,
+      "wallets": 47,
       "share": "3.0%",
       "accounts": {
-        "wallets": 11,
+        "wallets": 13,
         "contracts": 12
       },
       "behind": {
-        "onlyWallets": 15,
+        "onlyWallets": 17,
         "onlyContracts": 28,
         "both": 2
       },
@@ -264,11 +264,11 @@
     "accounts": 37
   },
   "leftOut": {
-    "ourOwn": 9,
-    "contracts": 801
+    "ourOwn": 11,
+    "contracts": 818
   },
-  "conclusion": "Testnet data: of 1,509 wallets with confidential tokens, 10 (0.7%) have an active delegate. 397 (26.3%) have an active operator. In 81 of these 397, the only such operator is one of the same 4 accounts. 115 (7.6%) have one with no expiry. In 74 of these 115, the only such operator is one of the same 4 accounts. An account that needs review can read a transfer or balance of 540 (35.8%). In 334 of these 540, the only such reader is one of the same 4 accounts. In 305, every such reader is probably the payer behind an app. Without them, 235 (15.6%) remain. An account that needs review can read the current balance of 45 (3.0%). In 27 of these 45, the only such reader is one of the same 4 accounts.",
+  "conclusion": "Testnet data: of 1,573 wallets with confidential tokens, 12 (0.8%) have an active delegate. 416 (26.4%) have an active operator. In 83 of these 416, the only such operator is one of the same 4 accounts. 119 (7.6%) have one with no expiry. In 76 of these 119, the only such operator is one of the same 4 accounts. An account that needs review can read a transfer or balance of 545 (34.6%). In 334 of these 545, the only such reader is one of the same 4 accounts. In 305, every such reader is probably the payer behind an app. Without them, 240 (15.3%) remain. An account that needs review can read the current balance of 47 (3.0%). In 27 of these 47, the only such reader is one of the same 4 accounts.",
   "hashes": {
-    "report": "0xb2b60bc03da75b705874f57dbadf46e6dd4fbaac28a528e958e0cf6c5080af6c"
+    "report": "0xcdacad8b32b719fd8eec370c3cb97c590f5ecac2a4f8010a488f27634d71fea8"
   }
 }

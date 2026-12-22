@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { rmSync } from "node:fs";
 import { checkSite, extend, extendWith, published, requireContains, savedDisclosures, startFrom, updateDisclosures, writeSite, type Get, type JobSources, type Published } from "../commands/site.js";
 import { toEvent } from "../core/events.js";
@@ -164,19 +164,25 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
     expect(startFrom(saved(), null, savedDisclosures(path)).disclosures).toEqual({ block: MIDDLE, logs: [opened] });
   });
   it("if a disclosure disappeared from the published list", () => {
-    const site = (logs: SlimLog[]): Published => ({ tape: saved(), checked: [], disclosures: { block: END, logs } });
+    const t = saved();
+    const tape = { ...t, manifest: { ...t.manifest, pinned: { ...t.manifest.pinned, block: END } } };
+    const site = (logs: SlimLog[]): Published => ({ tape, checked: [], disclosures: { block: END, logs } });
     const repo = { block: MIDDLE, logs: [opened] };
     expect(startFrom(saved(), site([opened]), repo).disclosures.block).toBe(END);
     expect(() => startFrom(saved(), site([]), repo)).toThrow(/Events never disappear/);
   });
   it("asks the next provider if one cannot answer, and never the one that supplied the events", async () => {
+    // The job waits half a minute for a gateway that has lost its history. Here a second takes 5 ms.
+    const real = globalThis.setTimeout;
+    vi.stubGlobal("setTimeout", (f: () => void, ms = 0) => real(f, ms / 200));
     const broken = source("publicnode", truth, MIDDLE, { getLogs: async () => Promise.reject(new Error("pruned history unavailable")) });
     const p = { ...sources(MIDDLE), acl: [broken, source("sentio", truth, MIDDLE)] };
     const r = await extend(startFrom(saved(), null), p);
     expect(r.checked).toMatchObject([{ acl: "sentio", tokens: "sentio" }]);
     await expect(extend(startFrom(saved(), null), { ...p, acl: [broken] })).rejects.toThrow(/no provider could confirm/);
     await expect(extend(startFrom(saved(), null), { ...p, acl: [p.builder] })).rejects.toThrow(/cannot confirm its own events/);
-  }, 60_000);
+    vi.unstubAllGlobals();
+  });
 
   it("without its collector, the next one collects, and a provider that wants names confirms every contract", async () => {
     const used = new Error("it has no free requests left for 382 minutes");
@@ -240,8 +246,11 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
       const shorter: Tape = { ...good.tape, logs, manifest: { ...good.tape.manifest, events: logs.length, sha256: hashLogs(logs) } };
       expect(() => requireContains(shorter, good.tape, "the published history")).toThrow(/Events never disappear/);
     }
-    const logs = good.tape.logs.slice(1);
-    expect(() => startFrom(saved(), { ...good, tape: { ...good.tape, logs, manifest: { ...good.tape.manifest, events: logs.length, sha256: hashLogs(logs) } } })).toThrow(/the history in the repository/);
+    // Within its own blocks the repository decides: what the site lost there comes back, and an event that only the site has is refused.
+    const site2 = (logs: SlimLog[]) => ({ ...good, tape: { ...good.tape, logs, manifest: { ...good.tape.manifest, events: logs.length, sha256: hashLogs(logs) } } });
+    expect(startFrom(saved(), site2(good.tape.logs.slice(1))).tape.logs).toEqual(good.tape.logs);
+    const [one, ...rest] = good.tape.logs;
+    expect(() => startFrom(saved(), site2([[one![0], one![1], one![2] + 1, ...one!.slice(3)] as SlimLog, ...rest]))).toThrow(/not in the history of the repository/);
     expect(() => requireContains(saved(), good.tape, "the published history")).toThrow(/ends at block/);
   });
 
@@ -284,6 +293,20 @@ describe("the size of the published files (P6-A1)", () => {
     expect(unpack(b.events).length).toBeLessThan(MAX_BUCKET);
     expect(fromOwn(files.get(ownFile(loud!)) as OwnFile, asOf).logs).toHaveLength(3_300);
     expect(files.has(ownFile(huge!))).toBe(false);
+  });
+  it("does not go through everybody's permissions again for each address (found by the simulation of 31 January)", () => {
+    const w = new World();
+    for (let i = 0; i < 30; i++) w.operator("T", `holder ${i}`, "app", 9_999_999).delegate(`holder ${i}`, "app", "T", 9_999_999n);
+    const ls = w.events.map(encode);
+    const at = indexHistory(reduce(w.events), ls, w.events, meta(["T", "app"]));
+    const passes = { operators: 0, delegations: 0 };
+    for (const k of ["operators", "delegations"] as const) {
+      const real = at.s[k].values.bind(at.s[k]) as () => never;
+      at.s[k].values = () => (passes[k]++, real());
+    }
+    expect([...siteFiles(at, { ...asOf, block: w.block, events: ls.length }, {})].length).toBeGreaterThan(BUCKETS);
+    expect(passes.operators).toBeLessThan(3);
+    expect(passes.delegations).toBeLessThan(5);
   });
   it("there is a file for every first three digits, so that a missing one is never taken for an empty one", () => {
     expect([...files.keys()].filter((p) => p.startsWith("b/"))).toHaveLength(BUCKETS);

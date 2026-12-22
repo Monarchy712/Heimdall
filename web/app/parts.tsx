@@ -45,12 +45,20 @@ export function Address({ a, view, full = false, copy = true }: { a: string; vie
 }
 /** A symbol is only text that a contract chose, so its address is always next to it (P5-C6). */
 export function Token({ address, symbol, view }: { address: string; symbol: string; view?: View | null }) {
-  const list = view?.check?.registry;
   return (
     <span class="token">
-      <b>{symbol.startsWith("0x") ? "Token without a name" : symbol}</b> <Address a={address} copy={false} />
-      {list && <span class="tag">{list.includes(address.toLowerCase() as `0x${string}`) ? "in Zama's token list" : "not in Zama's token list"}</span>}
+      {/* where two tokens have one name, the sentences say "T at 0x…". Here the address comes anyway */}
+      <b>{symbol.startsWith("0x") ? "Token without a name" : symbol.split(" at 0x")[0]}</b> <TokenAddress address={address} view={view} />
     </span>
+  );
+}
+export function TokenAddress({ address, view }: { address: string; view?: View | null }) {
+  const list = view?.check?.registry;
+  return (
+    <>
+      <Address a={address} copy={false} />
+      {list && <span class="tag">{list.includes(address.toLowerCase() as `0x${string}`) ? "in Zama's token list" : "not in Zama's token list"}</span>}
+    </>
   );
 }
 export const Tx = ({ hash, children }: { hash: string; children?: ComponentChildren }) => (

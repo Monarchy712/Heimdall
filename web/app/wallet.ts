@@ -1,4 +1,5 @@
 import { CHAIN } from "../../cli/lib/chains.js";
+import { printable } from "../../cli/lib/errors.js";
 import type { Hex } from "../../cli/lib/rpc.js";
 import { PUBLIC_RPCS } from "../../cli/lib/public-rpcs.js";
 import { Cell } from "./store.js";
@@ -11,7 +12,9 @@ export interface Eip1193 {
   removeListener?(event: string, f: (x: never) => void): void;
 }
 export interface Found {
+  /** its own number for this page view. Two extensions can give the same `rdns`, on purpose, and both must be offered */
   id: string;
+  rdns: string;
   name: string;
   icon: string | null;
   provider: Eip1193;
@@ -21,14 +24,14 @@ const add = (f: Found) => {
   if (!found.value.some((x) => x.id === f.id || x.provider === f.provider)) found.set([...found.value, f]);
 };
 addEventListener("eip6963:announceProvider", (e) => {
-  const d = (e as CustomEvent<{ info: { rdns: string; name: string; icon: string }; provider: Eip1193 }>).detail;
+  const d = (e as CustomEvent<{ info: { uuid: string; rdns: string; name: string; icon: string }; provider: Eip1193 }>).detail;
   // The name and the picture are the wallet's own text. The picture is used only if it is inside the message.
-  if (d?.info && d.provider) add({ id: d.info.rdns, name: String(d.info.name).slice(0, 40), icon: /^data:image\//.test(d.info.icon) ? d.info.icon : null, provider: d.provider });
+  if (d?.info && d.provider) add({ id: String(d.info.uuid), rdns: String(d.info.rdns), name: String(d.info.name).slice(0, 40), icon: /^data:image\//.test(d.info.icon) ? d.info.icon : null, provider: d.provider });
 });
 dispatchEvent(new Event("eip6963:requestProvider"));
 setTimeout(() => {
   const old = (window as unknown as { ethereum?: Eip1193 }).ethereum;
-  if (!found.value.length && old) add({ id: "window.ethereum", name: "Browser wallet", icon: null, provider: old });
+  if (!found.value.length && old) add({ id: "window.ethereum", rdns: "window.ethereum", name: "Browser wallet", icon: null, provider: old });
   void reconnect();
 }, 200);
 
@@ -47,7 +50,7 @@ export function walletProblem(e: unknown): { code: number | null; text: string }
   if (code === 4001) return { code, text: "You rejected the request in your wallet. Nothing was sent." };
   if (code === -32002) return { code, text: "Your wallet already has a request open. Open the wallet and answer it first." };
   if (code === 4100) return { code, text: "Your wallet does not allow this account to be used here. Connect it again." };
-  const m = String((e as { message?: unknown })?.message ?? e).split("\n")[0]!.slice(0, 200);
+  const m = printable(String((e as { message?: unknown })?.message ?? e).split("\n")[0]!);
   return { code, text: `Your wallet answered: ${m}` };
 }
 
@@ -68,7 +71,7 @@ async function use(f: Found, accounts: unknown): Promise<void> {
     f.provider.removeListener?.("disconnect", disconnect as never);
   };
   try {
-    sessionStorage.setItem(KEY, f.id);
+    sessionStorage.setItem(KEY, f.rdns);
   } catch {
     // private mode: the wallet has to be connected again after a reload
   }
@@ -85,14 +88,16 @@ export async function connect(f: Found): Promise<void> {
 }
 /** After a reload: ask without a pop-up. A wallet that forgot the site answers with no account. */
 async function reconnect(): Promise<void> {
-  let id: string | null = null;
+  let rdns: string | null = null;
   try {
-    id = sessionStorage.getItem(KEY);
+    rdns = sessionStorage.getItem(KEY);
   } catch {
     return;
   }
-  const f = found.value.find((x) => x.id === id);
-  if (!f || wallet.value) return;
+  const same = found.value.filter((x) => x.rdns === rdns);
+  const f = same[0];
+  // If two of them have this name, the person has to choose again.
+  if (!f || same.length > 1 || wallet.value) return;
   const accounts = await f.provider.request({ method: "eth_accounts" }).catch(() => []);
   if ((accounts as Hex[]).length) await use(f, accounts).catch(() => {});
 }

@@ -127,6 +127,10 @@ describe("payments and totals", () => {
       expect(t).toMatch(/the sum of 4 payments received/);
       expect(t).toContain("The label is public.");
       await v.click("Disclose this total");
+      // The relayer is down here. The page says what it could not check, and sends nothing by itself (P6-C1).
+      await v.sees("We could not look at the amounts first", 40_000);
+      expect(v.wallet!.asked).not.toContain("eth_sendTransaction");
+      await v.click("Disclose without this check");
       await v.sees("The auditor can read the total now", 15_000);
       expect(v.wallet!.asked.filter((m) => m === "eth_sendTransaction")).toHaveLength(2);
       const link = await v.page.$eval(".notice .mono.wrap", (e) => e.textContent!);
@@ -137,9 +141,15 @@ describe("payments and totals", () => {
       await v.sees(/1 total to 1 auditor/);
     }));
 
-  it("refuses payments that the auditor may know, and offers the period since then (E3)", () =>
+  it("leaves out a payment that the auditor can read for good, and says so (P6-C1)", () =>
     visit({ chain: busy(), route: disclose, wallet: as("treasury") }, async (v) => {
       await fill(v, A("adviser")); // it can read p1
+      await v.sees(/the sum of 3 payments received/);
+      await v.sees("1 payment in this period is left out, because the auditor can read it already");
+    }));
+  it("refuses payments that the auditor may know, and offers the period since then (E3)", () =>
+    visit({ chain: company({ later: (w) => w.tx((x) => x.delegate(TREASURY, HELPER, "T", 0n)).transfer("T", "client", TREASURY, E("p4")).transfer("T", "shop", TREASURY, E("p5")).transfer("T", "shop", TREASURY, E("p6")) }), route: disclose, wallet: as("treasury") }, async (v) => {
+      await fill(v, HELPER); // it was a delegate until p4 came
       await v.sees("This total would give too much away");
       expect(await v.text()).toMatch(/subtract them from the total/);
       expect(await v.text()).not.toContain("Disclose this total");
@@ -163,6 +173,8 @@ describe("payments and totals", () => {
       await v.page.type("#auditor", AUDITOR);
       await v.click("Check this period");
       await v.click("Disclose this total");
+      await v.sees("We could not look at the amounts first", 40_000);
+      await v.click("Disclose without this check");
       await v.sees("The disclosure contract would refuse this: one of the payments is public (AmountIsPublic)", 12_000);
       expect(v.wallet!.asked.filter((m) => m === "eth_sendTransaction")).toHaveLength(1); // the first part only
     });

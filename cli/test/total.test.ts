@@ -68,7 +68,7 @@ describe("finding a total from a link (P5-E4)", () => {
     ...node(name, new World(), 1_020),
     rpc: { ...node(name, new World(), 1_020).rpc, getCode: async () => o.code ?? "0x6001", call: async () => t2([true, encodeFunctionResult({ abi: DISCLOSURE_ABI, functionName: "disclosures", result: [getAddress(holder), 3n, true, false, getAddress(A("auditor")), getAddress(A("T")), o.total ?? H("total")] } as never)]) } as Rpc,
   });
-  const saved0 = { logs: saved.logs, by: null };
+  const saved0 = { logs: saved.logs, by: null, saved: 1_020 };
   const t2 = (r: [boolean, Hex]) => encodeAbiParameters([{ type: "tuple[]", components: [{ type: "bool" }, { type: "bytes" }] }], [[r]] as never);
   const d = disclosuresIn(saved.logs)[0]!;
   it("is complete, and asks the contract itself through somebody who supplied nothing", async () => {
@@ -117,7 +117,7 @@ describe("a hidden payment never gives COMPLETE (P6-A2)", () => {
     const made = (x: Hex[]) => disclosureLogs({ block: last, amounts: x, from: o.from ?? cut + 1, to: o.to ?? last });
     const logs = made(amounts);
     const theirs = o.theirs === null ? [] : made(o.theirs ?? amounts);
-    return (await checkTotal(disclosuresIn(logs)[0]!, { logs, by: "publicnode" }, view, { views: [node("view", real, last)], second: o.second.map((n) => knows(n, theirs)) }))!;
+    return (await checkTotal(disclosuresIn(logs)[0]!, { logs, by: "publicnode", saved: cut }, view, { views: [node("view", real, last)], second: o.second.map((n) => knows(n, theirs)) }))!;
   };
   const partial = [H("p1"), H("p3")];
 
@@ -177,10 +177,10 @@ describe("a token that is not in Zama's list changes the verdict itself (P6-A3)"
   const w = () => new World().transfer("U", "payer", "holder", "p1").transfer("U", "payer", "holder", "p2").transfer("T", "payer", "holder", "p3").transfer("T", "payer", "holder", "p4");
   const total = async (token: string, amounts: string[], o: { registry?: null; token?: Hex } = {}) => {
     const x = w();
-    const view = await load(holder, siteOf(x, x.block), { events: [node("publicnode", x, x.block)], views: [node("view", x, x.block)] }, undefined, clock(x.block));
+    const view = await load(holder, siteOf(x, x.block), { events: [node("publicnode", x, x.block)], views: [node("view", x, x.block), node("other", x, x.block)] }, undefined, clock(x.block));
     if (o.registry === null) view.check!.registry = null;
     const d = { ...disclosuresIn(disclosureLogs({ block: x.block, amounts: amounts.map(H), from: 1_001, to: x.block }))[0]!, token: A(token) };
-    return (await checkTotal(d, { logs: [], by: null }, view, { views: [], second: [] }))!;
+    return (await checkTotal(d, { logs: [], by: null, saved: x.block }, view, { views: [], second: [] }))!;
   };
   it("a listed token gives a plain COMPLETE", async () => {
     const r = await total("T", ["p3", "p4"]);

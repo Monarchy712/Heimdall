@@ -73,7 +73,9 @@ export function drive(page: Page, url: string, problems: string[] = []): Pick<Vi
           typeof name !== "string",
         );
         const e = hit.asElement();
-        if (e) return void (await (e as any).click());
+        // The page can draw itself again between the two steps. Then nothing was clicked, and a person would click again.
+        const clicked = e && (await (e as any).click().then(() => true, (x: Error) => (/not clickable|detached|not an Element/i.test(x.message) && Date.now() < until ? false : Promise.reject(x))));
+        if (clicked) return;
         if (Date.now() > until) throw new Error(`there is no button ${String(name)}. The page shows:\n${(await text()).slice(0, 1_500)}`);
         await new Promise((r) => setTimeout(r, 50));
       }
@@ -178,7 +180,7 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
       if (host === RELAYER && o.chain.relayer !== "down")
         return o.chain.relayer === "busy"
           ? { status: 429, body: `{"status":"failed","error":{"label":"rate_limited","message":"Too many requests"}}` }
-          : { status: 400, body: `{"status":"failed","requestId":"1","error":{"label":"not_allowed_on_host_acl","message":"Not allowed on host ACL: ACL check failed for 1 handle(s)"}}` };
+          : { status: 400, body: JSON.stringify({ status: "failed", requestId: "1", error: { label: "not_allowed_on_host_acl", message: o.chain.relayerSays } }) };
       const f = name && o.chain.failures.get(name);
       if (!name || f === "down") return null;
       if (f === "busy") return { status: 429, body: `{"error":"Too Many Requests"}` };

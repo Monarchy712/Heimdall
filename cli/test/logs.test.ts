@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchLogsAdaptive, isMissingHistory, isRangeError, isRateLimit, newFetcherState } from "../lib/logs.js";
+import { fetchLogsAdaptive, isFatal, isMissingHistory, isRangeError, isRateLimit, newFetcherState } from "../lib/logs.js";
 import { fetchLogsParallel, StallError } from "../lib/parallel.js";
 import type { LogFilter, RawLog } from "../lib/rpc.js";
 import { ACL, mkLog, mockChain } from "./mockchain.js";
@@ -54,6 +54,25 @@ describe("fetchLogsAdaptive", () => {
     const r = await fetchLogsAdaptive(rpc, filter, 0n, 999n, newFetcherState(), { sleep: async () => {} });
     expect(r.logs).toHaveLength(1000);
     expect(rpc.calls).toEqual([[0n, 999n]]); // never halved
+  });
+
+  it("waits out a gateway that has no history for 20 seconds", async () => {
+    const rpc = mockChain(logs);
+    const inner = rpc.getLogs;
+    let clock = 0;
+    rpc.getLogs = async (f, a, b) => {
+      if (clock < 20_000) throw new Error("pruned history unavailable");
+      return inner(f, a, b);
+    };
+    const r = await fetchLogsAdaptive(rpc, filter, 0n, 999n, newFetcherState(), { maxRetries: 8, sleep: async (ms) => void (clock += ms) });
+    expect(r.logs).toHaveLength(1000);
+    expect(clock).toBeLessThan(40_000);
+  });
+
+  it("a limit that passes by itself is not final, also if the message recommends a personal token", () => {
+    expect(isFatal("Request exceeds defined limit. | Rate limit exceeded. To obtain higher limits, please request a personal token or a dedicated node")).toBe(false);
+    expect(isFatal("Archive requests require a personal token")).toBe(true);
+    expect(isFatal("it has no free requests left for 179 minutes")).toBe(true);
   });
 
   it("throws, rather than returning nothing, when the history never comes back", async () => {

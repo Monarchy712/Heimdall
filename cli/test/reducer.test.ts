@@ -18,7 +18,7 @@ describe("reducer", () => {
     expect([...s.grants.get(H("a1"))!.keys()]).toEqual([A("payer"), A("holder"), A("T")]);
     expect([...s.delegations.values()][0]).toMatchObject({ delegate: A("bob"), expiry: 0n, counter: 2n });
     expect([...s.operators.values()][0]).toMatchObject({ operator: A("op"), until: 900 });
-    expect(s.observers).toEqual([expect.objectContaining({ observer: A("watcher"), to: expect.objectContaining({ block: 1_006 }) })]);
+    expect([...s.observers.values()].flatMap((m) => [...m.values()].flat())).toEqual([expect.objectContaining({ observer: A("watcher"), to: expect.objectContaining({ block: 1_006 }) })]);
   });
 
   it("gives the state at any block, and does not change its input", () => {

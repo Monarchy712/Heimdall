@@ -63,6 +63,10 @@ export function toEvent(l: SlimLog): Ev {
     }
   }
   try {
+    // The compiler never writes anything before an address. A contract that does is not found by a search for that
+    // address, and other programs read it differently, so its event says nothing (P6-C2).
+    const addresses = topics[0] === TOPIC.OBSERVER_SET ? [...topics.slice(1), ...(data.slice(2).match(/.{64}/g) ?? []).map((w) => `0x${w}`)] : topics.slice(1, 3);
+    if (addresses.some((w) => !ADDRESS.test(low(w)))) throw new Error("not an address");
     if (topics[0] === TOPIC.OBSERVER_SET) {
       const e = decodeEventLog({ abi: OBSERVER_ABI, topics: topics as [Hex, ...Hex[]], data, strict: true });
       return { ...pos, kind: "observer", token: emitter, account: low(e.args.account), previous: low(e.args.oldObserver), current: low(e.args.newObserver) };

@@ -117,7 +117,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 
 ## P6 Corrections, public site, audit
 - [x] P6-S1 Treasury for the MetaMask test: `docs/MANUAL_TEST.md` names it, `data/seed.json` reserves it, and no command sends from it (`refuseReserved` in `cli/lib/live.ts`)
-- [ ] P6-S2 Public site and workflow runs checked
+- [x] P6-S2 Public site and workflow runs checked: the push run 51137934894 succeeded, nothing to repair; no scheduled run so far (GATE6.md)
 - [x] P6-A1 Compressed site files, simulated 31 January, warnings before the limits: ADR-017, `reports/p6-size.json`, `cli/test/{pack,limits,site,load}.test.ts`, `web/test/load.web.ts`
 - [x] P6-A2 No false COMPLETE: ADR-018, `cli/test/total.test.ts` ("a hidden payment never gives COMPLETE"), `web/test/pay.web.ts`
 - [x] P6-A3 A token outside Zama's list changes the verdict: ADR-018, `cli/test/total.test.ts`, `web/test/pay.web.ts` (page and form)
@@ -125,17 +125,17 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P6-A5 Demo line on every SHOWCASE screen: `DemoLine` in `web/app/parts.tsx`, `web/test/pay.web.ts` opens 6 screens by direct link
 - [ ] P6-B1 The real site in Chrome and Firefox
 - [ ] P6-B2 Three scheduled runs in a row
-- [ ] P6-B3 "Ask Zama's network anyway": built (`cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`); the real relayer's answer comes with P6-B1
-- [ ] P6-C1 Audit: contract
-- [ ] P6-C2 Audit: scanner
-- [ ] P6-C3 Audit: fixes and wallet
-- [ ] P6-C4 Audit: page
-- [ ] P6-C5 Audit: data job and workflow
-- [ ] P6-C6 Audit: dependencies
-- [ ] P6-D1 README
-- [ ] P6-D2 Every number and claim
-- [ ] P6-D3 Threat model
-- [ ] P6-D4 Contract source verified in public
-- [ ] P6-D5 Acceptance criteria
-- [ ] P6-E1 Everything again
-- [ ] P6-E2 Tag v1.0.0-rc1
+- [x] P6-B3 "Ask Zama's network anyway": `cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`; the real relayer refuses in Chrome and Firefox (`reports/p6-live.json`)
+- [x] P6-C1 Audit: contract, 7 findings, none that the contract could block: ADR-019, `test/ScopedDisclosureLimits.t.sol`, `web/test/pay.web.ts`
+- [x] P6-C2 Audit: scanner, 18 findings: ADR-020, `cli/test/audit-scanner.test.ts`
+- [x] P6-C3 Audit: fixes and wallet, 22 findings and 1 of our own: ADR-022, `cli/test/{audit-fixes,audit-create,audit-held}.test.ts`, `web/test/audit-fixes.web.ts`
+- [x] P6-C4 Audit: page, 19 findings: ADR-023, `cli/test/audit-page.test.ts`, `web/test/audit-page.web.ts`
+- [x] P6-C5 Audit: data job and workflow, 14 findings: ADR-021, `cli/test/audit-job.test.ts`
+- [x] P6-C6 Audit: dependencies, 7 findings, no known problem in 152 packages: ADR-024, `cli/test/build-check.test.ts`
+- [x] P6-D1 README: new, live link, picture, 3 results, quick start; every command run in a clean clone on a path with a space
+- [x] P6-D2 Every number and claim checked against its source; corrections at the end of `docs/reports/GATE{3,4,5}.md`; five sentences of the page corrected (`web/test/audit-page.web.ts`)
+- [x] P6-D3 Threat model: `docs/THREAT_MODEL.md`, no outside audit said plainly
+- [x] P6-D4 Contract source verified in public: Sourcify, creation and runtime match, ledger
+- [x] P6-D5 Acceptance criteria: evidence table in `docs/SPEC.md`; `verify` PASS for 8 of 8, 0 mismatches; 8 of 8 tampered runs FAIL (`reports/`)
+- [x] P6-E1 Everything again, in a clean clone on a path with a space: summary lines in `docs/reports/GATE6.md`; three mistakes found and fixed; no secret in the full history
+- [x] P6-E2 Tag v1.0.0-rc1, local. From here on only bug fixes

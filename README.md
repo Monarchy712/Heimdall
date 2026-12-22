@@ -1,91 +1,175 @@
 # Heimdall
 
-**See who can see.** Heimdall shows a holder of ERC-7984 confidential tokens who can move those tokens and who can read the encrypted amounts. It rebuilds the answer from chain history, checks it against the chain's own view functions, and helps the holder fix problems.
+**See who can see.** Confidential tokens (ERC-7984) hide amounts. They do not show who can still read them, or who can move them. Heimdall lists both for any holder on BNB Chain testnet, checks the list against the chain, and lets the holder end what can be ended.
 
-Status: in development for the BNB Privacy Hackathon (Zama track). The command line works: scan, verify, fix and disclose. The web app is not built yet. See `docs/PLAN.md`.
+**Try it: [monarchy712.github.io/Heimdall](https://monarchy712.github.io/Heimdall/)**. No wallet is needed to look. Click "Open the demo".
 
-## Set up
-Needs Node 22.12+ and Foundry 1.9.
+![The demo treasury in Heimdall: four permissions that the holder can end now, two accounts that can move its tokens, and the accounts that can read its new payments](docs/overview.png)
+
+Built for the BNB Privacy Hackathon, Zama track. Testnet only. Nothing here has had an outside audit: see the [threat model](docs/THREAT_MODEL.md).
+
+## Three results
+
+1. **The problem is real.** Of 1,573 testnet wallets with confidential tokens, 240 (15.3%) have a transfer or balance that an account needing review can read, **excluding likely payers**. In 416 (26.4%), a contract can move tokens as an operator, and in 119 (7.6%) with no end date. These are testnet numbers ([statistics](reports/stats.json)).
+2. **The list matches the chain.** For 8 holders (5 real ones and 3 of our demo treasuries), `verify` asked the chain about 960,975 pairs of encrypted value and account. In 951,362 of them, the account never had access. **0 mismatches.** A second provider returned the same 207,525 access events ([reports](reports)).
+3. **It can be fixed, and Zama's network agrees.** In a live test, a bookkeeper read a payment. The holder ended the access with one click, and an independent provider confirmed it 5 seconds later. The next payment was refused by the SDK and by Zama's own relayer. An auditor then read the total of 9 payments, exactly right, and was refused on a single payment ([live run with transactions](reports/p6-live.json)).
+
+## Quick start, 2 minutes
+
+You need [Node](https://nodejs.org) 22.12 or newer. No key, no RPC, no wallet.
 
 ```bash
-npm ci
-forge soldeer install
+git clone https://github.com/Monarchy712/Heimdall.git && cd Heimdall
+```
+
+```bash
+npm ci --ignore-scripts
+```
+
+Scan the demo treasury. We planted its problems ourselves:
+
+```bash
+npm run heimdall -- scan 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
+```
+
+`scan` works from the event history in `data/tape`. Everybody gets the same report hash for the same address and history. Then see what can be done about each finding:
+
+```bash
+npm run heimdall -- fix plan 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
+```
+
+To see the web page on your own computer, with the history saved in this repository:
+
+```bash
+npm run preview:web
+```
+
+It prints the address to open. If this history is more than a day old, the page says so and shows the state of that time. A job on GitHub brings the [live site](https://monarchy712.github.io/Heimdall/) up to date. It is planned for every hour.
+
+## How it works
+
+1. **Read everything.** Heimdall reads every event of Zama's access list since its first block, and every event of every confidential token. Filtering by known callers misses real access.
+2. **Rebuild.** Pure code turns the ordered events into a state: who may read which value, and who may move which token. The page and the command line run the same code.
+3. **Explain.** Each account is expected or needs review, with the reason and the transaction that proves it.
+4. **Check.** `verify` asks the chain's own view functions, also about accounts that never had access, and compares the event list with a second provider. One difference is a FAIL.
+5. **Fix.** The holder ends a permission. It counts as ended only after a provider that did not supply the history says so.
+6. **Disclose.** [`ScopedDisclosure`](src/ScopedDisclosure.sol) gives an auditor the encrypted total of some payments, and none of the payments.
+
+What Heimdall does **not** do: hide addresses or times, undo a permanent grant, or make anybody forget an amount. [The specification](docs/SPEC.md) lists every limit.
+
+## Commands
+
+### Without any key
+
+| Command | What it does |
+|---|---|
+| `npm run heimdall -- scan <address>` | who can move the tokens, and who can read the amounts |
+| `npm run heimdall -- fix plan <address>` | what you can end, what only others can end, and what cannot be undone. Prints the unsigned calls |
+| `npm run heimdall -- stats` | how common each kind of exposure is, over every wallet in the history. Our own wallets are left out |
+| `npm run heimdall -- seed check showcase` | compares what we planted in the demo treasury with what `scan` finds |
+| `npm run heimdall -- tape check` | checks the saved history against its own hashes |
+
+### With two RPC endpoints
+
+```bash
 cp .env.example .env
 ```
 
-Set `RPC_BSC_TESTNET` in `.env` to an archive endpoint for BSC testnet, then check it:
+Put two BSC testnet endpoints from different companies into `.env`. Both must serve events since block 139,783,775. Check them:
 
 ```bash
 npm run heimdall -- rpc probe
 ```
 
-## Use
 ```bash
-npm run heimdall -- scan 0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d
-```
-
-`scan` answers from the event history saved in `data/tape`, so it needs no RPC, and everyone gets the same report hash for the same address.
-
-```bash
-npm run heimdall -- verify 0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d
-```
-
-`verify` compares the rebuilt answer with the chain itself, and the event history with a second provider. It needs both RPCs from `.env.example`. One difference is a FAIL. If no provider other than the tape's builder can answer, the verdict is INCOMPLETE, never PASS. Add `--tamper drop` (or `alter`, `duplicate`, `reorder`) to change one event in memory and watch it fail, and `--event` to pick the kind of event.
-
-```bash
-npm run heimdall -- stats
-```
-
-`stats` counts how common each kind of exposure is, over every wallet in the tape. It is testnet data, and our own wallets are left out.
-
-### Fix what can be fixed
-```bash
-npm run heimdall -- fix plan 0x9F0620fEd21e57060FA2C3a7a41E5D8bBb6153B0
-```
-
-`fix plan` sorts every finding into three groups: you can end this, only someone else can, or it cannot be undone. For the first group it prints the unsigned call, which any wallet or multisig can send. For the others it says what still helps.
-
-```bash
-npm run heimdall -- fix apply 0x... <finding> --as <test wallet>
-```
-
-`fix apply` sends one fix (chain 97 only, from a test wallet in `.env`). It then asks a provider that did not build the history whether the permission is over, scans again, and lists what the account can still move or read. **Ending access protects new payments. It does not make anyone forget an amount.**
-
-### Show an auditor a total, and none of the payments
-```bash
-npm run heimdall -- disclosure create --auditor 0x... --from 149961107 --to 149961155
+npm run heimdall -- rpc probe --env RPC_BSC_TESTNET_2
 ```
 
 ```bash
-npm run heimdall -- disclosure check 1
+npm run heimdall -- verify 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
 ```
 
-`create` finds every payment of the period and gives the auditor the encrypted sum (chain 97 only, from a test wallet in `.env`). The holder confirms 2 transactions for up to 100 payments. It refuses payments that the auditor may already know, for example from an earlier delegation. `disclosure cancel` ends one that was not finished. `check` needs no key. It compares the disclosure with the chain's history and says COMPLETE only if two providers name the same payments. Otherwise it says NOT CONFIRMED, and up to which block the payments are confirmed. If the token is not in Zama's list, the verdict itself says so and shows the address. Exit codes: 0 only for COMPLETE in a listed token, 3 if no second provider could answer, otherwise 2.
-
-`tape confirm` compares the whole saved history with a provider that did not build it, and writes the result to `data/confirmed.json`.
+`verify` says PASS, FAIL, or INCOMPLETE if no provider that did not build the history could answer. Add `--tamper drop` (or `alter`, `duplicate`, `reorder`) to change one event in memory and watch it fail. `--event` picks the kind of event.
 
 ```bash
-npm run heimdall -- tape confirm
+npm run heimdall -- disclosure check 10
 ```
 
-What a disclosure cannot do is listed in `docs/SPEC.md`.
+`disclosure check` compares a disclosed total with the chain. It says COMPLETE only if two providers name the same payments. Otherwise it says up to which block the payments are confirmed. If the token is not in Zama's list, the verdict says so and shows the address. Exit codes: 0 only for COMPLETE with a listed token, 3 if no second provider could answer, otherwise 2.
 
-### Seeded demo treasuries
+`npm run heimdall -- tape update` brings the saved history up to date, and `npm run heimdall -- tape confirm` compares all of it with a provider that did not build it. That took 3 to 13 minutes, depending on the provider.
+
+### With test wallets
+
+These commands send transactions, on chain 97 only, from throwaway wallets in `.env`. They refuse the demo treasury.
+
 ```bash
-npm run heimdall -- seed check showcase
+npm run heimdall -- wallets init
 ```
 
-`data/seed.json` holds treasuries that we exposed on purpose, always labelled "seeded demo". `seed check` compares what we planted with what `scan` finds. `seed make recording` creates a new one.
+`wallets init` makes the wallets and prints their addresses. Give TREASURY some test BNB from the [faucet](https://www.bnbchain.org/en/testnet-faucet). Then make your own treasury with planted problems:
+
+```bash
+npm run heimdall -- seed make recording
+```
+
+It prints the new wallet's name, for example `RECORDING_8`. End one permission. The finding's ID comes from `fix plan <address> --live`:
+
+```bash
+npm run heimdall -- fix apply <address> <finding> --as RECORDING_8
+```
+
+`fix apply` waits until an independent provider confirms the end, reads the chain again, and lists what the account can still move or read. **Ending access protects new payments. It does not make anyone forget an amount.**
+
+Show an auditor the total of the payments between two blocks:
+
+```bash
+npm run heimdall -- disclosure create --auditor <address> --from <block> --to <block> --as RECORDING_8
+```
+
+It needs 2 transactions for up to 100 payments. It refuses payments that the auditor may already know, and totals that would show a single payment. `disclosure cancel <id>` ends one that was not finished.
 
 ## Test
+
 ```bash
 npm run lint
+```
+
+```bash
 npm test
+```
+
+The contracts need [Foundry](https://getfoundry.sh) 1.9:
+
+```bash
+forge soldeer install
+```
+
+```bash
 forge test
 ```
 
+The page is tested in real browsers, Chrome and Firefox. Add `-- --project chrome` if you have only Chrome:
+
+```bash
+npm run test:web
+```
+
+## Where things are
+
+| | |
+|---|---|
+| [`docs/SPEC.md`](docs/SPEC.md) | what it does, every limit, and the acceptance criteria with their evidence |
+| [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | what is protected, what is not, who has to be trusted, and what mainnet would need |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | why it is built this way |
+| [`docs/reports`](docs/reports) | the report of each phase, with corrections |
+| [`cli/core`](cli/core) | the rules, without any network code. The page runs the same files |
+| [`src/ScopedDisclosure.sol`](src/ScopedDisclosure.sol) | the disclosure contract, on chain 97 at [`0x1aa5af7cf5b5f083d06fee35f062571f86f26b88`](https://testnet.bscscan.com/address/0x1aa5af7cf5b5f083d06fee35f062571f86f26b88), [source verified on Sourcify](https://repo.sourcify.dev/97/0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88) |
+
 ## Reused work
-Parts of `cli/lib` (log fetcher, range ledger, canonical hashing, logging, RPC client) are adapted from [Janus](https://github.com/Monarchy712/Janus), an earlier MIT-licensed project by the same author. Each file says so on its first line. `src/vendor/openzeppelin-bc5919b` holds unchanged copies of [OpenZeppelin confidential contracts](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts) (MIT), used by one demo token. The Foundry configuration and `FHECounter` example come from Zama's [fhevm-foundry-template](https://github.com/zama-ai/fhevm-foundry-template).
+
+Parts of `cli/lib` (log fetcher, range ledger, canonical hashing, logging, RPC client) are adapted from [Janus](https://github.com/Monarchy712/Janus), an earlier MIT-licensed project by the same author. Each file says so on its first line. `src/vendor/openzeppelin-bc5919b` holds unchanged copies of [OpenZeppelin confidential contracts](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts) (MIT), used by one demo token. The Foundry configuration comes from Zama's [fhevm-foundry-template](https://github.com/zama-ai/fhevm-foundry-template).
 
 ## License
-MIT, see `LICENSE`.
+
+Our own code is MIT, see [`LICENSE`](LICENSE). The web page also contains Zama's SDK (`@zama-fhe/sdk`, `@fhevm/sdk`), which is BSD-3-Clause-Clear: that licence grants no patent rights. The page ships the licence text of every package in it as `licenses.md`.

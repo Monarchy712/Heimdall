@@ -1,7 +1,7 @@
 import type { Abi } from "viem";
 import { ACL_ABI, OBSERVER_ABI, TOKEN_ABI_V1, TOKEN_ABI_V2, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
-import { messageOf } from "../lib/errors.js";
+import { messageOf, OurWords } from "../lib/errors.js";
 import { multicall, type View } from "../lib/multicall.js";
 import type { Hex, Rpc } from "../lib/rpc.js";
 import { low, type Addr } from "./events.js";
@@ -67,7 +67,7 @@ export async function lookNow(rpc: Rpc, f: Finding | undefined, signer: Addr, ch
   const ask = f?.call ? f.ask[0]! : null;
   const [header, sent, waiting] = await Promise.all([rpc.getBlockHeader(BigInt(block)), rpc.nonce!(signer, "latest"), rpc.nonce!(signer, "pending")]);
   const active = ask ? (await askAll(rpc, [ask], block, Number(header.timestamp)))[0]! : false;
-  if (active === null) throw new Error("the contract did not answer whether this permission is still there");
+  if (active === null) throw new OurWords("the contract did not answer whether this permission is still there");
   let changedInBlock: number | null = null;
   if (ask?.type === "delegation") {
     const topics = [[TOPIC.DELEGATED, TOPIC.REVOKED], topic(ask.delegator), topic(ask.delegate)];

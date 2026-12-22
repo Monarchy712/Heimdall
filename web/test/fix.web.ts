@@ -27,13 +27,15 @@ describe("ending a permission", () => {
       const loads = v.chain.asked.get("publicnode")!;
       await v.click("End this permission");
       await v.sees(/Ended, confirmed by (BNB Chain's public node|Sentio)/);
+      await v.sees("This permission is over"); // only after the newest events were read again
       expect(await v.page.$eval("[data-testid=still]", (e) => e.textContent)).toMatch(/^This permission is over, and we found/);
       await v.click("Back to the overview");
       await v.sees("1 permission you can end now");
       const t = await v.text();
       expect(t.slice(t.indexOf("Can move your tokens"), t.indexOf("Can read your new payments"))).toContain("Nobody else");
-      // no reload of the history: only a few questions about the transaction itself
-      expect(v.chain.asked.get("publicnode")! - loads).toBeLessThan(15);
+      // no reload of the history: a few questions about the transaction itself, and the newest events once more
+      const more = v.chain.asked.get("publicnode")! - loads;
+      expect(more, `${more} questions`).toBeLessThan(25);
     }));
 
   it("two in a row: the first one does not come back", () =>
@@ -47,7 +49,7 @@ describe("ending a permission", () => {
       await v.sees("Ended, confirmed by");
       await v.click("Back to the overview");
       await v.sees("Nothing left for you to end");
-      expect(await v.text()).toMatch(/Up to block [\d,]+, [^.]*, and your own transaction in block/);
+      expect(await v.text()).toMatch(/Up to block [\d,]+/);
       await v.click("Check again");
       await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       expect(await v.text()).toContain("Nothing left for you to end");

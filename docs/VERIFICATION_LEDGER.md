@@ -111,8 +111,15 @@ From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the
 - `RPC_BSC_TESTNET` also answers "not found" for real, old transactions, for up to a minute or two. While one process got nothing, another received the same receipts, so it depends on which of its nodes answers. Bundling requests makes no difference. `verify` asks again in rounds and keeps what it got.
 - `RPC_BSC_TESTNET` keeps state for about 10,000 blocks and often refuses older logs. `RPC_BSC_TESTNET_2` serves both, but takes about 9 s for 8,000 access checks, against 0.4 s.
 
+## The source of ScopedDisclosure version 2 (23 Dec 2026)
+
+- **Sourcify has verified it,** creation and runtime code, without a key: `https://repo.sourcify.dev/97/0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88`, match number 63002668. Compiler 0.8.27, optimizer 800 runs. The code on the chain (5,403 bytes) and the input of the creating transaction `0x684841765784e4eb2c235cf5ad263f177406ba62513409b348eeca3186043d99` are byte for byte the build of this repository.
+- Our build adds no metadata hash to the bytecode (`foundry.toml`), so Sourcify calls it a "match", not an "exact match". An exact match also proves the comments and file names. Here only the code is proven.
+- Sourcify passed the source on to BscScan. We could not read the result there: the site refuses automated requests, and its API needs a key.
+- The access list and cUSDCMock on testnet have one owner, the contract `0xE3c1b892FfC56d7653c7F9c76Bc2D91AEe768d17`, and both sit behind a proxy (`owner()` and the ERC-1967 slot, block 150,033,549).
+
 ## Not verified
 
 - The deployed ACL, HCULimit and executor implementations have no verified source on Sourcify, and `github.com/zama-ai/fhevm` is not public. Their versions (ACL v0.5.0, HCULimit v0.5.0, FHEVMExecutor v0.6.0) match the ones bundled in `@fhevm-forge` 0.14.1.
 - Whether decryption can be requested without Zama's public relayer. Test (e) measured the relayer's answers.
-- Derived values: an account that can read an amount can compute a new handle from it and share that one. Heimdall follows handles, not computations, so it does not see this. To go in the threat model.
+- Derived values: an account that can read an amount can compute a new handle from it and share that one. Heimdall follows handles, not computations, so it does not see this (`docs/THREAT_MODEL.md`).

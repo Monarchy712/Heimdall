@@ -3,6 +3,7 @@ import { MADE_ABI } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import type { Hex } from "../lib/rpc.js";
 import { low, type Addr, type Ev } from "./events.js";
+import { ownValues } from "./exposure.js";
 import type { State } from "./reducer.js";
 
 /**
@@ -12,22 +13,30 @@ import type { State } from "./reducer.js";
  */
 export interface Late {
   handle: Hex;
-  /** the transaction of the first new event about it. A value that outlives its transaction is granted in it, so if the value is new it was made here */
-  tx: Hex;
+  /**
+   * the transaction of the first new event about it. A value that outlives its transaction is granted in it, so if the
+   * value is new it was made here. null: the saved history already names it, so it is certainly older
+   */
+  tx: Hex | null;
 }
 
-/** Values that `saved` has nothing about and that concern the holder now: given to it, or the amount of its transfer. */
-export function lateValues(saved: State, fresh: Ev[], holderInput: string): Late[] {
+/**
+ * Values that concern the holder now, given to it or the amount of its transfer, and that were not its own in `saved`.
+ * Of a value that was not the holder's own, the saved file may name only some of the readers.
+ */
+export function lateValues(saved: State, fresh: Ev[], holderInput: string, contracts: ReadonlySet<Addr> = new Set()): Late[] {
   const holder = low(holderInput);
-  const first = new Map<Hex, Hex>();
+  const { own } = ownValues(saved, holder, contracts);
+  const first = new Map<Hex, Hex | null>();
   const mine = new Set<Hex>();
   const see = (h: Hex, tx: Hex, isMine: boolean) => {
-    if (saved.grants.has(h) || saved.public.has(h)) return;
-    if (!first.has(h)) first.set(h, tx);
+    // That a value is public says nothing about who else could read it before.
+    if (own.has(h)) return;
+    if (!first.has(h)) first.set(h, saved.grants.has(h) ? null : tx);
     if (isMine) mine.add(h);
   };
   for (const e of fresh) {
-    if (e.kind === "allow") see(e.handle, e.hash, e.account === holder);
+    if (e.kind === "allow") see(e.handle, e.hash, e.account === holder && !saved.grants.get(e.handle)?.has(holder));
     else if (e.kind === "public") for (const h of e.handles) see(h, e.hash, false);
     else if (e.kind === "transfer" && (e.from === holder || e.to === holder)) see(e.amount, e.hash, true);
   }
@@ -49,5 +58,5 @@ export function madeIn(logs: Pick<{ address: Hex; topics: Hex[]; data: Hex }, "a
 }
 
 /** Late values without proof. `made` holds what each transaction made; one that could not be read is simply not in it. */
-export const mayBeOlder = (late: Late[], made: ReadonlyMap<Hex, ReadonlySet<Hex>>): Set<Hex> => new Set(late.filter((l) => !made.get(l.tx)?.has(l.handle)).map((l) => l.handle));
+export const mayBeOlder = (late: Late[], made: ReadonlyMap<Hex, ReadonlySet<Hex>>): Set<Hex> => new Set(late.filter((l) => l.tx === null || !made.get(l.tx)?.has(l.handle)).map((l) => l.handle));
 

@@ -3,9 +3,9 @@ import { CHAIN } from "../lib/chains.js";
 import { patient } from "../lib/patient.js";
 import { pool } from "../lib/pool.js";
 import type { Hex, LogFilter } from "../lib/rpc.js";
-import { slim, type SlimLog } from "../lib/slim.js";
+import { onlyAsked, slim, type SlimLog } from "../lib/slim.js";
 import { low, type Addr } from "./events.js";
-import type { Provider } from "./load.js";
+import { patience, type Provider } from "./load.js";
 import type { Checked } from "./site.js";
 import { compareLists } from "./verify.js";
 
@@ -61,13 +61,13 @@ export async function askSecond(q: Ask, providers: Provider[]): Promise<Pick<Con
   for (const p of providers) {
     const ranges = q.gaps.flatMap((g) => windows(g, p.window));
     if (p.name === q.from || ranges.length > MOST_CALLS) continue;
-    const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 400, tries: 3 });
+    const ask = <T>(f: () => Promise<T>) => patient(f, p.rest ? patience(false, p) : { waitMs: 400, tries: 3 });
     try {
       if (Number(await ask(() => p.rpc.blockNumber("finalized"))) < last) continue;
       const same = (a: SlimLog, b: SlimLog) => JSON.stringify(a).toLowerCase() === JSON.stringify(b).toLowerCase();
       const proofs = await Promise.all(q.known.map(async (l) => (await ask(() => p.rpc.getLogs({ address: l[4], topics: [l[5][0]!] }, BigInt(l[0]), BigInt(l[0])))).map(slim).some((x) => same(x, l))));
       if (!proofs.length || proofs.includes(false)) continue;
-      const theirs = (await pool(ranges, p.lanes, ([a, b]) => ask(() => p.rpc.getLogs(q.filter, BigInt(a), BigInt(b))))).flat().filter((l) => !l.removed).map(slim);
+      const theirs = (await pool(ranges, p.lanes, async ([a, b]) => onlyAsked(await ask(() => p.rpc.getLogs(q.filter, BigInt(a), BigInt(b))), q.filter, a, b))).flat().filter((l) => !l.removed).map(slim);
       const mine = q.mine.filter((l) => q.gaps.some(([a, b]) => l[0] >= a && l[0] <= b));
       const tx = new Map([...mine, ...theirs].map((l) => [`log ${l[2]} of block ${l[0]}`, l[3]]));
       const differs = compareLists(mine, theirs, p.name).map((m) => ({ block: m.block, tx: tx.get(m.subject)!, only: m.rebuilt === "missing" ? p.name : (q.from ?? "the first provider"), not: m.rebuilt === "missing" ? (q.from ?? "the first provider") : p.name }));

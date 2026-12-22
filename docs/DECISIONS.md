@@ -175,7 +175,7 @@
   5. If such events do not fit to the history, the page reads the history again.
 - **A permission can run out while it is being checked.** The check answers for a later block than the page's. The page then judges all permissions at that later time, so an expiry is not shown as a contradiction (found with Firefox and a real treasury).
 - **Reading amounts** (`web/app/read.ts`): the SDK stores decrypted values under keys that begin with `zama:decrypt`. The page gives it a store that refuses these keys. The SDK is loaded only at the first read, so the start page stays small.
-- **Totals:** the choice of payments moved from the command line to `cli/core/choose.ts`, and both use it. The page sends at most 100 payments in one total. It waits for 2 confirmations before the total, because the contract must see the access given just before.
+- **Totals:** the choice of payments moved from the command line to `cli/core/choose.ts`, and both use it. The page sends at most 100 payments in one total. The contract must see the access given just before, so the trial call is repeated for up to 10 seconds. (Corrected 2026-12-23: this said "2 confirmations", which the code never did.)
 - **The auditor's page gives no verdict without a whole history.** If the history ends before the period does, or if the token knows a newer balance of the holder than the history, it says NOT CHECKED.
 - **Practice mode** gives the permission to the last 20 bytes of the hash of a sentence. An address is the end of the hash of a public key, so nobody has a key for it. It ends by itself after one hour.
 
@@ -193,16 +193,19 @@
 
   | | Today | 31 January, last day's growth | 31 January, double |
   |---|---|---|---|
-  | Events | 218,518 | 2,592,759 | 4,961,079 |
-  | Data on the site | 21.5 MB | 122.5 MB | 260 MB |
-  | Files | 4,133 | 4,377 | 4,978 |
-  | Segments of the history | 8 (3 after merging) | 11 | 21 |
-  | Job, without the providers | 8 s | 93 s | 177 s |
-  | Search for keys in the result | 3 s | 16 s | 33 s |
-  | Memory | 0.9 GB | 4.0 GB | 5.4 GB |
-  | Addresses with too many events for a page | 1 | 15 | 212 |
-  | Page load, fast 4G, slowest of 4 addresses | | 1.9 s | 1.9 s |
-  | Page load, slow 4G, slowest of 4 addresses | | 7.4 s | 8.0 s |
+  | Events | 224,758 | 2,712,402 | 5,193,842 |
+  | Data on the site | 10.7 MB | 101 MB | 188 MB |
+  | Whole site, with the page's own 11 MB | 21.7 MB | 112 MB | 199 MB |
+  | Data files | 4,110 | 4,308 | 4,654 |
+  | Segments of the history | 1 | 12 | 22 |
+  | Job, without the providers | 11 s | 97 s | 178 s |
+  | Search for keys in the result | 3 s | 15 s | 29 s |
+  | Memory | 0.8 GB | 4.3 GB | 5.5 GB |
+  | Addresses with too many events for a page | 1 | 14 | 24 |
+  | Page load, fast 4G, slowest of 4 addresses | | 1.9 s | 2.2 s |
+  | Page load, slow 4G, slowest of 4 addresses | | 7.6 s | 8.7 s |
+
+  This is the second measurement, made after the audit had changed the files (ADR-020, 021, 023). It found a mistake of ours: since the audit, the program went through all permissions of the chain again for each address, so writing the files took 349 s in the double case, and the job then ran out of memory with a limit of 5.2 GB. Now it looks them up once, and writing takes 57 s (`cli/test/site.test.ts`, "does not go through everybody's permissions again"). The 8 scan reports stayed the same, byte for byte.
 
 - **Limits:** The simulation repeats the last day's events under new addresses. A single account that grows much faster than all others would lose its file earlier. The numbers are from this computer; GitHub's machine has 4 processors and 16 GB.
 
@@ -217,3 +220,92 @@
   5. The holder's form asks the same questions before it sends anything. It sends nothing while providers differ.
 - **Consequences:** Right after a payment, a total can be NOT CONFIRMED until a second provider answers or the next hourly job has run. Two providers that leave out the same event are not noticed here; `verify` compares more sources.
 
+## ADR-019 What the audit of ScopedDisclosure changed, and why there is no version 3
+- **Date:** 2026-12-23. **Status:** Accepted
+- **Context:** An audit by an agent that did not write the code (P6-C1) found three ways in which a total can show a payment although the contract accepts it, and one way in which a stranger can make every later total impossible. All were reproduced by tests.
+  1. A stranger sends an empty payment. The holder has then "2 payments", and the total is the other one.
+  2. The holder's delegate **for the disclosure contract** can read every payment that the contract may use. SPEC said that nobody can use the contract's access. That was wrong.
+  3. The same number under a new encrypted value, for example a payment that was paid on, lets two totals be subtracted.
+  4. A stranger makes its own empty payment public, or opens it to the auditor. The contract refuses that amount, so every total of the period was refused or called NOT COMPLETE.
+- **Could the contract block them?** No, so the deployed version 2 stays.
+  - (1) A rule "at least 2 amounts above 0" on encrypted values would stop zeros only. One unit from a sender who tells the auditor has the same effect (`test_limit_neitherDoesAPaymentTheAuditorKnows`). No contract can know what an auditor knows.
+  - (2) The ACL has no function that lists the delegates of an account, so the contract cannot find them (`test_limit_theHoldersDelegateForThisContractReadsThePayments`).
+  - (3) Two encrypted values with the same number look unrelated to everybody who cannot read them.
+- **Decision:** the holder's own client does what the contract cannot.
+  1. Before a total is sent, the page and `disclosure create` read the amounts with the holder's wallet (`cli/core/weigh.ts`). Fewer than 2 payments above 0: refused. One payment above 95% of the total, or all payments equal: a warning. No amount is shown, stored or logged. If the amounts cannot be read, the page says what that means and offers to go on without the check; the command line needs `--skip-amount-check`.
+  2. Both refuse while the holder has another active delegate for one of the disclosure contracts, and if the other side of a payment made the auditor its delegate there.
+  3. A payment that the auditor can read for good, or that is public, is left out of the total and listed apart, on both sides. Such a payment tells the auditor nothing new. A delegation that ended or can end does not count for this.
+  4. SPEC names every limit in plain words.
+- **Consequences:** The check costs one more free signature before the first total. A holder who calls the contract without Heimdall has only the contract's rules. The comments in the deployed source still say that nobody can use the contract to pass on an amount: that is true for the contract, not for the holder's delegates. They cannot be changed without a new deployment.
+
+## ADR-020: What the audit of the scanner changed (2026-12-23)
+
+An auditor who had not seen the code wrote 22 failing tests: ways to hide access from a report, to accuse a normal account, and to stop the hourly job (`cli/test/audit-scanner.test.ts`, `audit-slices.test.ts`, `audit-fresh.test.ts`). All are fixed. The rules that changed:
+
+1. **Who gave a value.** Encrypted values are the same for the same calculation in one block. A payer's contract can therefore open a token's own value to the holder a moment before the token does. Heimdall kept only the first giver, so the token's own grant was dropped and the holder "held no token". Now every giver is kept, and a value belongs to a token if the token is one of them.
+2. **Several contracts claim one payment.** Nobody can tell which one lies. Every one counts as a token of the holder, and an account is "the other side" only if all of them name it. A false claim can add to a report, but never hide anything.
+3. **The current balance** is the last value that the token opened *before* its last transfer event in that transaction. Some tokens open one more value afterwards (`confidentialAvailable`). Checked on every holder and token in the history: 3,478 of 3,478 are the same as the chain at block 150,009,987, before the change 9 were not.
+4. **An encrypted limit** belongs to one token and one holder. Any contract can name any value in its event.
+5. **Two tokens with one name** are shown with their addresses in every sentence, and the summary says how many accounts can move which token.
+6. **A holder's file** holds what others did only as far as a sentence of the report needs it. Before, 15,000 worthless events about the zero address were copied into everybody's file.
+7. **An address with other bits before it**, which no compiler writes, makes a token event unreadable. The report says when a token sent such events.
+
+What stays possible: anybody can send one address about 15,000 events. The page then says that there are too many, and the command line still scans the address.
+
+## ADR-021: What the audit of the data job changed (2026-12-23)
+
+An auditor wrote 29 failing tests about a bad provider, a bad published copy, cheap look-alike events, and the workflow (`cli/test/audit-job.test.ts`). It corrects ADR-013 in these points:
+
+1. **The repository decides about its own blocks.** The job used to stop if the published history and the repository differed. Now an event that the published copy lost comes back from the repository, and an event that only the published copy has is refused. Token names and the record of who confirmed what follow the same rule.
+2. **What comes after the repository's last block** is known from the published site alone. Each run asks other providers for 40,000 of these blocks again, in turn. A difference stops the job with a message that says how to repair it. The workflow can also be started by hand from the repository's history (`from_repository`).
+3. **One contract cannot stop the job.** A contract that answers every provider differently gets no name. Which of many addresses are contracts is one question for 1,000 addresses (`src/verify/HasCode.sol`, compared with 3,816 known addresses on two providers: no difference). A token event keeps at most eight words of data.
+4. **Providers.** The time of the last block is compared as well as its hash. Two providers more than 2,000 blocks apart mean that one stands still. One that is a few blocks behind is not a contradiction. A question ends after 20 seconds. Any one of the three providers can be missing.
+5. **The tests run in every workflow run**, not only after a push. Before, a commit with failing tests was published by the next hourly run.
+6. **Many small addresses with the same first digits** go into further parts of their bucket, not into a file each.
+
+Accepted: if thirdweb has no free requests left and Sentio leaves out the first event ever of a contract that gave nobody access, no provider notices it in that hour. The next turn of point 2 with thirdweb or Sentio as the open source stops the job, and the repository repairs the history. Token names and contract flags that were first seen after the repository's last block come from the published copy; two providers agreed on them at the time.
+
+## ADR-022: What the audit of fixes, totals and wallets changed (2026-12-23)
+
+An auditor wrote 27 failing tests about wrong accounts, wrong calls and false endings (`cli/test/audit-fixes.test.ts`, `audit-create.test.ts`, `web/test/audit-fixes.web.ts`). Rules that hold from now on:
+
+1. **"We found no other way in" comes from a new reading of the chain,** made after the fix. The page adds the events of the fix at once, and says what the account can still do only when it has read every event up to that block.
+2. **A replaced transaction is an open question.** The wallet sends a sped-up transaction under another hash. The page asks the chain what the other one did before it says anything. For a total it looks for the contract's events. If it finds none, it says so and sends the holder to the list of earlier totals. It never says "nothing was disclosed" from the hash alone.
+3. **A total is done only if the events show exactly what was asked for:** same auditor, token, direction, period and payments.
+4. **Who may confirm an end:** nobody who collected the saved history or supplied its newest part. The list is kept with the waiting transaction, so it survives a reload. The command line follows the same rule.
+5. **What waits in the browser's storage is not trusted.** Every page of the same address shares that storage. A kept question must belong to the finding that it is kept for, otherwise it is thrown away.
+6. **The number of a finding has 128 bits.** With 32, two token addresses with the same number were found in 3 seconds. Links to findings from before 23 December no longer work.
+7. **A total contains only amounts that the token itself opened to the holder** (ADR-009, point 1). In the saved history this leaves out 54 of 10,566 payments of wallets. All 54 were sent by app contracts, in two tokens that are not in Zama's list.
+8. **Public balances count as known to the auditor,** and so does a difference between two balances that holds a payment outside the total.
+9. **The command line asks a second provider** whether a payment is missing before it makes a total, as the page does. `--allow-known-payments` lets known payments through and nothing else.
+10. **A wallet is identified by its own number for this page view,** not by its `rdns`, which another extension can copy.
+
+Not solved: if the chain reorganises after the receipt, the page does not look again. The independent answer comes from a later block, which makes this unlikely. Two tabs share one place for a waiting transaction, so the second one can overwrite the first. The transaction itself is not affected.
+
+## ADR-023: What the audit of the page changed (2026-12-23)
+
+An auditor wrote 27 failing tests for the page (`cli/test/audit-page.test.ts`, `web/test/audit-page.web.ts`). The common cause: one provider that lies could still make a green COMPLETE, or an empty list of permissions. Rules that hold from now on:
+
+1. **An answer about events may hold only what was asked for:** those blocks, those contracts, those topics. Anything else means that the provider is not used. An event with an older block number counted as confirmed before, or pushed a confirmed event out.
+2. **"Confirmed" has two ends.** Events of totals count as confirmed only up to the block of the list that they came from, also when the page has a newer index.
+3. **A block from the future is refused** (more than 2 minutes ahead of the computer's clock). It made every permission with an end look over.
+4. **Two providers must say the same** about the time of a block, about Zama's token list, and about the decimals of a token that is newer than the saved history. If they do not, the page shows the block number, "we could not look up the token", or the amount in the smallest unit.
+5. **Whoever says that a fix is in a block does not also say that the permission is over** (ADR-015).
+6. **A token's address stands next to its name wherever somebody decides something:** the overview, the page of a permission, and the alarm about a missing payment.
+7. **A verdict belongs to one total, and a read amount to one token.** Neither is shown for another one.
+8. **Each file of the saved history says where it belongs.** The file of other addresses looked like an address without a history.
+9. **The page does not show the text of a provider or of a link as its own words.** Our own phrases have their own class of error. The words of a wallet or of Zama's SDK are quoted, without hidden characters.
+10. **Inside a frame of another site the page shows only a link to itself.** The policy in a page cannot forbid frames, and GitHub Pages does not let us send the header that can.
+
+Accepted: if two of the providers lie together, the page can be wrong. `verify` asks more of them. If a computer's clock is more than 2 minutes slow, honest blocks are refused as well. The page then says that the clock may be slow.
+
+## ADR-024: Dependencies (2026-12-23)
+
+An audit of all 152 packages found no known problem (`npm audit`: 0, OSV: 0). What changed:
+
+1. **The page ships the licence texts** of the packages in it (`licenses.md`, linked at the bottom). `site check` fails without them, so nothing is published then. Zama's packages are BSD-3-Clause-Clear, which grants no patent rights. The README says so.
+2. **`tsx` is a real dependency,** because the command line runs with it. Before, `npm ci --omit=dev` gave an install in which no command worked.
+3. **The example contract of Zama's template is gone** (`FHECounter`). Nothing used it.
+4. **`npm audit` runs after each push and only warns.** A new report about a package must not stop the hourly data.
+
+Accepted: 84% of the code that the page may load is Zama's library for encrypting. The page never encrypts, so browsers do not download it, but the SDK offers no build without it. The OpenZeppelin contracts 0.5.3 were made with `@fhevm/solidity` 0.11.1, and we compile them with 0.14.9. Only that one knows chain 97 (ADR-001), and all contract tests run with it.

@@ -1,5 +1,7 @@
 # GATE 4 report
 
+> **Corrected on 23 Dec 2026.** Some statements below were wrong or are out of date. See "Corrections" at the end.
+
 22 Dec 2026, chain 97, tape up to block 149,973,251. **Decision: GO.**
 
 | GO condition | Result |
@@ -180,3 +182,13 @@ Tape: 196,455 events, sha256 `2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d5
 4. Screen 4 with a real wallet extension on chain 97, with every guard from `cli/core/fix.ts`.
 5. Move the selection of payments out of `cli/commands/disclosure.ts` into `cli/core`, then screens 5 and 6.
 6. Publish to GitHub Pages, repeat D2 there, and try Firefox and a phone. If this is late, cut polish first, never the live revoke.
+
+## Corrections (23 Dec 2026, P6)
+
+The report above is unchanged. These statements in it were wrong or too strong:
+
+1. **"Confirmed by an independent provider."** The command line did not make sure that the provider had not supplied the newest part of the history. Now it does (ADR-022, point 4). The live results do not change: the delegates were refused by the SDK and by the relayer, and the operators' transfers reverted.
+2. **After a fix, "lists what that account can still do".** The list came from the reading made before the fix. An access given in between would have been missed. The list now comes from a new reading (ADR-022, point 1).
+3. **`disclosure check` says COMPLETE.** One provider was enough then. Now two are needed (ADR-018). Disclosure 10 was checked again.
+4. **"A cancelled disclosure has told nobody anything."** True for the contract. A delegate that the holder made for the disclosure contract can read the payments in it, closed or cancelled (ADR-019).
+5. **"In 16% of testnet wallets …".** With the longer history it is 240 of 1,573 wallets, 15.3% (testnet, excluding likely payers), at block 150,032,891.

@@ -1,3 +1,4 @@
+import { OurWords } from "../../cli/lib/errors.js";
 import type { Scope } from "../../cli/core/calls.js";
 import { low } from "../../cli/core/events.js";
 import { covers } from "../../cli/core/load.js";
@@ -17,7 +18,7 @@ export async function loadTotals(again = false): Promise<void> {
   try {
     totals.set({ list: await loadDisclosures(getJson, PROVIDERS.events), error: null, busy: false });
   } catch (e) {
-    totals.set({ ...totals.value, error: (e as Error).message, busy: false });
+    totals.set({ ...totals.value, error: e instanceof OurWords ? e.message : "The list of totals could not be loaded. Try again.", busy: false });
   }
 }
 
@@ -34,7 +35,7 @@ export const sending = (j: Job | null, resumed = false) => !!j && j.step.part !=
 export const afterReload = new Cell(false);
 
 function finish(holder: string, s: TotalStep): void {
-  if (s.part !== "done") return;
+  if (s.part !== "done") return void (s.step.step === "unclear" && loadTotals(true));
   const { list } = totals.value;
   if (list) totals.set({ ...totals.value, list: { ...list, logs: mergeLogs(list.logs, s.logs.filter((l) => low(l[4]) === s.contract)) } });
   const { view } = treasury.value;

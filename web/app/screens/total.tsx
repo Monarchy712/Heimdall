@@ -9,7 +9,7 @@ import { ConnectButtons } from "../connect.js";
 import { loadTotals, totals } from "../disclose.js";
 import { NeedNetwork } from "../fix-panel.js";
 import { Address, DemoLine, Notice, plural, Spinner, Token, Tx } from "../parts.js";
-import { nameOf, PROVIDERS, SECOND } from "../site.js";
+import { nameOf, PROVIDERS, SECOND, to } from "../site.js";
 import { Status } from "../status.js";
 import { open, treasury, useCell } from "../store.js";
 import { wallet } from "../wallet.js";
@@ -59,7 +59,8 @@ export function Total({ contract, id }: { contract: string; id: string }) {
         )}
       </main>
     );
-  return <Found d={d} all={list.list!} />;
+  // By its number: what was found out about one total is never on the page of another one.
+  return <Found key={`${d.contract}/${d.id}`} d={d} all={list.list!} />;
 }
 
 function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
@@ -77,7 +78,7 @@ function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
     return () => void (gone = true);
   }, [view, d, t.busy]);
   const c = check?.result ?? null;
-  const done = !!check && !!view && view.phase !== "saved" && !t.busy;
+  const done = !!check && check.of === view && !!view && view.phase !== "saved" && !t.busy;
   const symbol = view?.meta.tokens[d.token]?.symbol || d.token;
   const decimals = view?.meta.tokens[d.token]?.decimals ?? null;
   const side = d.direction === "in" ? "received by" : "sent by";
@@ -172,13 +173,25 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
       {c.elsewhere.map((w) => (
         <p key={w}>{w}</p>
       ))}
+      {c.apart.length > 0 && (
+        <p>
+          {plural(c.apart.length, "more payment")} in the period {c.apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read {c.apart.length === 1 ? "it" : "them"} directly:{" "}
+          {c.apart.slice(0, 5).map((t, i) => (
+            <>
+              {i > 0 && ", "}
+              <Tx hash={t.tx} />
+            </>
+          ))}
+          {c.apart.length > 5 && " and others"}. See <a href={to.payments(d.holder)}>all payments</a>.
+        </p>
+      )}
       {c.mintsAndBurns.length > 0 && <p>{plural(c.mintsAndBurns.length, "mint or burn", "mints and burns")} in the period {c.mintsAndBurns.length === 1 ? "is" : "are"} not {c.mintsAndBurns.length === 1 ? "a payment" : "payments"} and not in the total.</p>}
     </>
   );
   const limit = <p class="limit">This cannot show whether the holder has other wallets.</p>;
   if (c.result === "COMPLETE")
     return (
-      <Notice kind={c.warnings.length || c.token ? "warn" : "good"} title={`COMPLETE${c.token ? `, but ${c.token.short}` : ""}: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period, and nothing else.`} live>
+      <Notice kind={c.warnings.length || c.token ? "warn" : "good"} title={`COMPLETE${c.token ? `, but ${c.token.short}` : ""}: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period${c.apart.length ? " that the auditor cannot read directly" : ""}, and nothing else.`} live>
         {notes}
         {limit}
       </Notice>

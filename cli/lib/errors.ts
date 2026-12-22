@@ -14,9 +14,25 @@ export function messageOf(e: unknown): string {
   return String(e);
 }
 
+/** Our own words about a provider, which a page may show. */
+export class OurWords extends Error {}
+/** What went wrong, for a person. A provider's own text is never shown: it could say anything, next to a wallet's button (P6-C4). */
+export function plainly(e: unknown): string {
+  if (e instanceof OurWords) return e.message;
+  const m = messageOf(e);
+  const used = /no free requests left for \d+ minutes/.exec(m)?.[0];
+  if (used) return `it has ${used}`;
+  if (isRateLimit(m)) return "it is too busy";
+  if (isMissingHistory(m)) return "it does not have these blocks right now";
+  return /fetch|network|load failed|HTTP request failed|timed? ?out/i.test(m) ? "it did not answer" : "it answered with an error";
+}
+/** Text of others on one line, without characters that nobody sees or that turn letters around. */
+export const printable = (s: string, most = 200): string => s.replace(/[\p{C}\p{Z}]+/gu, " ").trim().slice(0, most);
+
 /** Errors that must never be retried. */
 export function isFatal(msg: string): boolean {
-  return /personal token|no free requests left/i.test(msg);
+  // PublicNode recommends a personal token in its message about too many questions, too. That one passes by itself.
+  return /no free requests left/i.test(msg) || (/personal token/i.test(msg) && !isRateLimit(msg));
 }
 
 /**

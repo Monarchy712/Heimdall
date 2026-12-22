@@ -62,6 +62,13 @@ export interface Treasury {
   reserved?: string;
 }
 export type SeedFile = Record<string, Treasury>;
+/** The block of its last step. */
+export const madeAt = (t: Treasury): number => Math.max(0, ...Object.values(t.steps).map((s) => Number(s?.block ?? 0)));
+/**
+ * Up to which block the plan must hold. Null: always, because SHOWCASE and reserved treasuries stay as they are. Every other
+ * one is there to be changed: whoever ends a permission on it, as the README shows, must not get a failing test.
+ */
+export const plantedUntil = (name: string, t: Treasury): number | null => t.changedAfter?.block ?? (name === "SHOWCASE" || t.reserved ? null : madeAt(t));
 export const readSeed = (): SeedFile => (existsSync(SEED_FILE) ? (JSON.parse(readFileSync(SEED_FILE, "utf8")) as SeedFile) : {});
 
 const ABI = parseAbi([
@@ -249,12 +256,14 @@ export async function seed(kind: string): Promise<{ name: string; treasury: Trea
 }
 
 /** Does `scan` find every planted exposure of this treasury, and nothing that nobody planted? No RPC. */
-export function checkSeed(name: string) {
-  const t = readSeed()[name.toUpperCase()];
-  if (!t) throw new UsageError(`there is no seeded treasury called ${name}; known: ${Object.keys(readSeed()).join(", ") || "none"}`);
-  const tape = readTape();
+export function checkSeed(name: string, seed = readSeed(), tape = readTape()) {
+  const t = seed[name.toUpperCase()];
+  if (!t) throw new UsageError(`there is no seeded treasury called ${name}; known: ${Object.keys(seed).join(", ") || "none"}`);
+  const { block } = tape.manifest.pinned;
+  if (madeAt(t) > block) throw new UsageError(`${name.toUpperCase()} was made up to block ${madeAt(t)}, and the saved history ends at block ${block}. Bring it up to date first: npm run heimdall -- tape update`);
   const events = tape.logs.map(toEvent);
-  const report = scan(t.address, tape, t.changedAfter ? events.filter((e) => e.block <= t.changedAfter!.block) : events);
+  const until = plantedUntil(name.toUpperCase(), t);
+  const report = scan(t.address, tape, until ? events.filter((e) => e.block <= until) : events);
   const r = compare(t.planted, report);
   return { treasury: name.toUpperCase(), address: t.address, note: "seeded demo", planted: t.planted.length, ok: !r.missing.length && !r.unexplained.length && t.complete, ...r, notCounted: report.notCounted, conclusion: report.summary.conclusion, scanHash: report.hashes.report };
 }

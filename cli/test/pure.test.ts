@@ -18,3 +18,9 @@ it.each(["cli/core/fix.ts", "cli/core/calls.ts", "cli/core/exposure.ts", "cli/co
   expect(outside.every((n) => n === "viem" || n === "viem/chains")).toBe(true);
   for (const f of files.keys()) expect(readFileSync(f, "utf8"), f).not.toMatch(/\bprocess\.|\bfetch\(|privateKeyToAccount|\bBuffer\b/);
 });
+
+it.each(["web/vite.app.config.ts", "web/vite.config.ts"])("%s builds in a folder whose name has a space (found in the clean clone, P6-E1)", (file) => {
+  const text = readFileSync(file, "utf8");
+  expect(text).toContain("fileURLToPath(new URL(");
+  expect(text).not.toMatch(/import\.meta\.url\)\.pathname/); // it would give %20 instead of the space
+});

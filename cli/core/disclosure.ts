@@ -1,7 +1,6 @@
 import { decodeEventLog, hexToString } from "viem";
 import { DISCLOSURE_ABI } from "../lib/abi.js";
 import { CHAIN, WILDCARD } from "../lib/chains.js";
-import { UsageError } from "../lib/errors.js";
 import type { Hex } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/windows.js";
 import type { Confirmation } from "./confirm.js";
@@ -31,6 +30,11 @@ export interface Disclosure {
   cancelled: At | null;
 }
 
+/** The contract stores 32 bytes, and the auditor's page shows plain letters only. Nothing may be lost without a word. */
+export function labelProblem(label: string): string | null {
+  if (/[^\x20-\x7e]/.test(label)) return "The label can hold the letters A to Z, numbers and common signs only.";
+  return label.length > 32 ? "The label is too long. It can hold 32 letters or numbers." : null;
+}
 const cleanLabel = (b: Hex) => hexToString(b, { size: 32 }).replace(/[^\x20-\x7e]/g, "");
 
 export function readDisclosure(logs: SlimLog[], contract: string, id: bigint): Disclosure | null {
@@ -83,6 +87,8 @@ export interface DisclosureCheck {
   token: TokenDoubt | null;
   payments: number;
   missing: (Listed & { reason: string })[];
+  /** payments that are not in the total because the auditor can read them by itself, for good. They are not missing */
+  apart: Listed[];
   extra: { amount: Hex; reason: string }[];
   /** new tokens made for the holder, or its tokens destroyed: not payments, so never counted as missing or extra */
   mintsAndBurns: (Listed & { included: boolean })[];
@@ -100,6 +106,16 @@ export function transfersOf(s: State, d: Pick<Disclosure, "holder" | "token" | "
   const all = (s.transfers.get(d.holder) ?? []).filter((t) => t.token === d.token && (d.direction === "in" ? t.to : t.from) === d.holder && t.pos.block >= d.firstBlock && t.pos.block <= d.lastBlock);
   const isPayment = (t: Transfer) => t.from !== NONE && t.to !== NONE;
   return { payments: all.filter(isPayment), mintsAndBurns: all.filter((t) => !isPayment(t)) };
+}
+
+/**
+ * Payments that the auditor can read by itself, now and for good: it was given access directly, or the amount is public.
+ * The contract refuses them, because they could be subtracted. Anybody can cause this with an empty payment, so they are
+ * told apart: they neither block a total nor make it incomplete (P6-C1).
+ */
+export function splitReadable(s: State, auditor: Addr, all: Transfer[]): { payments: Transfer[]; apart: Transfer[] } {
+  const open = (t: Transfer) => s.public.has(t.amount) || !!s.grants.get(t.amount)?.has(auditor);
+  return { payments: all.filter((t) => !open(t)), apart: all.filter(open) };
 }
 
 export interface TokenDoubt {
@@ -132,8 +148,10 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
   const symbol = meta.tokens[d.token]?.symbol || show(d.token);
   const token = tokenDoubt(d.token, sure.listed);
   const { own } = ownValues(s, d.holder, new Set(meta.contracts));
-  const { payments, mintsAndBurns } = transfersOf(s, d);
+  const { payments: everyPayment, mintsAndBurns } = transfersOf(s, d);
   const included = new Set(d.amounts);
+  const apart = splitReadable(s, d.auditor, everyPayment).apart.filter((t) => !included.has(t.amount));
+  const payments = everyPayment.filter((t) => !apart.includes(t));
   const times = new Map<Hex, number>();
   for (const t of payments) times.set(t.amount, (times.get(t.amount) ?? 0) + 1);
 
@@ -176,7 +194,7 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
   const upTo = sure.payments.whole ? "" : `Payments are confirmed up to block ${sure.payments.to}. After that only one provider reported them.`;
   const conclusion = [
     result === "COMPLETE"
-      ? `COMPLETE${token ? `, but ${token.short}` : ""}: the total holds all ${plural(payments.length, "payment")} ${scope}, and nothing else.`
+      ? `COMPLETE${token ? `, but ${token.short}` : ""}: the total holds all ${plural(payments.length, "payment")} ${scope}${apart.length ? " that the auditor cannot read directly" : ""}, and nothing else.`
       : result === "NOT CONFIRMED"
         ? `NOT CONFIRMED: ${differs.length ? `${differs[0]!.only} reports ${sure.payments.differs.length ? "a payment" : "an event of this total"} in block ${differs[0]!.block} that ${differs[0]!.not} does not, or not the same (transaction ${differs[0]!.tx}).` : sure.payments.whole ? "Only one provider reported the events of this total." : `the ${plural(payments.length, "payment")} that we know ${scope} are in the total, but nobody could confirm that there are no others.`} ${upTo}`.trim()
       : result === "CANCELLED"
@@ -186,11 +204,12 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
         : `NOT COMPLETE: ${[missing.length ? `${plural(missing.length, "payment")} missing` : "", extra.length ? `${plural(extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}, for payments ${scope}.`,
     result === "NOT COMPLETE" ? upTo : "",
     token?.long ?? "",
+    apart.length ? `${plural(apart.length, "more payment")} in the period ${apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read ${apart.length === 1 ? "it" : "them"} directly.` : "",
     special.length ? `${plural(special.length, "mint or burn", "mints and burns")} in the period, listed separately${special.some((x) => x.included) ? ` (${special.filter((x) => x.included).length} in the total)` : ""}.` : "",
     warnings.length ? `Warning: ${warnings.join(" ")}` : "",
     "This cannot show whether the holder has other wallets.",
   ].filter(Boolean).join(" ");
-  return { result, confirmed: sure.payments, disagree: differs.length > 0, differs, token, payments: payments.length, missing, extra, mintsAndBurns: special, warnings, known, elsewhere, conclusion };
+  return { result, confirmed: sure.payments, disagree: differs.length > 0, differs, token, payments: payments.length, missing, apart: apart.map(listed), extra, mintsAndBurns: special, warnings, known, elsewhere, conclusion };
 }
 
 /**
@@ -257,12 +276,17 @@ export function auditorKnows(s: State, d: Pick<Disclosure, "holder" | "auditor" 
   // the total then gives away the rest.
   const inTx = (x: Pos, y: Pos) => x.block - y.block || x.tx - y.tx;
   const given = (h: Hex) => s.grants.get(h)!.get(d.holder)!.pos;
-  const balances = mine.filter((h) => own.get(h)!.type === "balances" && readable.has(h)).map(given).sort(before);
-  const payments = mine.filter((h) => included.has(h));
+  const seen = (h: Hex) => readable.has(h) || s.public.has(h);
+  const balances = mine.filter((h) => own.get(h)!.type === "balances" && seen(h)).map(given).sort(before);
+  // Payments that the auditor can read anyway change nothing: it can take them out of the difference by itself.
+  const payments = mine.filter((h) => own.get(h)!.type === "amounts" && (included.has(h) || !seen(h)));
   const between = balances.slice(1).flatMap((to, k) => {
     // The balance made in a payment's own transaction already contains it.
-    const inside = payments.filter((h) => inTx(given(h), balances[k]!) > 0 && inTx(given(h), to) <= 0);
-    return inside.length < included.size ? inside : [];
+    const all = payments.filter((h) => inTx(given(h), balances[k]!) > 0 && inTx(given(h), to) <= 0);
+    const inside = all.filter((h) => included.has(h));
+    // Exactly the payments of the total: the difference is the total. With fewer, the total gives away the rest. With
+    // others among them, the total gives away the others.
+    return inside.length < included.size || inside.length < all.length ? inside : [];
   });
   const fresh = between.filter((h) => !known.has(h));
   if (fresh.length) warnings.push(`The auditor can read balances from before and after ${fresh.length} of the ${ofTotal}, and the difference shows what came in or went out between them.`);
@@ -271,9 +295,4 @@ export function auditorKnows(s: State, d: Pick<Disclosure, "holder" | "auditor" 
   if (open.length) warnings.push(`${plural(open.length, "payment")} in this total ${open.length === 1 ? "is" : "are"} public.`);
   for (const h of open) known.add(h);
   return { warnings: [...new Set(warnings)], known: d.amounts.filter((h) => known.has(h)), elsewhere: [...new Set(elsewhere)] };
-}
-
-/** The contract sees only today's delegations that it can name, so `create` has to look at the rest itself. */
-export function refuseKnown(warnings: string[], known: number, allow: boolean): void {
-  if (known && !allow) throw new UsageError(`${warnings.join(" ")} The contract cannot see this, and whoever knows some of the payments can subtract them from the total. Choose a period without them, or pass --allow-known-payments to go on anyway.`);
 }

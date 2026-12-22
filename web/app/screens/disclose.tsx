@@ -1,18 +1,22 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Scope } from "../../../cli/core/calls.js";
-import { blocksAt, choose, disclosuresIn, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
+import { blocksAt, choose, disclosuresIn, MOVABLE, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
 import { confirmPayments, type Confirmation } from "../../../cli/core/confirm.js";
-import { expiriesToDate, tokenDoubt } from "../../../cli/core/disclosure.js";
+import { expiriesToDate, labelProblem, tokenDoubt } from "../../../cli/core/disclosure.js";
 import { low, type Addr } from "../../../cli/core/events.js";
 import { KEEP_EXPOSED } from "../../../cli/core/fix.js";
-import { LoadError, parseAddress, type View } from "../../../cli/core/load.js";
+import { parseAddress, type View } from "../../../cli/core/load.js";
 import { paymentsOf } from "../../../cli/core/payments.js";
 import { knownFrom, listedIn, MAX_PAYMENTS } from "../../../cli/core/total.js";
+import { weigh, type Weight } from "../../../cli/core/weigh.js";
 import { CHAIN } from "../../../cli/lib/chains.js";
+import { OurWords, plainly } from "../../../cli/lib/errors.js";
+import type { Hex } from "../../../cli/lib/rpc.js";
 import { afterReload, job, loadTotals, sending, startDisclosure, totals, type Job } from "../disclose.js";
 import { fix, running } from "../fix.js";
 import { NeedWallet, Outcome } from "../fix-panel.js";
-import { Address, Copy, Notice, plural, Token, Tx } from "../parts.js";
+import { Address, Copy, Notice, plural, Spinner, Token, Tx } from "../parts.js";
+import { readTogether } from "../read.js";
 import { nameOf, SECOND, to } from "../site.js";
 import { Status } from "../status.js";
 import { useCell } from "../store.js";
@@ -21,7 +25,6 @@ import { timeOf, When } from "../when.js";
 const DAY = 86_400;
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const start = (d: string) => Date.parse(`${d}T00:00:00Z`) / 1000;
-const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 interface Form {
   auditor: string;
@@ -43,8 +46,8 @@ const firstBlock = (view: View) => Math.min(Number(CHAIN.aclDeployBlock), ...(vi
 /** The blocks of two days in UTC, both included. The last day may still be running: then up to the newest block we know. */
 async function blocksOf(f: Form, view: View): Promise<[number, number]> {
   const [a, b] = [start(f.from), start(f.to) + DAY];
-  if (!(a < b)) throw new Error("The first day must not be after the last day.");
-  if (a > view.asOf.timestamp) throw new Error("This period has not begun yet.");
+  if (!(a < b)) throw new OurWords("The first day must not be after the last day.");
+  if (a > view.asOf.timestamp) throw new OurWords("This period has not begun yet.");
   const [first, last] = [firstBlock(view), view.asOf.block];
   const wanted = [a, b].filter((t) => t <= view.asOf.timestamp).map(BigInt);
   const at = await blocksAt(wanted, timeOf, first, last, 15);
@@ -86,12 +89,13 @@ export function Disclose({ view }: { view: View }) {
     show({ busy: true, error: null, preview: null });
     try {
       const auditor = parseAddress(form.auditor);
-      if (!form.from || !form.to) throw new Error("Choose the first and the last day.");
-      if (bytes(form.label) > 32) throw new Error("The label is too long. It can hold 32 letters or numbers.");
+      if (!form.from || !form.to) throw new OurWords("Choose the first and the last day.");
+      const wrong = labelProblem(form.label);
+      if (wrong) throw new OurWords(wrong);
       const [from, last] = await blocksOf(form, view);
       await pick(from, last, auditor);
     } catch (x) {
-      show({ busy: false, preview: null, error: x instanceof LoadError || x instanceof Error ? x.message.split("\n")[0]!.slice(0, 200) : String(x) });
+      show({ busy: false, preview: null, error: x instanceof OurWords ? x.message : `The check did not finish: ${plainly(x)}. Try again.` });
     }
   };
 
@@ -192,7 +196,7 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
     return (
       <Notice kind="bad" title="This total would give too much away, or be wrong" live>
         <p>{c.problem.text}</p>
-        {c.problem.code === "delegate" && (
+        {(c.problem.code === "delegate" || c.problem.code === "another delegate") && (
           <p>
             <a href={to.overview(w.holder)}>Go to the overview to end it</a>
           </p>
@@ -207,7 +211,7 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
             </button>
           </>
         ) : (
-          ["known", "used", "not readable"].includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
+          MOVABLE.includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
         )}
       </Notice>
     );
@@ -236,6 +240,8 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
       <ul class="small">
         <li>The auditor cannot read any of the {n} payments. It can see who paid, and when, like everyone.</li>
         {c.mintsAndBurns > 0 && <li>{plural(c.mintsAndBurns, "mint or burn", "mints and burns")} in this period {c.mintsAndBurns === 1 ? "is" : "are"} left out: they are not payments.</li>}
+        {c.apart.length > 0 && <li>{plural(c.apart.length, "payment")} in this period {c.apart.length === 1 ? "is" : "are"} left out, because the auditor can read {c.apart.length === 1 ? "it" : "them"} already. The auditor's page says so.</li>}
+        <li>Whoever knows all of these payments but one can work out that one. The more payments, the safer.</li>
         {c.knows.elsewhere.map((t) => (
           <li key={t}>{t}</li>
         ))}
@@ -275,15 +281,63 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
         <p class="none">Another transaction is on its way. Wait for it first.</p>
       ) : (
         <NeedWallet holder={w.holder}>
-          <div>
-            <button type="button" class="primary" onClick={() => startDisclosure(w.holder, scope, c.amounts)}>
-              Disclose this total
-            </button>
-          </div>
-          <p class="small">Your wallet asks twice: first to let the contract use these payments, then for the total. It moves no tokens.</p>
+          <Send key={c.amounts.join()} amounts={c.amounts} token={w.token} onSend={() => startDisclosure(w.holder, scope, c.amounts)} />
         </NeedWallet>
       )}
     </section>
+  );
+}
+
+/** The button, after one look at the amounts that only the holder can take (P6-C1). The amounts stay in this function. */
+function Send({ amounts, token, onSend }: { amounts: Hex[]; token: string; onSend: () => void }) {
+  const [s, set] = useState<{ step: "start" | "reading" } | { step: "weighed"; weight: Weight } | { step: "not read"; text: string }>({ step: "start" });
+  const go = async () => {
+    set({ step: "reading" });
+    const r = await readTogether(amounts, token);
+    if (!Array.isArray(r)) return set({ step: "not read", text: r.text });
+    const weight = weigh(r);
+    set({ step: "weighed", weight });
+    if (!weight.refuse && !weight.warn) onSend();
+  };
+  const main = (text: string) => (
+    <button type="button" class="primary" onClick={go}>
+      {text}
+    </button>
+  );
+  if (s.step === "reading") return <Spinner>Your wallet looks at the amounts first, so that the total gives none of them away. It may ask for a free signature.</Spinner>;
+  if (s.step === "not read")
+    return (
+      <Notice kind="warn" title="We could not look at the amounts first" live>
+        <p>{s.text}</p>
+        <p>This matters if some of these payments are 0: the total would then show the others. Anybody can send you an empty payment.</p>
+        <p class="buttons">
+          {main("Try again")}
+          <button type="button" onClick={onSend}>
+            Disclose without this check
+          </button>
+        </p>
+      </Notice>
+    );
+  if (s.step === "weighed" && s.weight.refuse)
+    return (
+      <Notice kind="bad" title="This total would show a payment" live>
+        <p>{s.weight.refuse}</p>
+      </Notice>
+    );
+  if (s.step === "weighed" && s.weight.warn)
+    return (
+      <Notice kind="warn" title="This total would tell more than a sum" live>
+        <p>{s.weight.warn} Choose a longer period, or go on if that is fine with you.</p>
+        <button type="button" onClick={onSend}>
+          Disclose it anyway
+        </button>
+      </Notice>
+    );
+  return (
+    <>
+      <div>{main("Disclose this total")}</div>
+      <p class="small">First your wallet reads the amounts for you, in this tab, to make sure that the total shows none of them. That needs a free signature. Then it asks twice: to let the contract use these payments, and for the total. It moves no tokens.</p>
+    </>
   );
 }
 
@@ -319,7 +373,7 @@ function Sending({ j, reloaded }: { j: Job; reloaded: boolean }) {
         {s.of === 2 ? `Part ${s.part} of 2: ` : ""}
         {s.part === 1 && s.of === 2 ? "let the contract use these payments" : "make the total"}
       </h2>
-      <p class="small">{s.part === 1 && s.of === 2 ? "This access is permanent, but the contract has no way to pass it on." : `The total goes to ${j.scope.auditor}, and to you.`}</p>
+      <p class="small">{s.part === 1 && s.of === 2 ? "This access is permanent. The contract has no way to pass it on. But never make anyone your delegate for this contract: a delegate could read all of these payments." : `The total goes to ${j.scope.auditor}, and to you.`}</p>
       <Outcome s={s.step} what="Nothing was disclosed." />
     </section>
   );

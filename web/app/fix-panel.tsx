@@ -6,7 +6,7 @@ import type { Call } from "../../cli/core/calls.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import { ConnectButtons } from "./connect.js";
 import { afterReload, job, sending } from "./disclose.js";
-import { askAgain, fix, running, startFix, stillText, type Fix } from "./fix.js";
+import { askAgain, fix, readUpTo, running, startFix, stillText, type Fix } from "./fix.js";
 import { Address, Copy, Notice, Tx } from "./parts.js";
 import { nameOf, to } from "./site.js";
 import { useCell } from "./store.js";
@@ -50,7 +50,17 @@ export function Outcome({ s, what }: { s: FixStep; what: string }) {
       return (
         <Notice kind="warn" title="Another transaction took its place" live>
           <p>
-            You probably cancelled <Tx hash={s.tx} /> in your wallet. {what} You can try again.
+            Another transaction with the same number went through instead of <Tx hash={s.tx} />. You probably cancelled it in your wallet. {what} You can try again.
+          </p>
+        </Notice>
+      );
+    case "unclear":
+      return (
+        <Notice kind="warn" title="Look before you try again" live>
+          <p>{s.why}</p>
+          <p class="small">
+            The transaction was <Tx hash={s.tx} />
+            {s.block !== null && <>, in block {s.block.toLocaleString("en-US")}</>}.
           </p>
         </Notice>
       );
@@ -77,7 +87,7 @@ export function Outcome({ s, what }: { s: FixStep; what: string }) {
       return (
         <Notice kind="warn" title="NOT CONFIRMED" live>
           <p>
-            The transaction <Tx hash={s.tx} /> is in block {s.block.toLocaleString("en-US")}, but no independent provider answered. Do not rely on it yet.
+            {s.replaced ? <>Another transaction took the place of <Tx hash={s.tx} /></> : <>The transaction <Tx hash={s.tx} /> is in block {s.block!.toLocaleString("en-US")}</>}, but no independent provider could say whether the permission is over. Do not rely on it yet.
           </p>
           <button type="button" onClick={askAgain}>
             Read the chain again
@@ -110,7 +120,11 @@ function Ended({ x, view }: { x: Fix; view: View }) {
         In block {s.block.toLocaleString("en-US")}
         {s.replaced ? ", by the transaction that replaced yours" : <>, <Tx hash={s.tx} />. It took {s.seconds.block.toFixed(0)} seconds, and {s.seconds.confirmed.toFixed(0)} until it was confirmed</>}.
       </p>
-      <p data-testid="still">{stillText(x, view)}</p>
+      {readUpTo(view, s.block) ? (
+        <p data-testid="still">{stillText(x, view)}</p>
+      ) : (
+        <p role="status">{view.phase === "stale" ? "The newest events are missing right now, so we cannot say yet what else this account can do." : "Reading the newest events, to see what else this account can do…"}</p>
+      )}
       <a class="button" href={to.overview(view.map.holder)}>
         Back to the overview
       </a>
@@ -189,7 +203,9 @@ export function NeedWallet({ holder, children }: { holder: string; children: pre
 export function FixPanel({ view, id, f }: { view: View; id: string; f: Finding | null }) {
   const x = useCell(fix);
   const w = useCell(wallet);
-  const mine = x && x.finding.id === id && low(x.holder) === low(view.map.holder) ? x : null;
+  // Everything up to that block was read, and the permission is there: somebody gave it again, so it can be ended again.
+  const again = x?.step.step === "ended" && f && readUpTo(view, x.step.block);
+  const mine = x && !again && x.finding.id === id && low(x.holder) === low(view.map.holder) ? x : null;
   const busy = running(x) || sending(useCell(job), useCell(afterReload));
   if (!f?.call && !mine) return null;
   const switched = mine && busy && mine.step.step !== "checking" && w && low(w.account) !== low(view.map.holder);

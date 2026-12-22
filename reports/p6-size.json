@@ -1,330 +1,334 @@
 {
-  "what": "The history simulated on 31 January 2027 (40 days ahead): npx tsx cli/spikes/size.ts make <rate> 40 <dir>, then job, keys, and web/test/load-time.ts. The last real day had 59,248 events.",
+  "what": "The history simulated on 31 January 2027 (40 days ahead): npx tsx cli/spikes/size.ts make <rate> 40 <dir>, then job, keys, and web/test/load-time.ts. The last real day had 62,070 events. Repeated on 23 Dec 2026 with the file layout after the audit (ADR-020, 021, 023).",
   "limits": {
     "siteMB": 300,
     "jobMinutes": 20,
     "githubPagesMB": 1000
   },
   "at the last day's growth": {
-    "events": 2592759,
-    "holders": 40136,
-    "tooLarge": 15,
-    "segments": 11,
-    "dataMB": 122.5,
-    "dataFiles": 4377,
+    "events": 2712402,
+    "added": 6204,
+    "holders": 40119,
+    "tooLarge": 14,
+    "segments": 12,
+    "dataMB": 101,
+    "dataFiles": 4308,
     "folders": {
       ".": {
         "files": 4,
-        "MB": 0.1698,
-        "largestKB": 87
+        "MB": 0.1776,
+        "largestKB": 97
       },
       "b": {
         "files": 4096,
-        "MB": 68.3507,
-        "largestKB": 103
+        "MB": 50.8184,
+        "largestKB": 90
       },
       "holders": {
-        "files": 264,
-        "MB": 15.9154,
-        "largestKB": 197
+        "files": 194,
+        "MB": 11.0222,
+        "largestKB": 192
       },
       "tape": {
-        "files": 13,
-        "MB": 38.0157,
-        "largestKB": 4022
+        "files": 14,
+        "MB": 39.0055,
+        "largestKB": 4005
       }
     },
-    "seconds": 93,
-    "mostMemoryMB": 4017,
+    "compared": 342,
+    "seconds": 97,
+    "mostMemoryMB": 4285,
     "phases": [
       {
         "phase": "start",
         "seconds": 0,
-        "memoryMB": 258
+        "memoryMB": 271
       },
       {
         "phase": "load the published history",
-        "seconds": 6.2,
-        "memoryMB": 1963
+        "seconds": 6.4,
+        "memoryMB": 2004
       },
       {
         "phase": "compare it with the repository",
-        "seconds": 1.2,
-        "memoryMB": 1672
+        "seconds": 1.8,
+        "memoryMB": 1781
       },
       {
         "phase": "add an hour (providers answer at once here)",
-        "seconds": 21.8,
-        "memoryMB": 1637
+        "seconds": 22.5,
+        "memoryMB": 1712
       },
       {
         "phase": "rebuild every permission",
-        "seconds": 9.1,
-        "memoryMB": 2868
+        "seconds": 10,
+        "memoryMB": 3018
       },
       {
         "phase": "write the files",
         "seconds": 28.5,
-        "memoryMB": 3047
+        "memoryMB": 3426
       },
       {
         "phase": "read them back and compare",
-        "seconds": 25.9,
-        "memoryMB": 4067
+        "seconds": 27.8,
+        "memoryMB": 4335
       }
     ],
     "keySearch": {
-      "files": 4377,
+      "files": 4308,
       "leaks": 0,
-      "seconds": 16,
-      "mostMemoryMB": 1063
+      "seconds": 15,
+      "mostMemoryMB": 1113
     },
-    "rowsInFiles": "4303647",
+    "rowsInFiles": "4070125",
     "pageLoad": [
       {
         "network": "local",
-        "address": "0x6e2889c6",
+        "address": "0x37eca7dd",
         "seconds": 0.2,
-        "dataKB": 165,
+        "dataKB": 187,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "local",
-        "address": "0x4c7810a8",
+        "address": "0x04db203a",
         "seconds": 0.2,
-        "dataKB": 263,
+        "dataKB": 257,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "local",
-        "address": "0xce7b2182",
+        "address": "0xb5fc593d",
         "seconds": 0.3,
-        "dataKB": 362,
+        "dataKB": 372,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "local",
         "address": "0xb00c0f7a",
         "seconds": 0.2,
-        "dataKB": 186,
+        "dataKB": 171,
         "headline": "4 permissions you can end now as of the saved history"
       },
       {
         "network": "Fast 4G",
-        "address": "0x6e2889c6",
-        "seconds": 1.3,
-        "dataKB": 165,
-        "headline": "Nothing found so far in the saved history"
-      },
-      {
-        "network": "Fast 4G",
-        "address": "0x4c7810a8",
+        "address": "0x37eca7dd",
         "seconds": 1.4,
-        "dataKB": 263,
+        "dataKB": 187,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Fast 4G",
-        "address": "0xce7b2182",
+        "address": "0x04db203a",
+        "seconds": 1.4,
+        "dataKB": 257,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0xb5fc593d",
         "seconds": 1.9,
-        "dataKB": 362,
+        "dataKB": 372,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Fast 4G",
         "address": "0xb00c0f7a",
-        "seconds": 1.3,
-        "dataKB": 186,
+        "seconds": 1.4,
+        "dataKB": 171,
         "headline": "4 permissions you can end now as of the saved history"
       },
       {
         "network": "Slow 4G",
-        "address": "0x6e2889c6",
-        "seconds": 5.5,
-        "dataKB": 165,
+        "address": "0x37eca7dd",
+        "seconds": 5.8,
+        "dataKB": 187,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Slow 4G",
-        "address": "0x4c7810a8",
-        "seconds": 6.1,
-        "dataKB": 263,
+        "address": "0x04db203a",
+        "seconds": 6.2,
+        "dataKB": 257,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Slow 4G",
-        "address": "0xce7b2182",
-        "seconds": 7.4,
-        "dataKB": 362,
+        "address": "0xb5fc593d",
+        "seconds": 7.6,
+        "dataKB": 372,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Slow 4G",
         "address": "0xb00c0f7a",
-        "seconds": 5.7,
-        "dataKB": 186,
+        "seconds": 5.8,
+        "dataKB": 171,
         "headline": "4 permissions you can end now as of the saved history"
       }
     ]
   },
   "at double that": {
-    "events": 4961079,
-    "holders": 76416,
-    "tooLarge": 212,
-    "segments": 21,
-    "dataMB": 260,
-    "dataFiles": 4978,
+    "events": 5193842,
+    "added": 6204,
+    "holders": 76319,
+    "tooLarge": 24,
+    "segments": 22,
+    "dataMB": 188,
+    "dataFiles": 4654,
     "folders": {
       ".": {
         "files": 4,
-        "MB": 0.302,
-        "largestKB": 158
+        "MB": 0.3161,
+        "largestKB": 178
       },
       "b": {
         "files": 4096,
-        "MB": 112.0726,
-        "largestKB": 116
+        "MB": 90.2269,
+        "largestKB": 95
       },
       "holders": {
-        "files": 855,
-        "MB": 75.3914,
-        "largestKB": 173
+        "files": 530,
+        "MB": 23.3622,
+        "largestKB": 208
       },
       "tape": {
-        "files": 23,
-        "MB": 72.2049,
-        "largestKB": 4025
+        "files": 24,
+        "MB": 74.0863,
+        "largestKB": 4007
       }
     },
-    "seconds": 177,
-    "mostMemoryMB": 5353,
+    "compared": 336,
+    "seconds": 178,
+    "mostMemoryMB": 5501,
     "phases": [
       {
         "phase": "start",
-        "seconds": 0,
-        "memoryMB": 267
+        "seconds": 0.7,
+        "memoryMB": 265
       },
       {
         "phase": "load the published history",
-        "seconds": 12,
-        "memoryMB": 3165
+        "seconds": 12.7,
+        "memoryMB": 3242
       },
       {
         "phase": "compare it with the repository",
-        "seconds": 1.4,
-        "memoryMB": 2666
+        "seconds": 2,
+        "memoryMB": 2856
       },
       {
         "phase": "add an hour (providers answer at once here)",
-        "seconds": 29.6,
-        "memoryMB": 2754
+        "seconds": 29.1,
+        "memoryMB": 2942
       },
       {
         "phase": "rebuild every permission",
-        "seconds": 18.5,
-        "memoryMB": 4987
+        "seconds": 20,
+        "memoryMB": 5151
       },
       {
         "phase": "write the files",
-        "seconds": 59.5,
-        "memoryMB": 5077
+        "seconds": 57.1,
+        "memoryMB": 5602
       },
       {
         "phase": "read them back and compare",
-        "seconds": 55.4,
-        "memoryMB": 5248
+        "seconds": 56.8,
+        "memoryMB": 5374
       }
     ],
     "keySearch": {
-      "files": 4978,
+      "files": 4654,
       "leaks": 0,
-      "seconds": 33,
-      "mostMemoryMB": 1557
+      "seconds": 29,
+      "mostMemoryMB": 1406
     },
-    "rowsInFiles": "7810955",
+    "rowsInFiles": "7634113",
     "pageLoad": [
       {
         "network": "local",
-        "address": "0x4cc7fb33",
+        "address": "0x2965dd03",
         "seconds": 0.3,
-        "dataKB": 300,
+        "dataKB": 323,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "local",
-        "address": "0x85e91914",
+        "address": "0xd5bd1422",
         "seconds": 0.2,
-        "dataKB": 408,
+        "dataKB": 401,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "local",
-        "address": "0xcdceb670",
-        "seconds": 0.3,
-        "dataKB": 488,
+        "address": "0x5e1aaf8b",
+        "seconds": 0.4,
+        "dataKB": 545,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "local",
         "address": "0xb00c0f7a",
         "seconds": 0.2,
-        "dataKB": 305,
+        "dataKB": 348,
         "headline": "4 permissions you can end now as of the saved history"
       },
       {
         "network": "Fast 4G",
-        "address": "0x4cc7fb33",
-        "seconds": 1.5,
-        "dataKB": 300,
-        "headline": "Nothing found so far in the saved history"
-      },
-      {
-        "network": "Fast 4G",
-        "address": "0x85e91914",
+        "address": "0x2965dd03",
         "seconds": 1.6,
-        "dataKB": 408,
+        "dataKB": 323,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Fast 4G",
-        "address": "0xcdceb670",
-        "seconds": 1.9,
-        "dataKB": 488,
+        "address": "0xd5bd1422",
+        "seconds": 1.6,
+        "dataKB": 401,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0x5e1aaf8b",
+        "seconds": 2.2,
+        "dataKB": 545,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Fast 4G",
         "address": "0xb00c0f7a",
-        "seconds": 1.5,
-        "dataKB": 305,
+        "seconds": 1.6,
+        "dataKB": 348,
         "headline": "4 permissions you can end now as of the saved history"
       },
       {
         "network": "Slow 4G",
-        "address": "0x4cc7fb33",
-        "seconds": 6.3,
-        "dataKB": 300,
+        "address": "0x2965dd03",
+        "seconds": 6.6,
+        "dataKB": 323,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Slow 4G",
-        "address": "0x85e91914",
-        "seconds": 6.9,
-        "dataKB": 408,
+        "address": "0xd5bd1422",
+        "seconds": 7.1,
+        "dataKB": 401,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Slow 4G",
-        "address": "0xcdceb670",
-        "seconds": 8,
-        "dataKB": 488,
+        "address": "0x5e1aaf8b",
+        "seconds": 8.7,
+        "dataKB": 545,
         "headline": "Nothing found so far in the saved history"
       },
       {
         "network": "Slow 4G",
         "address": "0xb00c0f7a",
-        "seconds": 6.4,
-        "dataKB": 305,
+        "seconds": 6.8,
+        "dataKB": 348,
         "headline": "4 permissions you can end now as of the saved history"
       }
     ]

@@ -19,6 +19,13 @@ interface IAcl {
     function revokeDelegationForUserDecryption(address delegate, address contractAddress) external;
 }
 
+interface IAclDelegations {
+    function isHandleDelegatedForUserDecryption(address delegator, address delegate, address contractAddress, bytes32 h)
+        external
+        view
+        returns (bool);
+}
+
 /// Stands in for a token: each payment is an amount that the token and both sides can read.
 contract Payments is ZamaMultiChainConfig {
     function pay(address from, address to, externalEuint64 e, bytes calldata proof) external returns (euint64 v) {
@@ -447,6 +454,37 @@ abstract contract DisclosureRules is DisclosureBase {
         hs[2] = _pay(41);
         _allowAll(holder.addr, hs);
         assertEq(decrypt(_total(_run(holder.addr, auditor.addr, hs)), address(sd), auditor.key), 41);
+    }
+
+    /// Known limit (P6-C1): anybody can send an empty payment, without owning a token, and the total is then the other
+    /// payment. The contract sees two different encrypted amounts. Only the holder can read them first, so Heimdall's
+    /// clients do that before they send.
+    function test_limit_anEmptyPaymentDoesNotProtectTheOther() public {
+        euint64[] memory hs = _list(_pay(1_234_567), _pay(0));
+        _allowAll(holder.addr, hs);
+        assertEq(decrypt(_total(_run(holder.addr, auditor.addr, hs)), address(sd), auditor.key), 1_234_567);
+    }
+
+    /// Why no rule in the contract can end that: with "at least two amounts above 0", one unit from somebody who tells
+    /// the auditor does the same.
+    function test_limit_neitherDoesAPaymentTheAuditorKnows() public {
+        euint64[] memory hs = _list(_pay(1_234_567), _pay(1));
+        _allowAll(holder.addr, hs);
+        assertEq(decrypt(_total(_run(holder.addr, auditor.addr, hs)), address(sd), auditor.key) - 1, 1_234_567);
+    }
+
+    /// Known limit (P6-C1): the contract gives access to nobody, but its own access opens the payments to an account that
+    /// is the holder's delegate for this contract. The contract cannot ask the ACL for a list of delegates.
+    /// `disclosure create` and the page find them in the history and refuse.
+    function test_limit_theHoldersDelegateForThisContractReadsThePayments() public {
+        (euint64[] memory hs,) = _payments(2);
+        vm.prank(holder.addr);
+        acl.delegateForUserDecryption(auditor2.addr, address(sd), type(uint64).max);
+        IAclDelegations d = IAclDelegations(address(acl));
+        bytes32 h = euint64.unwrap(hs[0]);
+        assertFalse(d.isHandleDelegatedForUserDecryption(holder.addr, auditor2.addr, address(sd), h));
+        _allowAll(holder.addr, hs);
+        assertTrue(d.isHandleDelegatedForUserDecryption(holder.addr, auditor2.addr, address(sd), h));
     }
 
     // ---------------------------------------------------------------- no way to pass on access

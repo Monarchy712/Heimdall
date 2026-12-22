@@ -3,6 +3,14 @@
     "name": "Test reviewer 4",
     "note": "our own test wallet"
   },
+  "0x0809b07b29b7f462fcfe9e2bc07a96345f1b2a54": {
+    "name": "Recording treasury 6",
+    "note": "seeded demo"
+  },
+  "0x10ec3c01a1a874453d61b0612a0e07d0160d7ffb": {
+    "name": "Recording treasury 7",
+    "note": "seeded demo"
+  },
   "0x13186472c9afe69f6f2397e391fbb60a1a2839ab": {
     "name": "Last year's auditor",
     "note": "seeded demo"

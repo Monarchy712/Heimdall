@@ -1,6 +1,7 @@
 import { encodeFunctionData, stringToHex, type Address } from "viem";
 import { ACL_ABI, DISCLOSURE_ABI, OBSERVER_ABI, TOKEN_ABI_V1, TOKEN_ABI_V2, UNLIMITED } from "../lib/abi.js";
-import { CHAIN } from "../lib/chains.js";
+import { CHAIN, WILDCARD } from "../lib/chains.js";
+import { low } from "./events.js";
 import type { Hex } from "../lib/rpc.js";
 
 /**
@@ -16,25 +17,27 @@ export interface Call {
 }
 const call = (to: string, data: Hex, text: string): Call => ({ chainId: CHAIN.id, to: to as Address, data, text });
 
+/** Two contracts can have one symbol, so the sentence that the holder confirms names the contract too. */
+const named = (symbol: string, contract: string) => (symbol.toLowerCase().includes(contract.toLowerCase()) ? symbol : `${symbol} (${contract})`);
 /** `setOperator` with an expiry of 0: over since 1970, in both token layouts. */
 export function endOperator(o: { token: string; symbol: string; operator: string; layout: 1 | 2 }): Call {
   const operator = o.operator as Address;
   const data = o.layout === 1 ? encodeFunctionData({ abi: TOKEN_ABI_V1, functionName: "setOperator", args: [operator, 0] }) : encodeFunctionData({ abi: TOKEN_ABI_V2, functionName: "setOperator", args: [operator, 0, UNLIMITED, "0x"] });
-  return call(o.token, data, `End the right of ${o.operator} to move your ${o.symbol}.`);
+  return call(o.token, data, `End the right of ${o.operator} to move your ${named(o.symbol, o.token)}.`);
 }
 
 export const endDelegation = (o: { delegate: string; contract: string; scope: string }): Call =>
-  call(CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "revokeDelegationForUserDecryption", args: [o.delegate as Address, o.contract as Address] }), `End the right of ${o.delegate} to decrypt what you can read on ${o.scope}.`);
+  call(CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "revokeDelegationForUserDecryption", args: [o.delegate as Address, o.contract as Address] }), `End the right of ${o.delegate} to decrypt what you can read on ${low(o.contract) === low(WILDCARD) ? o.scope : named(o.scope, o.contract)}.`);
 
 export const endObserver = (o: { token: string; symbol: string; holder: string; observer: string }): Call =>
-  call(o.token, encodeFunctionData({ abi: OBSERVER_ABI, functionName: "setObserver", args: [o.holder as Address, "0x0000000000000000000000000000000000000000"] }), `Remove ${o.observer} as the observer of your ${o.symbol}.`);
+  call(o.token, encodeFunctionData({ abi: OBSERVER_ABI, functionName: "setObserver", args: [o.holder as Address, "0x0000000000000000000000000000000000000000"] }), `Remove ${o.observer} as the observer of your ${named(o.symbol, o.token)}.`);
 
 /** One transaction for any number of amounts. */
 export const allowAll = (amounts: Hex[], contract: string): Call =>
   call(
     CHAIN.acl,
     encodeFunctionData({ abi: ACL_ABI, functionName: "multicall", args: [amounts.map((h) => encodeFunctionData({ abi: ACL_ABI, functionName: "allow", args: [h, contract as Address] }))] }),
-    `Let the disclosure contract ${contract} use ${amounts.length} payment${amounts.length === 1 ? "" : "s"}. This is permanent, and the contract has no way to pass it on.`,
+    `Let the disclosure contract ${contract} use ${amounts.length} payment${amounts.length === 1 ? "" : "s"}. This is permanent. The contract passes them on to nobody, but anyone you make your delegate for this contract could read them.`,
   );
 
 export interface Scope {

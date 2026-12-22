@@ -3,21 +3,21 @@
   "holder": "0xf2fa17aaba2a45dc1184bf212c7aa3b923f36bc9",
   "asOf": {
     "chainId": 97,
-    "block": 149997019,
-    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123,
-    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
-    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
-    "events": 209703
+    "block": 150032891,
+    "blockHash": "0x66ff3137a3418b030f543fe92f019b8eec8a2ed09b072887e7a451c65f78e32a",
+    "timestamp": 1797975291,
+    "tapeSha256": "afd020e142cd208230fe36201c2112f2943573f41b4554ec7f6153063d5b830d",
+    "metaSha256": "b0fae18eaebc76bff9c5d96d4f35cd2ec71ee095595eaa5e44d7421e59084bf1",
+    "events": 224758
   },
   "live": {
-    "block": 149997019,
-    "hash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123,
-    "newEvents": 0
+    "block": 150033000,
+    "hash": "0xddd3820a589e19630848853f40718d28aa5c11cd00c5f7c6076927143c2fb07f",
+    "timestamp": 1797975340,
+    "newEvents": 26
   },
   "verdict": "PASS",
-  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 60,844 different (handle, account) pairs, 1,510 of them granted, at 12 blocks, all 12 answered by a provider that did not build the tape. A second provider returned the same 193,154 ACL events.",
+  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 60,844 different (handle, account) pairs, 1,510 of them granted, at 13 blocks, all 13 answered by a provider that did not build the tape. A second provider returned the same 207,525 ACL events.",
   "covers": {
     "yes": [
       "Every value this address can read, and every account that ever got access to one of them, compared with the chain at each checkpoint.",
@@ -26,7 +26,9 @@
     ],
     "no": [
       "A permission on a token that has no other event of this address: if the history had lost that one event, this check would not notice.",
-      "What anybody did with an amount after reading it, and other addresses that the same person may have."
+      "What anybody did with an amount after reading it, and other addresses that the same person may have.",
+      "A copy of an amount: a contract that may use it for one transaction can compute a new value from it and open that one to others. Nothing then appears on the amount itself.",
+      "Rights that a token gives in its own code, for example agents who can move or freeze the tokens of every holder."
     ]
   },
   "states": {
@@ -186,8 +188,8 @@
         "mismatches": 0
       },
       {
-        "block": 149997019,
-        "timestamp": 1797959123,
+        "block": 150032891,
+        "timestamp": 1797975291,
         "independent": true,
         "handles": 574,
         "accounts": 106,
@@ -196,37 +198,51 @@
         "delegations": 410,
         "operators": 241,
         "balances": 20,
-        "other": 4912,
+        "other": 56,
+        "mismatches": 0
+      },
+      {
+        "block": 150033000,
+        "timestamp": 1797975340,
+        "independent": true,
+        "handles": 574,
+        "accounts": 106,
+        "pairs": 60844,
+        "neverGranted": 59334,
+        "delegations": 410,
+        "operators": 241,
+        "balances": 20,
+        "other": 4856,
         "mismatches": 0
       }
     ],
-    "independentCheckpoints": 12,
+    "independentCheckpoints": 13,
     "pairs": {
       "distinct": 60844,
       "granted": 1510,
       "neverGranted": 59334,
-      "repeats": 669284
+      "repeats": 730128
     },
     "everyAccount": false,
-    "accountsEver": 3738,
+    "accountsEver": 3843,
     "noAnswer": []
   },
   "eventList": {
-    "aclEvents": 193154,
-    "tokenEvents": 7974,
+    "aclEvents": 207525,
+    "tokenEvents": 8552,
     "transactions": 236,
     "receiptEvents": 3637,
     "blocks": 20,
-    "blockEvents": 68,
+    "blockEvents": 73,
     "blocksIndependent": true,
     "notChecked": []
   },
   "mismatches": [],
   "mismatchCount": 0,
-  "exposureConclusion": "23 accounts need review: 10 can move your tokens, 1 can move tokens you receive later, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count.",
+  "exposureConclusion": "23 accounts need review: 10 can move some of your tokens (7 cUSDCMock, 5 cTSLA, 3 cAAPL and 13 more), 1 can move tokens you receive later, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count.",
   "run": {
-    "seconds": 626,
-    "logCalls": 3103,
+    "seconds": 17,
+    "logCalls": 12,
     "answeredBy": {
       "148649652": "sentio",
       "148649653": "sentio",
@@ -239,19 +255,19 @@
       "149234288": "sentio",
       "149369379": "sentio",
       "149791295": "sentio",
-      "149997019": "RPC_BSC_TESTNET"
+      "150032891": "RPC_BSC_TESTNET",
+      "150033000": "RPC_BSC_TESTNET"
     },
     "eventListFrom": "RPC_BSC_TESTNET",
     "receiptsFrom": "sentio",
     "blocksFrom": "sentio",
-    "viewCalls": 571,
+    "viewCalls": 588,
     "providers": [
       "RPC_BSC_TESTNET_2",
-      "sentio",
-      "thirdweb"
+      "sentio"
     ]
   },
   "hashes": {
-    "report": "0x2a67d1e223d7ea5aea88702222166b87578e31bc33d6d0d57e681554c2010271"
+    "report": "0x5f794eefec5662b75771dd759c2d37fbd683f7b8231fddf06dcd213a18bd9433"
   }
 }

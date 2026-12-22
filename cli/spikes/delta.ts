@@ -38,7 +38,7 @@ for (const a of wallets) {
   const mine = fresh.filter((e) => (e.kind === "transfer" ? e.from === a || e.to === a : e.kind === "operator" ? e.holder === a : e.kind === "observer" ? e.account === a : true));
   const saved = mergeLogs(f.logs, delegationsOf(index)).map(toEvent);
   const late = lateValues(reduce(saved, cut), mine, a);
-  await pool([...new Set(late.map((l) => l.tx))].filter((t) => !cache.has(t)), 8, async (t) => {
+  await pool([...new Set(late.flatMap((l) => l.tx ?? []))].filter((t) => !cache.has(t)), 8, async (t) => {
     c.receipts++;
     try {
       cache.set(t, madeIn((await rpc.getReceipt!(t)).logs));

@@ -132,7 +132,7 @@ describe("ending a permission from a wallet (P5-D1, D2)", () => {
     const { signer: _s, ...t } = x.t;
     // the fix is in a block by now
     const done = { ...t, confirm: [{ name: "other", rpc: { ...t.read[0]!.rpc, call: async () => encodeAbiParameters([{ type: "tuple[]", components: [{ type: "bool" }, { type: "bytes" }] }], [[[true, encodeAbiParameters([{ type: "uint64" }], [0n])]]] as never) } as Rpc }] };
-    expect(await resumeFix(kept, ["builder"], done, x.on)).toMatchObject({ step: "ended", tx: TX });
+    expect(await resumeFix(kept, done, x.on)).toMatchObject({ step: "ended", tx: TX });
     expect(names(x.steps)).toEqual(["waiting", "in a block", "confirming", "ended"]);
     expect(x.sent()).toBe(0);
   });
@@ -140,6 +140,6 @@ describe("ending a permission from a wallet (P5-D1, D2)", () => {
   it("keeps public data only", async () => {
     const x = setup();
     await sendFix(view, finding, x.t, x.on);
-    expect(Object.keys(x.kept[0]!).sort()).toEqual(["ask", "at", "call", "finding", "holder", "nonce", "tx"]);
+    expect(Object.keys(x.kept[0]!).sort()).toEqual(["ask", "at", "call", "finding", "holder", "nonce", "notAsked", "tx"]);
   });
 });

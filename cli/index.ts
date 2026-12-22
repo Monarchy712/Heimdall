@@ -148,8 +148,8 @@ export function buildProgram(): Command {
             const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), o.to ? Number(o.to) : undefined) : start;
             const written = writeSite(now, dir, { commit: process.env.GITHUB_SHA ?? null, tapeFrom: from });
             const { pinned, events } = now.tape.manifest;
-            const lastDay = now.tape.logs.length - now.tape.logs.findIndex((l) => l[0] > pinned.block - DAY_OF_BLOCKS);
-            return { lastDay, before: { manifest: (old?.tape ?? start.tape).manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
+            const lastDay = now.tape.logs.filter((l) => l[0] > pinned.block - DAY_OF_BLOCKS).length;
+            return { lastDay, before: { manifest: start.tape.manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
           };
           const { before, lastDay, ...r } = await cut();
           const checked = checkSite(dir, before);
@@ -175,8 +175,8 @@ export function buildProgram(): Command {
         loadDotEnv();
         const r = checkBuild(dir, process.env, Object.keys(readLabels()));
         print(r);
-        conclude(r.leaks.length ? `${NO} ${r.leaks.length} possible leaks. Do not publish.` : `${OK} No key and no private RPC URL in ${r.files} files.`);
-        return r.leaks.length ? ExitCode.FAILED : ExitCode.OK;
+        conclude(r.leaks.length ? `${NO} ${r.leaks.length} possible leaks. Do not publish.` : !r.licences ? `${NO} The licence texts of the packages in the page are missing (licenses.md). Do not publish.` : `${OK} No key and no private RPC URL in ${r.files} files.`);
+        return r.leaks.length || !r.licences ? ExitCode.FAILED : ExitCode.OK;
       }),
     );
 
@@ -265,6 +265,7 @@ export function buildProgram(): Command {
     .option("--batch <n>", "amounts per transaction; up to this many need 2 transactions in all", "100")
     .option("--steps", "open, add and close in separate transactions, also when one would do")
     .option("--resume <id>", "continue an unfinished disclosure")
+    .option("--skip-amount-check", "do not read the amounts first; if all but one of them are 0, the total shows that one")
     .option("--allow-known-payments", "go on although the auditor can or could read some of the payments; it can subtract those from the total")
     .action((o: Omit<CreateOptions, "from" | "to" | "batch"> & { from: string; to: string; batch: string }) =>
       run(async () => {

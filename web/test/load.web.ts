@@ -170,6 +170,6 @@ describe("loading a treasury", () => {
   it("asks no host but the known providers, and never the holder's address of the page's own host", () =>
     visit({ chain: company() }, async (v) => {
       await v.sees(/confirms (the 1 finding|all \d+ findings)/);
-      for (const h of v.hosts) expect(["bsc-testnet-rpc.publicnode.com", "97.rpc.thirdweb.com", "bsc-testnet.bnbchain.org", "rpc.sentio.xyz"]).toContain(h);
+      for (const h of v.hosts) expect(["bsc-testnet-rpc.publicnode.com", "97.rpc.thirdweb.com", "bsc-testnet.bnbchain.org", "bsc-testnet.rpc.sentio.xyz"]).toContain(h);
     }));
 });

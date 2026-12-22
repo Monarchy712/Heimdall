@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import type { Finding } from "../../../cli/core/fix.js";
 import type { View } from "../../../cli/core/load.js";
 import { headlineOf, overview, type Row } from "../../../cli/core/overview.js";
-import { Address, Notice, plural, Token } from "../parts.js";
+import { Address, Notice, plural, Token, TokenAddress } from "../parts.js";
 import { nameOf, to } from "../site.js";
 import { Status } from "../status.js";
 
@@ -14,6 +14,17 @@ export function Checked({ f, view }: { f: Finding; view: View }) {
   return <span class="tag strong">{agrees === false ? `${nameOf(view.check.by)} does not confirm this` : "the contract did not answer"}</span>;
 }
 
+/** The token that a permission is about, with its address: another contract can call itself the same. */
+export function About({ f, view }: { f: Finding; view: View }) {
+  const a = f.ask[0];
+  if (a?.type !== "operator" && a?.type !== "observer") return null;
+  return (
+    <span class="token small">
+      Token contract: <TokenAddress address={a.token} view={view} />
+    </span>
+  );
+}
+
 function Line({ r, view }: { r: Row; view: View }) {
   const many = r.findings.length > 1;
   return (
@@ -23,7 +34,7 @@ function Line({ r, view }: { r: Row; view: View }) {
         {r.findings.map((f) => (
           <p key={f.id}>
             {many && <span aria-hidden="true">· </span>}
-            Can {f.short}. <Checked f={f} view={view} />
+            Can {f.short}. <About f={f} view={view} /> <Checked f={f} view={view} />
           </p>
         ))}
         {r.alsoPast && <p class="small">It also keeps past access for good. Ending the permission does not change that.</p>}
@@ -86,7 +97,7 @@ export function Overview({ view }: { view: View }) {
 
       <Group title="Can move your tokens" note="An operator can transfer tokens out of this address, up to its limit if it has one." rows={o.move} view={view} none="Nobody else, as far as this history shows." />
       {o.moveLater.length > 0 && <Group title="Can move tokens you receive later" note="You hold none of these tokens yet." rows={o.moveLater} view={view} none="" />}
-      <Group title="Can read your new payments" note="Standing permissions. They cover payments that have not happened yet." rows={o.readNew} view={view} none="Nobody has a standing permission." />
+      <Group title="Can read your new payments" note="Standing permissions. They cover payments that have not happened yet." rows={o.readNew} view={view} none="Nobody, as far as this history shows." />
       <Group title="Can read only past amounts" note="A permanent record, not an open task. Access to a single amount can never be taken back." rows={o.readPast} view={view} none="Nobody, among the amounts known to be yours." />
 
       <section class="group">

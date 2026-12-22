@@ -3,7 +3,7 @@ import { low, type Addr } from "../core/events.js";
 import type { ChainView, DelegationKey, HandleQuestion, OperatorQuestion } from "../core/verify.js";
 import { ACL_ABI, OBSERVER_ABI, TOKEN_ABI, TOKEN_ABI_V1, TOKEN_ABI_V2, UNLIMITED } from "./abi.js";
 import { CHAIN } from "./chains.js";
-import { messageOf } from "./errors.js";
+import { isFatal, messageOf } from "./errors.js";
 import { ACL_MATRIX_CODE } from "./matrix-bytecode.js";
 import { multicall, type View } from "./multicall.js";
 import { pool } from "./pool.js";
@@ -18,7 +18,7 @@ const retry = async <T>(f: () => Promise<T>): Promise<T> => {
     try {
       return await f();
     } catch (e) {
-      if (i >= 5 || /revert|personal token|pruned/i.test(messageOf(e))) throw e;
+      if (i >= 5 || isFatal(messageOf(e)) || /revert|pruned/i.test(messageOf(e))) throw e;
       await new Promise((r) => setTimeout(r, 300 * 2 ** i));
     }
   }

@@ -1,6 +1,7 @@
 {
   "tampered": {
     "kind": "alter",
+    "eventKind": "allow",
     "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
     "other": null
   },
@@ -8,20 +9,40 @@
   "holder": "0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d",
   "asOf": {
     "chainId": 97,
-    "block": 149947527,
-    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
-    "timestamp": 1797936812,
-    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
-    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
-    "events": 184378
+    "block": 150032891,
+    "blockHash": "0x66ff3137a3418b030f543fe92f019b8eec8a2ed09b072887e7a451c65f78e32a",
+    "timestamp": 1797975291,
+    "tapeSha256": "afd020e142cd208230fe36201c2112f2943573f41b4554ec7f6153063d5b830d",
+    "metaSha256": "b0fae18eaebc76bff9c5d96d4f35cd2ec71ee095595eaa5e44d7421e59084bf1",
+    "events": 224758
+  },
+  "live": {
+    "block": 150035000,
+    "hash": "0x73a649aa674f9fe6115289e05fce8c05fda636b77f97e04074e47ed6623d0ce5",
+    "timestamp": 1797976242,
+    "newEvents": 650
   },
   "verdict": "FAIL",
-  "conclusion": "The rebuild does NOT match the chain: 3 mismatches. First: Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+  "conclusion": "The rebuild does NOT match the chain: 9 mismatches. First: Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610501) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+  "covers": {
+    "yes": [
+      "Every value this address can read, and every account that ever got access to one of them, compared with the chain at each checkpoint.",
+      "Every delegation of those accounts, and the operators and observers of this address on every token that has at least one event of this address in the history.",
+      "The complete list of access events, and all events of those tokens, compared with a provider that did not build the history."
+    ],
+    "no": [
+      "A permission on a token that has no other event of this address: if the history had lost that one event, this check would not notice.",
+      "What anybody did with an amount after reading it, and other addresses that the same person may have.",
+      "A copy of an amount: a contract that may use it for one transaction can compute a new value from it and open that one to others. Nothing then appears on the amount itself.",
+      "Rights that a token gives in its own code, for example agents who can move or freeze the tokens of every holder."
+    ]
+  },
   "states": {
     "checkpoints": [
       {
         "block": 149407527,
         "timestamp": 1797693353,
+        "independent": true,
         "handles": 282,
         "accounts": 66,
         "pairs": 18612,
@@ -35,6 +56,7 @@
       {
         "block": 149407528,
         "timestamp": 1797693353,
+        "independent": true,
         "handles": 282,
         "accounts": 66,
         "pairs": 18612,
@@ -46,8 +68,9 @@
         "mismatches": 0
       },
       {
-        "block": 149947527,
-        "timestamp": 1797936812,
+        "block": 149428096,
+        "timestamp": 1797702625,
+        "independent": true,
         "handles": 282,
         "accounts": 66,
         "pairs": 18612,
@@ -55,38 +78,172 @@
         "delegations": 40,
         "operators": 20,
         "balances": 1,
-        "other": 212,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149434245,
+        "timestamp": 1797705399,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149441390,
+        "timestamp": 1797708619,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149445297,
+        "timestamp": 1797710383,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 0
+      },
+      {
+        "block": 149450026,
+        "timestamp": 1797712516,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 1
+      },
+      {
+        "block": 149453383,
+        "timestamp": 1797714029,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 1
+      },
+      {
+        "block": 149466231,
+        "timestamp": 1797719821,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 1
+      },
+      {
+        "block": 149514222,
+        "timestamp": 1797741454,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 1
+      },
+      {
+        "block": 149815753,
+        "timestamp": 1797877405,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 0,
+        "mismatches": 1
+      },
+      {
+        "block": 150032891,
+        "timestamp": 1797975291,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 16,
+        "mismatches": 1
+      },
+      {
+        "block": 150035000,
+        "timestamp": 1797976242,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17950,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 196,
         "mismatches": 1
       }
     ],
-    "pairs": 55836,
-    "neverGranted": 53850,
-    "answers": 57056,
+    "independentCheckpoints": 13,
+    "pairs": {
+      "distinct": 18612,
+      "granted": 662,
+      "neverGranted": 17950,
+      "repeats": 223344
+    },
     "everyAccount": false,
-    "accountsEver": 3391
+    "accountsEver": 3845,
+    "noAnswer": []
   },
-  "secondPath": {
-    "aclEvents": 169380,
-    "operatorEvents": 20,
-    "transactions": 137,
-    "receiptEvents": 1300,
+  "eventList": {
+    "aclEvents": 208105,
+    "tokenEvents": 8080,
+    "transactions": 147,
+    "receiptEvents": 1310,
     "blocks": 20,
-    "blockEvents": 46,
+    "blockEvents": 73,
+    "blocksIndependent": true,
     "notChecked": []
   },
   "mismatches": [
-    {
-      "check": "access",
-      "block": 149947527,
-      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
-      "rebuilt": "not allowed",
-      "chain": "allowed",
-      "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
-      "find": {
-        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
-        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
-      }
-    },
     {
       "check": "event list",
       "block": 149449507,
@@ -100,22 +257,125 @@
       "block": 149449507,
       "subject": "log 16 of block 149449507",
       "rebuilt": "altered",
-      "chain": "receipts from RPC_BSC_TESTNET has Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+      "chain": "receipts from sentio has Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
       "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610501) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4"
+    },
+    {
+      "check": "access",
+      "block": 149450026,
+      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+      "rebuilt": "not allowed",
+      "chain": "allowed",
+      "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+      "find": {
+        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
+      }
+    },
+    {
+      "check": "access",
+      "block": 149453383,
+      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+      "rebuilt": "not allowed",
+      "chain": "allowed",
+      "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+      "find": {
+        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
+      }
+    },
+    {
+      "check": "access",
+      "block": 149466231,
+      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+      "rebuilt": "not allowed",
+      "chain": "allowed",
+      "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+      "find": {
+        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
+      }
+    },
+    {
+      "check": "access",
+      "block": 149514222,
+      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+      "rebuilt": "not allowed",
+      "chain": "allowed",
+      "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+      "find": {
+        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
+      }
+    },
+    {
+      "check": "access",
+      "block": 149815753,
+      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+      "rebuilt": "not allowed",
+      "chain": "allowed",
+      "event": "Allowed(caller 0xbd875fbc6048461f703691793049da082cef9e78, account 0xbd875fbc6048461f703691793049da082cef9e78, handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500) at block 149449507, log 16, tx 0xe38e34bd010da0f3bc367ce647ecbdb7dd492c5c1d5206c5be139450be6fb3d4",
+      "find": {
+        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
+      }
+    },
+    {
+      "check": "access",
+      "block": 150032891,
+      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+      "rebuilt": "not allowed",
+      "chain": "allowed",
+      "event": null,
+      "find": {
+        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
+      }
+    },
+    {
+      "check": "access",
+      "block": 150035000,
+      "subject": "account 0xbd875fbc6048461f703691793049da082cef9e78 on handle 0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+      "rebuilt": "not allowed",
+      "chain": "allowed",
+      "event": null,
+      "find": {
+        "handle": "0xb447f1f96dbd0e2dda1de03e63a8ad68e38fc7ea90ff00000000000000610500",
+        "account": "0xbd875fbc6048461f703691793049da082cef9e78"
+      }
     }
   ],
-  "mismatchCount": 3,
-  "exposureConclusion": "3 accounts need review: 3 can read your amounts. 20 of your amounts are public.",
+  "mismatchCount": 9,
+  "exposureConclusion": "3 accounts need review: 1 can read some of your transfers or balances, 2 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 20 transfer amounts. You can also read 19 values that 10 apps gave to another account first: 0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53, 0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808 and 8 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count.",
   "run": {
-    "seconds": 9,
-    "viewCalls": 41,
-    "logCalls": 0,
-    "receiptCalls": 0,
-    "archive": "RPC_BSC_TESTNET_2",
-    "independent": "RPC_BSC_TESTNET",
-    "independentCheckpoints": 1
+    "seconds": 27,
+    "logCalls": 1,
+    "answeredBy": {
+      "149407527": "sentio",
+      "149407528": "sentio",
+      "149428096": "sentio",
+      "149434245": "sentio",
+      "149441390": "sentio",
+      "149445297": "sentio",
+      "149450026": "sentio",
+      "149453383": "sentio",
+      "149466231": "sentio",
+      "149514222": "sentio",
+      "149815753": "sentio",
+      "150032891": "RPC_BSC_TESTNET",
+      "150035000": "RPC_BSC_TESTNET"
+    },
+    "eventListFrom": "RPC_BSC_TESTNET",
+    "receiptsFrom": "sentio",
+    "blocksFrom": "sentio",
+    "viewCalls": 211,
+    "providers": [
+      "RPC_BSC_TESTNET",
+      "RPC_BSC_TESTNET_2",
+      "sentio"
+    ]
   },
   "hashes": {
-    "report": "0xd9cef101701a591ce0f336f5215069c44ac68f3ffb4db2998146d0326936662a"
+    "report": "0x3390c57f65ae25f80bff6b365b96b7cb0ca1e2de7cc84d7d1e1e61d5f372c7df"
   }
 }

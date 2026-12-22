@@ -1,6 +1,7 @@
 /**
  * The complete live flow (P5-G4, GATE 5): the built page in a real browser, the real chain 97, Zama's real relayer.
- *   HEIMDALL_DATA=<data folder> npx tsx web/test/live.ts chrome|firefox RECORDING_n        evidence: reports/p5-live.json
+ *   HEIMDALL_DATA=<data folder> npx tsx web/test/live.ts chrome|firefox RECORDING_n        evidence: reports/p6-live.json
+ *   HEIMDALL_SITE=<address of the public site> npx tsx web/test/live.ts …                  the same on the real site
  * Three people with three browser contexts: a delegate, the holder and an auditor. Nothing is intercepted, and the
  * content security policy is in effect. The page never sees a key: this script signs, as a wallet extension would.
  * It never prints an amount, only whether the page showed the right one.
@@ -8,6 +9,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Page } from "puppeteer-core";
+import { encodeFunctionData, parseAbi, type Address } from "viem";
 import { readSeed } from "../../cli/commands/seed.js";
 import { initWallets } from "../../cli/commands/wallets.js";
 import { readDisclosure } from "../../cli/core/disclosure.js";
@@ -22,6 +24,7 @@ import { launch, serve, SITE, type Kind } from "./browser.js";
 const [kind, name] = [process.argv[2] as Kind, process.argv[3] ?? ""];
 if (!["chrome", "firefox"].includes(kind) || !/^RECORDING_\d+$/.test(name) ) throw new Error("usage: live.ts chrome|firefox RECORDING_n");
 loadDotEnv();
+const ERC20 = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function wrap(address to, uint256 amount) returns (bytes32)"]);
 const DELEGATE = kind === "chrome" ? "SEED_BOOKKEEPER" : "SEED_ADVISER";
 const AUDITOR = `PAGE_AUDITOR_${kind.toUpperCase()}`;
 initWallets(".env", [AUDITOR]);
@@ -33,12 +36,14 @@ const known = new Map((Object.values(seeded.steps) as unknown[]).flat().filter((
 const main = seeded.steps.payments as { handle: string; amount: string; tx: string; block: number }[];
 
 const DATA = resolve(process.env.HEIMDALL_DATA ?? join(SITE, "data"));
-const site = await serve(SITE, (path, body) => (path.startsWith("data/") ? (existsSync(join(DATA, path.slice(5))) ? readFileSync(join(DATA, path.slice(5))) : null) : body));
+const REAL = process.env.HEIMDALL_SITE;
+const EVIDENCE = "reports/p6-live.json";
+const site = REAL ? { url: REAL.endsWith("/") ? REAL : `${REAL}/`, close: () => {} } : await serve(SITE, (path, body) => (path.startsWith("data/") ? (existsSync(join(DATA, path.slice(5))) ? readFileSync(join(DATA, path.slice(5))) : null) : body));
 const { browser, close } = await launch(kind);
 const SCREENS = "reports/screens";
 mkdirSync(SCREENS, { recursive: true });
 
-const out: Record<string, unknown> = { browser: await browser.version(), treasury: { name, address: holder, note: "seeded demo" }, at: new Date().toISOString(), steps: {} };
+const out: Record<string, unknown> = { browser: await browser.version(), site: REAL ? "the public site" : "the built page on this computer", treasury: { name, address: holder, note: "seeded demo" }, at: new Date().toISOString(), steps: {} };
 const steps = out.steps as Record<string, unknown>;
 const t0 = Date.now();
 /** `who` acts now, so that person's tab is in front: Firefox slows down the ones behind it. */
@@ -120,8 +125,26 @@ async function kept(p: Person, amount: bigint) {
   return { amountKept: forms.some((f) => store.all.includes(f)), amountInConsole: forms.some((f) => say.join("\n").includes(f)), kept: store.names };
 }
 
+/**
+ * One payment and an empty one, after the access of the former accountant ended: the newest two payments. A total of
+ * these two would be the one payment (P6-C1). Made once for each treasury.
+ */
+async function emptyPayment() {
+  if (seeded.steps["one real and one empty payment"]) return;
+  const { blockNumber } = await live.send("PAYER", CHAIN.USDCMock as Address, encodeFunctionData({ abi: ERC20, functionName: "mint", args: [live.addressOf("PAYER"), 500_000_000n] }));
+  await live.send("PAYER", CHAIN.USDCMock as Address, encodeFunctionData({ abi: ERC20, functionName: "approve", args: [CHAIN.cUSDCMock as Address, 500_000_000n] }));
+  await live.send("PAYER", CHAIN.cUSDCMock as Address, encodeFunctionData({ abi: ERC20, functionName: "wrap", args: [live.addressOf("PAYER"), 500_000_000n] }));
+  const paid = (await live.pay("PAYER", CHAIN.cUSDCMock as Address, holder, [500_000_000n, 0n])).map((p) => ({ handle: p.handle, amount: String(p.amount), tx: p.tx, block: p.block }));
+  seeded.steps["one real and one empty payment"] = paid;
+  seeded.changedAfter ??= { block: Number(blockNumber) - 1, why: `the live flow of the web page pays it and ends permissions (${EVIDENCE})` };
+  writeJson("data/seed.json", { ...readSeed(), [name]: seeded });
+  for (const p of paid) known.set(p.handle.toLowerCase(), p);
+}
+
 let failed: unknown = null;
 try {
+  await emptyPayment();
+  await live.settled(async () => (await live.pub().getBlock({ blockTag: "finalized" })).number! > BigInt(Math.max(...[...known.values()].map((p) => p.block))), true);
   const delegate = await person(DELEGATE);
   const treasurer = await person(name);
   await step("the page checks the treasury", treasurer, async () => {
@@ -133,7 +156,7 @@ try {
   await step("the delegate reads one payment", delegate, async () => {
     await delegate.sees(/confirms (the 1 finding|all \d+ findings)/, 60_000);
     await delegate.click(/^Connect (Test Wallet|wallet)$/);
-    await delegate.sees("By the chain's access list");
+    await delegate.sees("By the access list in this history");
     await rowButton(delegate, first.tx);
     const shown = await until(async () => (/Refused|Nothing was read|No answer/.test(await rowText(delegate, first.tx)) ? { bad: await rowText(delegate, first.tx) } : delegate.page.$eval(`li.payment:has(a[href*="${first.tx}"]) [data-testid=amount]`, (e) => ({ good: e.textContent! }))), 120_000, "the amount");
     if (!("good" in shown)) throw new Error(`the delegate could not read: ${shown.bad}`);
@@ -153,18 +176,25 @@ try {
     const text = await treasurer.text();
     const confirmed = /Ended, confirmed by (.+)/.exec(text)?.[1];
     if (!confirmed) throw new Error(`the fix did not end: ${text.slice(0, 1_500)}`);
-    if (!seeded.changedAfter) {
-      const { blockNumber } = await live.pub().getTransactionReceipt({ hash: treasurer.txs[0] as `0x${string}` });
-      writeJson("data/seed.json", { ...readSeed(), [name]: { ...seeded, changedAfter: { block: Number(blockNumber) - 1, why: "the live flow of the web page ends permissions (reports/p5-live.json)" } } });
-    }
     await picture(treasurer, "ended");
-    return { tx: treasurer.txs[0], account: who, clickToConfirmed: (Date.now() - s) / 1000, confirmedBy: confirmed, still: await treasurer.page.$eval("[data-testid=still]", (e) => e.textContent) };
+    const clickToConfirmed = (Date.now() - s) / 1000;
+    // What the account can still do is said only after every event up to that block was read again (P6-C3).
+    await treasurer.page.waitForSelector("[data-testid=still]", { timeout: 60_000 });
+    return { tx: treasurer.txs[0], account: who, clickToConfirmed, confirmedBy: confirmed, clickToWhatIsLeft: (Date.now() - s) / 1000, still: await treasurer.page.$eval("[data-testid=still]", (e) => e.textContent) };
   });
   await step("the delegate is refused on another payment", delegate, async () => {
     await rowButton(delegate, other.tx);
     const text = await until(async () => /Refused by[^\n]*/.exec(await rowText(delegate, other.tx))?.[0], 60_000, "a refusal");
     await picture(delegate, "refused");
     return { payment: other.tx, says: text, amountShown: (await delegate.page.$(`li.payment:has(a[href*="${other.tx}"]) [data-testid=amount]`)) !== null };
+  });
+  await step("and Zama's own network refuses it too (P6-B3)", delegate, async () => {
+    const s = Date.now();
+    await delegate.click("Ask Zama's network anyway");
+    const text = await until(async () => /(Refused by Zama's relayer|Not readable yet|No answer|Nothing was read)[^\n]*\n+[^\n]*/.exec(await rowText(delegate, other.tx))?.[0], 120_000, "the relayer's answer");
+    if (!text?.startsWith("Refused by Zama's relayer")) throw new Error(`the relayer did not refuse: ${text}`);
+    await picture(delegate, "refused-by-relayer");
+    return { payment: other.tx, says: text as string, seconds: (Date.now() - s) / 1000, signatures: delegate.signatures(), amountShown: (await delegate.page.$(`li.payment:has(a[href*="${other.tx}"]) [data-testid=amount]`)) !== null };
   });
   await step("the overview changes without a reload", treasurer, async () => {
     await treasurer.click("Back to the overview");
@@ -181,17 +211,33 @@ try {
     await treasurer.click("Check this period");
     await until(async () => /This total would give too much away|What the auditor gets/.test(await treasurer.text()), 60_000, "an answer about the period");
   };
-  await step("a total for an auditor who knows a payment is refused", treasurer, async () => {
+  await step("a total for somebody who could read the payments is refused", treasurer, async () => {
     await treasurer.click("Disclose a total");
     await treasurer.sees("Show an auditor the total");
     await treasurer.page.select("#token", CHAIN.cUSDCMock.toLowerCase());
     await until(() => treasurer.page.$eval("#from", (e) => (e as HTMLInputElement).value), 20_000, "the first day");
     await treasurer.page.type("#label", `Live ${kind}`);
-    await form(live.addressOf("SEED_AUDITOR"));
+    await form(live.addressOf("SEED_FORMER"));
     const text = await treasurer.page.$eval(".notice", (e) => (e as HTMLElement).innerText);
     if (!/too much away/.test(text)) throw new Error(`not refused: ${text}`);
     await picture(treasurer, "total-refused");
     return { says: text.split("\n").filter((l) => l.trim().length > 20) };
+  });
+  await step("a total of one real and one empty payment is refused, and nothing is sent", treasurer, async () => {
+    await treasurer.click("Use the period since then");
+    await treasurer.sees(/the sum of 2 payments received/, 60_000);
+    const [n, signed] = [treasurer.txs.length, treasurer.signatures()];
+    await treasurer.click("Disclose this total");
+    await treasurer.sees(/This total would show a payment|We could not look at the amounts first|The auditor can read the total now|Part 1 of/, 180_000);
+    const text = await treasurer.page.$$eval(".preview .notice", (l) => l.map((e) => (e as HTMLElement).innerText).join("\n"));
+    if (!/This total would show a payment/.test(text)) throw new Error(`not refused: ${text}`);
+    if (treasurer.txs.length !== n) throw new Error("something was sent");
+    await picture(treasurer, "total-empty-payment");
+    return { says: text.split("\n").filter((l) => l.trim().length > 20), signatures: treasurer.signatures() - signed, sent: 0 };
+  });
+  await step("a payment that the auditor can read already is left out", treasurer, async () => {
+    await form(live.addressOf("SEED_AUDITOR"));
+    return { says: /\d+ payments? in this period (?:is|are) left out, because the auditor[^\n]*/.exec(await treasurer.text())![0] };
   });
   const link = await step("the holder discloses a total", treasurer, async () => {
     await form(auditor.me);
@@ -201,10 +247,10 @@ try {
     const n = treasurer.txs.length;
     const s = Date.now();
     await treasurer.click("Disclose this total");
-    await treasurer.sees(/The auditor can read the total now|Nothing was sent|failed|dropped/, 180_000);
+    await treasurer.sees(/The auditor can read the total now|Nothing was sent|We could not look at the amounts first|would show a payment|failed|dropped/, 240_000);
     const seconds = (Date.now() - s) / 1000;
     const text = await treasurer.text();
-    const url = /http:\/\/127\S+#\/total\/0x[0-9a-f]{40}\/\d+/i.exec(text)?.[0];
+    const url = /https?:\/\/\S+#\/total\/0x[0-9a-f]{40}\/\d+/i.exec(text)?.[0];
     if (!url) throw new Error(`no total: ${text.slice(0, 1_500)}`);
     return { txs: treasurer.txs.slice(n), clickToDone: seconds, periodSinceWasOffered: offered, link: url.slice(url.indexOf("#")) };
   });
@@ -239,8 +285,10 @@ try {
   out.failed = redact((e as Error).message).slice(0, 1_500);
   out.console = say.slice(-8).map((x) => redact(x).slice(0, 200));
 } finally {
-  const all = existsSync("reports/p5-live.json") ? JSON.parse(readFileSync("reports/p5-live.json", "utf8")) : {};
-  writeJson("reports/p5-live.json", { ...all, [failed ? `${kind} (failed)` : kind]: out });
+  const all = existsSync(EVIDENCE) ? JSON.parse(readFileSync(EVIDENCE, "utf8")) : {};
+  const key = `${kind}${REAL ? ", public site" : ""}`;
+  const { [`${key} (failed)`]: _old, ...rest } = all;
+  writeJson(EVIDENCE, { ...rest, [failed ? `${key} (failed)` : key]: out });
   await close();
   site.close();
 }

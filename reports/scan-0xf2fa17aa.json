@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149997019,
-    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123,
-    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
-    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
-    "events": 209703
+    "block": 150032891,
+    "blockHash": "0x66ff3137a3418b030f543fe92f019b8eec8a2ed09b072887e7a451c65f78e32a",
+    "timestamp": 1797975291,
+    "tapeSha256": "afd020e142cd208230fe36201c2112f2943573f41b4554ec7f6153063d5b830d",
+    "metaSha256": "b0fae18eaebc76bff9c5d96d4f35cd2ec71ee095595eaa5e44d7421e59084bf1",
+    "events": 224758
   },
   "holder": "0xf2fa17aAbA2a45Dc1184Bf212c7AA3b923f36bC9",
   "tokens": [
@@ -29,7 +29,7 @@
       "token": "0x3a72dc1211F4E856C0D227658B69437409586803",
       "symbol": "cMSFT",
       "amounts": 9,
-      "balances": 10,
+      "balances": 11,
       "observer": null
     },
     {
@@ -2377,9 +2377,76 @@
       "totals": 0,
       "auditors": []
     },
-    "conclusion": "23 accounts need review: 10 can move your tokens, 1 can move tokens you receive later, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
+    "movable": [
+      {
+        "token": "cUSDCMock",
+        "accounts": 7
+      },
+      {
+        "token": "cTSLA",
+        "accounts": 5
+      },
+      {
+        "token": "cAAPL",
+        "accounts": 3
+      },
+      {
+        "token": "cAMZN",
+        "accounts": 3
+      },
+      {
+        "token": "cGOOGL",
+        "accounts": 3
+      },
+      {
+        "token": "cMSFT",
+        "accounts": 3
+      },
+      {
+        "token": "cNVDA",
+        "accounts": 3
+      },
+      {
+        "token": "cETH",
+        "accounts": 2
+      },
+      {
+        "token": "cslisBNB",
+        "accounts": 2
+      },
+      {
+        "token": "bsk0",
+        "accounts": 1
+      },
+      {
+        "token": "bsk1",
+        "accounts": 1
+      },
+      {
+        "token": "bsk2",
+        "accounts": 1
+      },
+      {
+        "token": "bsk3",
+        "accounts": 1
+      },
+      {
+        "token": "cBTC",
+        "accounts": 1
+      },
+      {
+        "token": "cMETA",
+        "accounts": 1
+      },
+      {
+        "token": "clistaUSDC",
+        "accounts": 1
+      }
+    ],
+    "unclear": [],
+    "conclusion": "23 accounts need review: 10 can move some of your tokens (7 cUSDCMock, 5 cTSLA, 3 cAAPL and 13 more), 1 can move tokens you receive later, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0x0887a252c9b1c35cbc9fa89c87126d65e9920838d62bcbe319178507831840d8"
+    "report": "0xff545c3edb2bee5a75f6f69fb987d267212e2a1879a87667e46cafd2889dc9b5"
   }
 }

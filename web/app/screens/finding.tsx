@@ -6,7 +6,7 @@ import { Status } from "../status.js";
 import { FixPanel } from "../fix-panel.js";
 import { fix } from "../fix.js";
 import { useCell } from "../store.js";
-import { Checked } from "./overview.js";
+import { About, Checked } from "./overview.js";
 
 const TITLE = { move: "can move your tokens", "move later": "can move tokens you receive later", "read new": "can read your new payments", "read past": "can read past amounts" } as const;
 
@@ -52,6 +52,11 @@ export function FindingScreen({ view, id }: { view: View; id: string }) {
       {!everyone && (
         <p class="subject">
           <Address a={f.account} view={view} full /> <span class="tag">{f.kind === "contract" ? "a contract" : "a wallet"}</span> <Checked f={f} view={view} />
+        </p>
+      )}
+      {f.ask.length > 0 && f.ask[0]!.type !== "delegation" && (
+        <p class="subject">
+          <About f={f} view={view} />
         </p>
       )}
       <section class="part">

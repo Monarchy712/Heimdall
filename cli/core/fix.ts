@@ -1,5 +1,5 @@
 import { keccak256, stringToHex } from "viem";
-import type { Addr } from "./events.js";
+import { low, type Addr } from "./events.js";
 import type { Ask } from "./ask.js";
 import { endDelegation, endObserver, endOperator, type Call } from "./calls.js";
 import { CHAIN } from "../lib/chains.js";
@@ -60,13 +60,21 @@ const NOT_UNDONE = "This access cannot be taken back, by you or by anyone. Only 
 
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const when = (u: string) => (u === "no expiry" ? "with no expiry" : `until ${u}`);
-const idOf = (key: string) => keccak256(stringToHex(key.toLowerCase())).slice(2, 10);
+/** 128 bits: with 32, anybody could look for a token address whose finding has the same number as another one (P6-C3). */
+const idOf = (key: string) => keccak256(stringToHex(key.toLowerCase())).slice(2, 34);
 const some = (c: Reader["review"]) => c.amounts + c.balances + c.appValues > 0;
 
 const operatorKey = (token: Addr, account: Addr) => `operator|${token}|${account}`;
 const delegationKey = (d: Pick<Delegate, "delegator" | "account" | "contract">) => `delegation|${d.delegator}|${d.account}|${d.contract}`;
 const observerKey = (token: Addr, account: Addr) => `observer|${token}|${account}`;
 const grantKey = (account: Addr) => `permanent|${account}`;
+/** The number of the finding that a question to the chain belongs to. */
+export function idOfAsk(holder: Addr, a: Ask): string | null {
+  const key = a.type === "operator" && low(a.holder) === low(holder) ? operatorKey(a.token, a.operator) : a.type === "delegation" && low(a.delegator) === low(holder) ? delegationKey({ delegator: a.delegator, account: a.delegate, contract: a.contract }) : a.type === "observer" && low(a.account) === low(holder) ? observerKey(a.token, a.observer) : null;
+  return key && idOf(`${holder}|${key}`);
+}
+/** The account that this question is about. */
+export const accountOfAsk = (a: Ask): Addr | null => (a.type === "operator" ? a.operator : a.type === "delegation" ? a.delegate : a.type === "observer" ? a.observer : null);
 
 const ROLE: Record<Reader["roles"][number], string> = {
   token: "the token they belong to",
@@ -96,6 +104,15 @@ export function waysOf(e: Exposure): Way[] {
 
 /** What `account` can still do, leaving out one way. */
 const still = (ways: Way[], account: Addr, without: string) => ways.filter((w) => w.account === account && w.key !== without).map((w) => w.text);
+/** `short` is what a finding's own way says; anybody can make a list of thousands, so nothing here searches it again and again. */
+function byAccount(ways: Way[]) {
+  const [of, text] = [new Map<Addr, Way[]>(), new Map<string, string>()];
+  for (const w of ways) {
+    of.set(w.account, [...(of.get(w.account) ?? []), w]);
+    if (!text.has(w.key)) text.set(w.key, w.text);
+  }
+  return { of, text };
+}
 
 /** What still helps when a grant is permanent, by how the account got it. */
 function helpsWith(r: Reader): string[] {
@@ -120,7 +137,8 @@ function helpsWith(r: Reader): string[] {
 
 /** Every finding of a scan, with what can be done about it. */
 export function fixPlan(e: Exposure): Plan {
-  const ways = waysOf(e);
+  const ways = byAccount(waysOf(e));
+  const isLater = new Set(e.canMoveLater);
   const findings: Finding[] = [];
   const delegation = (d: Delegate, who: string) => ({
     can: "read new" as const,
@@ -130,19 +148,19 @@ export function fixPlan(e: Exposure): Plan {
     proof: [{ ...d.set, text: `${who} gave or renewed this permission in this transaction.` }],
     ask: [{ type: "delegation" as const, delegator: d.delegator, delegate: d.account, contract: d.contract }],
   });
-  const add = (key: string, f: Omit<Finding, "id" | "short" | "stillAfter">) => findings.push({ id: idOf(`${e.holder}|${key}`), short: ways.find((w) => w.key === key)?.text ?? `read ${values(e.public.count)}`, ...f, stillAfter: f.account === "everyone" ? [] : still(ways, f.account, key) });
+  const add = (key: string, f: Omit<Finding, "id" | "short" | "stillAfter">) => findings.push({ id: idOf(`${e.holder}|${key}`), short: ways.text.get(key) ?? `read ${values(e.public.count)}`, ...f, stillAfter: f.account === "everyone" ? [] : still(ways.of.get(f.account) ?? [], f.account, key) });
 
   const nothingYet = (token: string) => `You have never received ${token}, as far as this history shows. Any contract can say this about your address, so if you do not know this token, nothing of yours is in it.`;
   for (const m of [...e.canMove, ...e.canMoveLater])
     add(operatorKey(m.tokenAddress, m.account), {
       group: "you can end this",
       account: m.account,
-      can: e.canMoveLater.includes(m) ? "move later" : "move",
+      can: isLater.has(m) ? "move later" : "move",
       kind: m.kind,
       what: m.reason,
-      proof: [{ ...m.set, text: "You made it your operator in this transaction." }],
+      proof: [{ ...m.set, text: `The contract of ${m.token} says in this transaction that you made it your operator.` }],
       ask: [{ type: "operator", token: m.tokenAddress, holder: e.holder, operator: m.account, layout: m.layout }],
-      helps: e.canMoveLater.includes(m) ? ["Ending this now means that it can never move what you receive.", nothingYet(m.token)] : ["Ending this stops new transfers at once. Tokens it already moved stay moved."],
+      helps: isLater.has(m) ? ["Ending this now means that it can never move what you receive.", nothingYet(m.token)] : ["Ending this stops new transfers at once. Tokens it already moved stay moved."],
       call: endOperator({ token: m.tokenAddress, symbol: m.token, operator: m.account, layout: m.layout }),
     });
   for (const d of e.delegates)
@@ -159,7 +177,7 @@ export function fixPlan(e: Exposure): Plan {
       can: "read new",
       kind: o.kind,
       what: o.reason,
-      proof: [{ ...o.set, text: "It became your observer in this transaction." }],
+      proof: [{ ...o.set, text: `The contract of ${o.token} says in this transaction that it became your observer.` }],
       ask: [{ type: "observer", token: o.tokenAddress, account: e.holder, observer: o.account }],
       helps: o.later ? ["Removing it now means that it never gets access to anything.", nothingYet(o.token)] : ["Each new payment and balance is opened to it for good.", "Removing it protects new payments. It keeps access to everything it was given until then."],
       call: endObserver({ token: o.tokenAddress, symbol: o.token, holder: e.holder, observer: o.account }),
