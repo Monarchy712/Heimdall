@@ -3,25 +3,25 @@
   "data": "BNB Chain testnet, chain 97. Test activity, not real money.",
   "asOf": {
     "chainId": 97,
-    "block": 149964007,
-    "blockHash": "0xee5aca5078739548a8fc27cbfba22bfdac843b53d98863320bbef72a9d4e932e",
-    "timestamp": 1797944244,
-    "tapeSha256": "16d1d9db0b7963b00eb1c6a24ca570f3a84798b197bf18eb9a6524e00ed9c474",
-    "metaSha256": "10de9ff9a75e4c34de1c8f4dc6163951717a946894824f5e9534ff36e1f906ef",
-    "events": 193102
+    "block": 149973251,
+    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
+    "timestamp": 1797948412,
+    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
+    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
+    "events": 196455
   },
-  "wallets": 1414,
+  "wallets": 1418,
   "with": {
     "activeOperator": {
-      "wallets": 376,
-      "share": "26.6%",
+      "wallets": 368,
+      "share": "26.0%",
       "accounts": {
         "wallets": 0,
-        "contracts": 204
+        "contracts": 203
       },
       "behind": {
         "onlyWallets": 0,
-        "onlyContracts": 376,
+        "onlyContracts": 368,
         "both": 0
       },
       "top": [
@@ -63,7 +63,7 @@
     },
     "operatorWithoutExpiry": {
       "wallets": 114,
-      "share": "8.1%",
+      "share": "8.0%",
       "accounts": {
         "wallets": 0,
         "contracts": 37
@@ -161,7 +161,7 @@
     },
     "readerOfTransfersOrBalances": {
       "wallets": 532,
-      "share": "37.6%",
+      "share": "37.5%",
       "accounts": {
         "wallets": 140,
         "contracts": 55
@@ -265,10 +265,10 @@
   },
   "leftOut": {
     "ourOwn": 7,
-    "contracts": 733
+    "contracts": 751
   },
-  "conclusion": "Testnet data: of 1,414 wallets with confidential tokens, 10 (0.7%) have an active delegate. 376 (26.6%) have an active operator. In 81 of these 376, the only such operator is one of the same 4 accounts. 114 (8.1%) have one with no expiry. In 74 of these 114, the only such operator is one of the same 4 accounts. An account that needs review can read a transfer or balance of 532 (37.6%). In 334 of these 532, the only such reader is one of the same 4 accounts. In 305, every such reader is probably the payer behind an app. Without them, 227 (16.1%) remain. An account that needs review can read the current balance of 44 (3.1%). In 27 of these 44, the only such reader is one of the same 4 accounts.",
+  "conclusion": "Testnet data: of 1,418 wallets with confidential tokens, 10 (0.7%) have an active delegate. 368 (26.0%) have an active operator. In 81 of these 368, the only such operator is one of the same 4 accounts. 114 (8.0%) have one with no expiry. In 74 of these 114, the only such operator is one of the same 4 accounts. An account that needs review can read a transfer or balance of 532 (37.5%). In 334 of these 532, the only such reader is one of the same 4 accounts. In 305, every such reader is probably the payer behind an app. Without them, 227 (16.0%) remain. An account that needs review can read the current balance of 44 (3.1%). In 27 of these 44, the only such reader is one of the same 4 accounts.",
   "hashes": {
-    "report": "0x36adf3648a8185085aadc4414cade98349ed154ed9b4f5e68ea34a89466b8d14"
+    "report": "0x2c4a50bcbb38644a8a6e4bfb0fee8b04d5a2635ea299a208bcabbbeca954581f"
   }
 }

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { privateKeyToAddress } from "viem/accounts";
 import { gunzipSync } from "node:zlib";
+import { isPublicRpc } from "./public-rpcs.js";
 import type { Hex } from "./rpc.js";
 
 /**
@@ -24,6 +25,7 @@ export function secretsOf(env: Record<string, string | undefined>): { name: stri
   const out = [];
   for (const [name, v] of Object.entries(env)) {
     if (!v || !/KEY|SECRET|MNEMONIC|RPC|TOKEN|_PK$|PRIVATE/i.test(name)) continue;
+    if (isPublicRpc(v)) continue; // no key in it, and the web app may use it
     const parts = [strip(v)];
     if (/^https?:/i.test(v)) {
       const u = new URL(v);

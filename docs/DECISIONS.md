@@ -98,22 +98,49 @@
   - Heimdall tells providers apart by name. Neither public endpoint says which nodes it runs, so it cannot be proven that they never forward a call to the tape's builder. One sign that they do not: the same 8,000 access checks take the builder about 9 seconds, and them about half a second.
   - A missing operator or transfer event of a contract whose tokens the holder never held is not noticed (`cli/test/verdict.test.ts`). Such an operator can move nothing of the holder's. The scan only counts these events, under `notCounted`.
 
-## ADR-011 The web app starts from a published snapshot (design for P5, not built)
-- **Date:** 2026-12-22. **Status:** Proposed
+## ADR-011 The web app starts from a published snapshot
+- **Date:** 2026-12-22. **Status:** Accepted. Tested in Chrome 159 (P4-D); the web app itself is P5
 - **Context:** There is no backend, and a browser cannot download the full history on every visit. The ACL does not index the handle, so new grants on a holder's old values cannot be found with a filter (ADR-005).
+- **Hosting: GitHub Pages.** Everything the app needs worked on a static page under a subpath, with no special headers (`reports/p4-web.json`): Zama's SDK, a decryption by the holder, a revoke through a wallet, and the refusal of the delegate afterwards.
+  - Cross-origin isolation is not needed. Only encryption wants threads, Heimdall never encrypts, and without isolation the SDK falls back to one thread by itself (`@fhevm/sdk/core/modules/encrypt/module/init-p.ts:340`). One encryption took 21.6 s that way. No service worker is needed.
+  - Zama's relayer and the public RPCs accept requests from a `github.io` page.
 - **Decision:**
-  1. Publish the tape split by holder as static files, plus one shared file with all delegations, all with hashes, next to the web app.
-  2. The app loads the holder's file, then fetches every ACL event since the snapshot's block, unfiltered, and runs the same reducer.
-  3. Every finding on screen is confirmed with a live view call before it is shown as true. If a call fails, the finding is marked as not confirmed.
-  4. The snapshot's block, time and hash are always visible.
-- **Size, measured on today's tape** (compressed; the last column multiplies by 10):
+  1. Publish one file per holder, cut from the tape, plus one shared file with all delegations, all with hashes, next to the web app. `cli/core/slice.ts` cuts them. All 2,013 wallet files give the same exposure map as the whole history, and Chrome computes the same report hash as the command line.
+  2. The app loads the holder's file, then fetches every ACL event since the snapshot, unfiltered, and runs the same reducer.
+  3. RPC for the events: PublicNode. It gives a page 10,000 blocks per request without a key, but only for named contracts. So the holder's token events are asked from the tokens it already used and from every contract that newly gave it a value.
+  4. RPC for view calls: Sentio, then thirdweb. The app asks another provider than the one that supplied the events. Fallback for the events: thirdweb, 1,000 blocks per request.
+  5. A scheduled GitHub Action refreshes the snapshot every hour and publishes it as a Pages artifact, without a commit.
+- **Measured in Chrome** (the event lists were compared with our own RPC and are identical):
 
-  | | Today | At 10 times the volume |
-  |---|---|---|
-  | All 1,942 wallet files | 4.4 MB | 44 MB |
-  | Median wallet | 0.8 KB | 8 KB |
-  | 95th percentile | 5.7 KB | 57 KB |
-  | Largest wallet | 945 KB | 9.5 MB |
-  | Shared delegations file | 14 KB | 141 KB |
+  | New blocks | Requests | Events | Download | Time |
+  |---|---|---|---|---|
+  | 1 hour (7,984 blocks) | 1 | 2,221 | 74 KB | 1.6 s |
+  | 24 hours (191,617 blocks) | 20 | 39,191 | 1.3 MB | 3.5 s |
 
-- **Consequences:** The files fit on GitHub Pages. The new blocks are the harder part: the last day alone had 33,378 events. At roughly 0.6 KB of JSON each (an estimate from the field sizes) that is about 20 MB for a snapshot one day old, and 200 MB at 10 times the volume. So the snapshot has to be refreshed about every hour, which a scheduled GitHub Action can do without a backend. If the gap is too large, the app must say how old its data is instead of hiding it. To settle in P5: which public RPC a browser can use for unfiltered ACL logs.
+- **How good is a snapshot plus new events?** `cli/spikes/delta.ts` cuts the history earlier and compares with a full scan. One hour old: 32 of 32 wallets identical. 24 hours old: 282 of 289 identical, and in the other 7 a reason is worded differently. No review count was wrong. The limit behind it: if a value from before the snapshot reaches the holder for the first time after it, the page does not know who had it first.
+- **What the page says about its data:**
+  - Always: the snapshot's block, time and hash, the last block it added, and who supplied it.
+  - Snapshot older than 24 hours: "This snapshot is N hours old. New access is included up to block X. Some reasons may be less exact."
+  - New events cannot be loaded: "Showing the state at <time>. Anything after that is missing." Fix buttons then stay off until a view call confirms the finding.
+- **What the page did and did not check.** It says: "Checked in your browser: each finding on this page against the chain now, through <provider>. Not checked here: that no event is missing. `npm run heimdall -- verify <address>` checks that." The page never shows PASS.
+- **Sizes** (compressed): all 2,013 wallet files 11.0 MB, median 3.2 KB, 95% are under 10.5 KB, the largest 1004 KB, the shared delegations 15 KB. The page itself loads 250 KB, and 494 KB with the first decryption. GitHub allows 1 GB per site and a soft 100 GB of traffic per month (docs.github.com, 22 Dec 2026).
+- **Risks:** PublicNode can change its limits, so the app has to try the fallback and say so. GitHub can delay a scheduled run when it is busy, and stops schedules in a public repository after 60 days without activity. Up to 24 hours of delay cost the visitor about 2 seconds.
+
+## ADR-014 ScopedDisclosure version 2, and trust by address
+- **Date:** 2026-12-22. **Status:** Accepted
+- **Context:** In version 1 an unfinished disclosure blocked its amounts for good, and a holder had to confirm 4 transactions. After a disclosure the scanner listed Heimdall's own contract and the auditor as accounts to review, so following Heimdall's advice created new warnings.
+- **Decision:**
+  1. `cancel(id)` marks a disclosure as cancelled, without a loop. An amount counts as used only if the disclosure that used it was not cancelled. A cancelled total was never given to anyone, and no function can close it later, so using its amounts again reveals nothing.
+  2. `disclose(...)` opens, adds and closes in one transaction with the same internal functions as the three steps. There is no second copy of any rule.
+  3. Version 1 stays on record in `data/deployments.json`, and `disclosure check --contract` reads it.
+  4. The scanner knows these contracts by address (`CHAIN.disclosureContracts`, compared with the deployment record by a test). Their access to amounts that the holder gave them, and the auditor's access to a total, are EXPECTED with their own names. The summary always says how many totals went to how many auditors. A copy at another address stays REVIEW.
+- **Consequences:** An auditor who passes a total on is seen: the new reader is a re-share and needs review.
+
+## ADR-015 One pure module for fixes, and what "ended" means
+- **Date:** 2026-12-22. **Status:** Accepted
+- **Decision:**
+  1. `cli/core/calls.ts` and `cli/core/fix.ts` have no Node import, network or key. Their output is an unsigned call (chain, to, data) with a plain sentence. The command line, the web page and a multisig use the same one. `cli/test/pure.test.ts` checks the whole import tree.
+  2. Ending an operator with a limit needs no encryption. The V2 layout reads the limit `~0` as "no limit", so the call is `setOperator(operator, 0, ~0, "0x")`. The expiry of 0 ends it.
+  3. A fix is reported as ended only after a provider that did not build the tape says so at the receipt's block or later, and a new scan no longer has the finding. If none answers, the result is NOT CONFIRMED, exit 3.
+  4. The report never says "fixed" about an account. It says that this permission is over, lists every other way the account still has, and says that amounts already decrypted stay known.
+- **Consequences:** Live, a former delegate was refused 2.5 to 2.8 s after the click by the SDK and 4.2 to 4.9 s by the relayer (`reports/p4-fix.json`).

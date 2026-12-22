@@ -20,6 +20,8 @@
 13. `verify` says PASS only if providers that did not build the tape confirmed the event list and answered at least one checkpoint. If they cannot answer, the verdict is INCOMPLETE, exit 3 (ADR-010, ADR-012).
 14. A delegation is over in the second it expires. An operator is still active in that second (ledger).
 15. ScopedDisclosure needs at least 2 different amounts, and never the same amount twice for one auditor (`docs/PLAN.md`, P3).
+16. A fix counts as ended only after a provider that did not build the tape says so. Never say that an account is "fixed": list what it can still move or read (ADR-015).
+17. `cli/core` has no Node import except in `tape.ts`: the web page runs the same code (`cli/test/pure.test.ts`).
 
 **Conventions.**
 - TypeScript: strict, ESM, bigint for chain values, decimal strings in JSON. JSON on stdout, JSON-lines logs on stderr, one plain conclusion line on a terminal.

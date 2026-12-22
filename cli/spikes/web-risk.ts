@@ -1,6 +1,6 @@
 /**
  * P4-D, in a real browser engine: the built static page, under a subpath, with no special headers.
- *   npx tsx cli/spikes/web-risk.ts page | revoke | encrypt | rpcs        evidence: reports/p4-web.json
+ *   npx tsx cli/spikes/web-risk.ts page | revoke | encrypt | rpcs | fresh <rpc> <hours> <window> <lanes>        evidence: reports/p4-web.json
  * The page never sees a key. Its wallet is a stub: signing happens here, in the test runner, for the account that the
  * runner has selected, as a person would do in a wallet extension.
  */
@@ -24,6 +24,7 @@ import { writeJson } from "../lib/files.js";
 import { readLabels } from "../lib/labels.js";
 import * as live from "../lib/live.js";
 import { errorMessage } from "../lib/log.js";
+import { PUBLIC_RPCS, type PublicRpc } from "../lib/public-rpcs.js";
 import type { Hex } from "../lib/rpc.js";
 import { sources } from "../lib/sources.js";
 import type { SlimLog } from "../lib/windows.js";
@@ -164,11 +165,55 @@ const steps: Record<string, () => Promise<void>> = {
     save("revoke", { delegationGiven: given.transactionHash, ...r, pass: r.holder.value === a.amount && r.before.value === b.amount && r.revoked.expiryAfter === "0" && r.after.ok === false && /Delegation|not delegated/i.test(r.after.error) });
   },
 
-  /** D3: the only part of the SDK that wants threads. */
+  /** D4, first half: what each public RPC allows a page to do. */
+  async rpcs() {
+    await site();
+    put("rpcs.json", { urls: Object.values(PUBLIC_RPCS) });
+    const r = await withPage(async ({ page, run }) => ({ chrome: page.version, probed: (await run("probe rpcs", 100_000)).results as Record<string, any>[] }));
+    const name = (url: string) => Object.entries(PUBLIC_RPCS).find(([, u]) => u === url)![0];
+    r.probed = r.probed.map(({ url, ...x }) => ({ rpc: name(url), ...x }));
+    r.probed.sort((a, b) => (b.mostBlocks ?? -1) - (a.mostBlocks ?? -1));
+    save("rpcs", { ...r, pass: r.probed.some((x) => x.mostBlocks > 0 && x.view === "answers") });
+  },
+  /** D4, second half: `fresh <rpc> <hours> <window> <lanes>`. The same range is read from our own RPC and compared. */
+  async fresh() {
+    await site();
+    const [rpc, hours, size, lanes] = [process.argv[3] as PublicRpc, Number(process.argv[4]), Number(process.argv[5]), Number(process.argv[6])];
+    const own = sources().find((s) => s.openLogs)!;
+    const [to, now] = [Number(await own.rpc.blockNumber("finalized")), Math.floor(Date.now() / 1000)];
+    const seconds = now - Number((await own.rpc.getBlockHeader(BigInt(to - 100_000))).timestamp);
+    const from = to - Math.round((hours * 3600 * 100_000) / seconds) + 1;
+    put("range.json", { url: PUBLIC_RPCS[rpc], from, to, size, lanes, budget: 75_000 });
+    const { r, ids, received } = await withPage(async ({ page, run, net }) => {
+      const { url: _, ...r } = await run("new blocks", 110_000);
+      return { r, ids: await page.evaluate<string[]>("window.ids"), received: Object.entries(net.snapshot()).filter(([h]) => h !== "the static site").reduce((n, [, x]) => n + x.bytes, 0) };
+    });
+    const want: string[] = [];
+    if (r.complete) for (let a = from; a <= to; a += 50_000) for (const l of await own.rpc.getLogs({ address: CHAIN.acl, topics: [] }, BigInt(a), BigInt(Math.min(a + 49_999, to)))) want.push(`${l.transactionHash}:${Number(l.logIndex)}`);
+    const same = r.complete && ids.length === want.length && ids.every((x, i) => x === want[i]);
+    const key = `${rpc}, ${hours} h`;
+    const all = { ...(load().fresh ?? {}), [key]: { from, to, ...r, bytesReceived: received, sameAsOurOwnRpc: same, pass: same } };
+    save("fresh", { ...all, pass: Object.values(all).some((x: any) => x?.pass) });
+  },
+
+  /**
+   * D3: the only part of the SDK that wants threads. Zama's 4.6 MB key file comes from .cache/zama when it is there, so
+   * that this measures the computation and not the connection.
+   */
   async encrypt() {
     await site();
     put("case.json", { token: CHAIN.cUSDCMock });
-    const r = await withPage(async ({ page, run, net }) => ({ chrome: page.version, environment: await run("environment"), encrypt: await run("encrypt", 110_000), downloads: net.snapshot() }));
+    const r = await withPage(async ({ page, run, net }) => {
+      let served = 0;
+      page.on("Fetch.requestPaused", (p, session) => {
+        const file = `.cache/zama/${new URL(p.request.url).pathname.split("/").slice(-2).join("-")}`;
+        if (!existsSync(file)) return void page.sendTo(session, "Fetch.continueRequest", { requestId: p.requestId });
+        served += statSync(file).size;
+        void page.sendTo(session, "Fetch.fulfillRequest", { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: "access-control-allow-origin", value: "*" }], body: readFileSync(file).toString("base64") });
+      });
+      await page.everySession((s) => page.sendTo(s, "Fetch.enable", { patterns: [{ urlPattern: "*amazonaws.com/PUB-*" }] }));
+      return ({ chrome: page.version, environment: await run("environment"), encrypt: await run("encrypt", 110_000), downloads: net.snapshot(), keyBytesFromCache: served });
+    });
     save("encrypt", { ...r, pass: r.encrypt.ok === true });
   },
 };

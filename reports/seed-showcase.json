@@ -93,5 +93,5 @@
     "transfersTheHolderCannotRead": 0
   },
   "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount.",
-  "scanHash": "0x9d7249ec7490e1f1461078ce6b728e6e2858cdbfee2f70ebc51ee686334b69f2"
+  "scanHash": "0xc9eaaa34101ab69ef868c1d9d032612c3641f6c58deec4b955190b67b4038215"
 }

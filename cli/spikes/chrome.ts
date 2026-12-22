@@ -24,6 +24,10 @@ type Handler = (params: any, session: string) => void;
 export interface Page {
   send: (method: string, params?: object) => Promise<any>;
   on: (method: string, h: Handler) => void;
+  /** to the page, or to one of its workers */
+  sendTo: (session: string, method: string, params?: object) => Promise<any>;
+  /** runs for the page and for every worker, before the worker starts */
+  everySession: (f: (session: string) => Promise<unknown>) => Promise<void>;
   evaluate: <T>(expression: string) => Promise<T>;
   /** resolves once `expression` is true in the page */
   until: (expression: string, ms: number) => Promise<void>;
@@ -67,7 +71,11 @@ export async function openChrome(): Promise<Page> {
   const on: Page["on"] = (method, h) => void handlers.set(method, [...(handlers.get(method) ?? []), h]);
   const send: Page["send"] = (method, params) => raw(method, params, sessionId);
   // Workers are targets of their own: attach to them too, so that their downloads are counted.
-  on("Target.attachedToTarget", (p) => void (raw("Network.enable", {}, p.sessionId).catch(() => {}), raw("Runtime.runIfWaitingForDebugger", {}, p.sessionId).catch(() => {})));
+  const prepare: ((session: string) => Promise<unknown>)[] = [(s) => raw("Network.enable", {}, s)];
+  on("Target.attachedToTarget", async (p) => {
+    for (const f of prepare) await f(p.sessionId).catch(() => {});
+    await raw("Runtime.runIfWaitingForDebugger", {}, p.sessionId).catch(() => {});
+  });
   await send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
   await Promise.all([send("Page.enable"), send("Runtime.enable"), send("Network.enable")]);
   const evaluate: Page["evaluate"] = async (expression) => {
@@ -85,6 +93,8 @@ export async function openChrome(): Promise<Page> {
   return {
     send,
     on,
+    sendTo: (session, method, params) => raw(method, params, session),
+    everySession: async (f) => (prepare.push(f), void (await f(sessionId))),
     evaluate,
     until,
     // A real mouse click, not a call of the button's function.

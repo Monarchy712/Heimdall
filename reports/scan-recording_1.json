@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149964007,
-    "blockHash": "0xee5aca5078739548a8fc27cbfba22bfdac843b53d98863320bbef72a9d4e932e",
-    "timestamp": 1797944244,
-    "tapeSha256": "16d1d9db0b7963b00eb1c6a24ca570f3a84798b197bf18eb9a6524e00ed9c474",
-    "metaSha256": "10de9ff9a75e4c34de1c8f4dc6163951717a946894824f5e9534ff36e1f906ef",
-    "events": 193102
+    "block": 149973251,
+    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
+    "timestamp": 1797948412,
+    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
+    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
+    "events": 196455
   },
   "labels": {
     "0x13186472c9afe69f6f2397e391fbb60a1a2839ab": {
@@ -46,14 +46,6 @@
       "name": "The auditor's colleague",
       "note": "seeded demo"
     },
-    "0x97982917404438d0eb7dee84dd9ddd556f5204ed": {
-      "name": "Former adviser",
-      "note": "seeded demo"
-    },
-    "0xa8ab3506caa0cffda1de41f8cf6b35d3705f950e": {
-      "name": "Old payout bot",
-      "note": "seeded demo"
-    },
     "0xb89efdce7852a0ebddcd2421dc7c1d96a99353ee": {
       "name": "Payout app",
       "note": "seeded demo"
@@ -69,6 +61,10 @@
     "0xcf7318d550d87aaf10420cc02cbd5508651e75e3": {
       "name": "demoGBP token, with operator limits",
       "note": "seeded demo"
+    },
+    "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": {
+      "name": "Heimdall's ScopedDisclosure contract, version 2",
+      "note": "our own contract"
     }
   },
   "holder": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
@@ -90,93 +86,20 @@
     {
       "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
       "symbol": "cUSDCMock",
-      "amounts": 10,
-      "balances": 10,
+      "amounts": 14,
+      "balances": 14,
       "observer": null
     },
     {
       "token": "0xcF7318D550D87aaF10420CC02Cbd5508651e75e3",
       "symbol": "demoGBP",
-      "amounts": 1,
-      "balances": 1,
+      "amounts": 2,
+      "balances": 2,
       "observer": null
     }
   ],
-  "canMove": [
-    {
-      "account": "0x7D559DDde348321DEf33318e691593AFC0370537",
-      "kind": "wallet",
-      "token": "demoGBP",
-      "level": "REVIEW",
-      "until": "2027-12-31 23:59 UTC",
-      "limit": "0xd9269f2d6db7de6947f8205fef9e59bc3ec92034bd0000000000000000610500",
-      "reason": "Can move up to an encrypted limit of your demoGBP until 2027-12-31 23:59 UTC.",
-      "set": {
-        "block": 149963258,
-        "tx": "0x710c70c15c35733ad88b66a63d871335278c50a289114760c7249a2adc1ae067"
-      }
-    },
-    {
-      "account": "0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e",
-      "kind": "wallet",
-      "token": "cUSDCMock",
-      "level": "REVIEW",
-      "until": "no expiry",
-      "limit": null,
-      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
-      "set": {
-        "block": 149963224,
-        "tx": "0x122e93d4eabd821a273f15e92ae144276b33ae7ab90a435e3b80056872bdfd9d"
-      }
-    }
-  ],
-  "delegates": [
-    {
-      "delegator": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
-      "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
-      "kind": "wallet",
-      "level": "REVIEW",
-      "scope": "cUSDCMock",
-      "until": "2027-12-31 23:59 UTC",
-      "count": {
-        "amounts": 10,
-        "balances": 10,
-        "appValues": 0
-      },
-      "currentBalanceOf": [
-        "cUSDCMock"
-      ],
-      "reason": "You let it decrypt everything you can read on cUSDCMock, until 2027-12-31 23:59 UTC: 10 amounts and 10 balances so far.",
-      "set": {
-        "block": 149963262,
-        "tx": "0x7b8d75625ef7f751a6893c42bae3fe83b7261644b5c6a44fdf31694aa58a4bbe"
-      }
-    },
-    {
-      "delegator": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
-      "account": "0x97982917404438d0EB7DEE84dd9DDD556f5204Ed",
-      "kind": "wallet",
-      "level": "REVIEW",
-      "scope": "every contract",
-      "until": "no expiry",
-      "count": {
-        "amounts": 15,
-        "balances": 15,
-        "appValues": 1
-      },
-      "currentBalanceOf": [
-        "cUSDCMock",
-        "demoDROP",
-        "demoEUR",
-        "demoGBP"
-      ],
-      "reason": "You let it decrypt everything you can read on every contract, with no expiry: 15 amounts, 15 balances and 1 app value so far.",
-      "set": {
-        "block": 149963262,
-        "tx": "0x7b8d75625ef7f751a6893c42bae3fe83b7261644b5c6a44fdf31694aa58a4bbe"
-      }
-    }
-  ],
+  "canMove": [],
+  "delegates": [],
   "tokenLevelReaders": [
     {
       "token": "0x1f5EE0aB9a936dde81D6db282B69d1Ce4f0cd6Db",
@@ -193,6 +116,7 @@
           "kind": "wallet",
           "level": "REVIEW",
           "scope": "every contract",
+          "contract": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
           "until": "no expiry",
           "count": {
             "amounts": 3,
@@ -398,6 +322,27 @@
       ]
     },
     {
+      "account": "0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "Heimdall's disclosure contract",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 3,
+        "balances": 0,
+        "appValues": 1
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
       "account": "0x4B1c511485AE210B9a983af80f5D527928a9CE37",
       "kind": "wallet",
       "level": "EXPECTED",
@@ -405,7 +350,7 @@
         "other side of a transfer"
       ],
       "expected": {
-        "amounts": 12,
+        "amounts": 15,
         "balances": 0,
         "appValues": 0
       },
@@ -425,7 +370,7 @@
         "other side of a transfer"
       ],
       "expected": {
-        "amounts": 2,
+        "amounts": 4,
         "balances": 0,
         "appValues": 0
       },
@@ -467,6 +412,26 @@
       "expected": {
         "amounts": 0,
         "balances": 0,
+        "appValues": 2
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "the auditor of a total you disclosed"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
         "appValues": 1
       },
       "review": {
@@ -485,8 +450,8 @@
         "token"
       ],
       "expected": {
-        "amounts": 10,
-        "balances": 10,
+        "amounts": 14,
+        "balances": 14,
         "appValues": 0
       },
       "review": {
@@ -505,9 +470,9 @@
         "token"
       ],
       "expected": {
-        "amounts": 1,
-        "balances": 1,
-        "appValues": 1
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 2
       },
       "review": {
         "amounts": 0,
@@ -536,22 +501,29 @@
       }
     ]
   },
-  "apps": [],
+  "apps": [
+    {
+      "app": "0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88",
+      "kind": "contract",
+      "yours": 1,
+      "shared": 0
+    }
+  ],
   "notCounted": {
-    "expiredOperators": 2,
-    "endedDelegations": 1,
+    "expiredOperators": 4,
+    "endedDelegations": 5,
     "operatorsOnTokensNeverHeld": 0,
     "transfersWithAmountsUnknownToTheAcl": 0,
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
-    "needReview": 10,
-    "canMove": 2,
-    "canReadPayments": 8,
-    "canReadCurrentBalance": 3,
+    "needReview": 6,
+    "canMove": 0,
+    "canReadPayments": 6,
+    "canReadCurrentBalance": 1,
     "canReadOnlyAppValues": 0,
     "canReadNothingYet": 0,
-    "expectedAccounts": 6,
+    "expectedAccounts": 8,
     "publicValues": {
       "amounts": 1,
       "balances": 0,
@@ -562,9 +534,15 @@
       "apps": [],
       "selfGranted": 0
     },
-    "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount."
+    "totalsDisclosed": {
+      "totals": 1,
+      "auditors": [
+        "0x7d399dd3e02202d8D5d9e0Db9875435f23414932"
+      ]
+    },
+    "conclusion": "Seeded demo treasury. 6 accounts need review: 6 can read some of your transfers or balances (1 of them a current balance). Public for everyone: 1 transfer amount. You disclosed 1 total to 1 auditor."
   },
   "hashes": {
-    "report": "0x8e9511e35335bd7cc22846a1f291e9fc397a21817ae62e42e15a919ce012cd6a"
+    "report": "0xd9eef661c51462d0974e11af8d5a285879553e1814ad851954186341fffce236"
   }
 }

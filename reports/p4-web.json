@@ -43,5 +43,315 @@
     "cliHash": "0xc9591cfd75df350bd0065b8acb9a153c104dcab5a326d0656230e81ff63be886",
     "sameHash": true,
     "pass": true
+  },
+  "revoke": {
+    "delegationGiven": "0x4498408b973bcf0f5590f4c229e8d8720e7f8b04f44913569d33b89c1fa25523",
+    "chrome": "Chrome/159.0.8154.112",
+    "environment": {
+      "step": "environment",
+      "ms": 0,
+      "path": "/heimdall/",
+      "crossOriginIsolated": false,
+      "sharedArrayBuffer": false,
+      "secureContext": true,
+      "cores": 12
+    },
+    "holder": {
+      "step": "holder decrypts",
+      "ms": 9781,
+      "account": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
+      "handle": "0x320213eec49b9de4ebc4943ddb197660149fdec461ff00000000000000610500",
+      "ok": true,
+      "value": "23100000000"
+    },
+    "before": {
+      "step": "delegate decrypts",
+      "ms": 5516,
+      "account": "0x73ABbFE9E6289554769F138eDa632AF6487507a7",
+      "handle": "0x18ba5f6a5e6a870b39cb4ab559e356005aaee24aa2ff00000000000000610500",
+      "ok": true,
+      "value": "41780000000"
+    },
+    "revoked": {
+      "step": "holder revokes",
+      "ms": 2489,
+      "finding": "b888e79c",
+      "text": "End the right of 0x73ABbFE9E6289554769F138eDa632AF6487507a7 to decrypt what you can read on cUSDCMock.",
+      "tx": "0x61d52ce267aab431f46a7da5abcd9de8612c1f54a79ea617eec7c37001535933",
+      "status": "success",
+      "block": 149973648,
+      "gas": "37923",
+      "expiryAfter": "0"
+    },
+    "after": {
+      "step": "delegate decrypts again",
+      "ms": 677,
+      "account": "0x73ABbFE9E6289554769F138eDa632AF6487507a7",
+      "handle": "0x9f76c72c85f842ac7f032bc132567db524739f7d4fff00000000000000610500",
+      "ok": false,
+      "error": "DelegationNotFoundError: No active delegation from 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 to 0x73ABbFE9E6289554769F138eDa632AF6487507a7 for 0xbD875FBC6048461f703691793049Da082CeF9e78"
+    },
+    "downloadsForTheFirstDecrypt": {
+      "the static site": {
+        "requests": 6,
+        "bytes": 494456
+      },
+      "bsc-testnet.rpc.sentio.xyz": {
+        "requests": 9,
+        "bytes": 3588
+      },
+      "relayer.testnet.zama.org": {
+        "requests": 4,
+        "bytes": 17241
+      }
+    },
+    "corsHeaders": {
+      "bsc-testnet.rpc.sentio.xyz": "http://localhost:44299",
+      "relayer.testnet.zama.org": "http://localhost:44299"
+    },
+    "walletMethods": [
+      "eth_requestAccounts",
+      "eth_signTypedData_v4",
+      "eth_chainId",
+      "eth_sendTransaction"
+    ],
+    "pass": true
+  },
+  "encrypt": {
+    "chrome": "Chrome/159.0.8154.112",
+    "environment": {
+      "step": "environment",
+      "ms": 0,
+      "path": "/heimdall/",
+      "crossOriginIsolated": false,
+      "sharedArrayBuffer": false,
+      "secureContext": true,
+      "cores": 12
+    },
+    "encrypt": {
+      "step": "encrypt",
+      "ms": 21591,
+      "ok": true,
+      "values": 1
+    },
+    "downloads": {
+      "the static site": {
+        "requests": 5,
+        "bytes": 252448
+      },
+      "bsc-testnet.rpc.sentio.xyz": {
+        "requests": 11,
+        "bytes": 3308
+      },
+      "relayer.testnet.zama.org": {
+        "requests": 6,
+        "bytes": 1546
+      },
+      "zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com": {
+        "requests": 2,
+        "bytes": 4604480
+      },
+      "ethereum-sepolia-rpc.publicnode.com": {
+        "requests": 13,
+        "bytes": 6212
+      }
+    },
+    "keyBytesFromCache": 4604386,
+    "pass": true
+  },
+  "rpcs": {
+    "chrome": "Chrome/159.0.8154.112",
+    "probed": [
+      {
+        "rpc": "publicnode",
+        "head": 149974428,
+        "view": "answers",
+        "finalized": 0,
+        "logs": {
+          "blocks": 10000,
+          "events": 3241,
+          "bytes": 2062781,
+          "ms": 1270
+        },
+        "logsRefusedAt": {
+          "blocks": 50000,
+          "error": "HTTP 200: query exceeds max block range 10000"
+        },
+        "mostBlocks": 10000,
+        "anyContract": "HTTP 200: Please specify an address in your request or, to remove restrictions, order a dedicated full node here: https://www.allnodes.com/bnb/host"
+      },
+      {
+        "rpc": "thirdweb",
+        "head": 149974433,
+        "view": "answers",
+        "finalized": -1,
+        "logs": {
+          "blocks": 1000,
+          "events": 61,
+          "bytes": 39581,
+          "ms": 539
+        },
+        "logsRefusedAt": {
+          "blocks": 2000,
+          "error": "HTTP 200: Log response size exceeded. Maximum allowed number of requested blocks is 1000"
+        },
+        "mostBlocks": 1000,
+        "anyContract": "answers (0)"
+      },
+      {
+        "rpc": "sentio",
+        "head": 149974429,
+        "view": "answers",
+        "finalized": -2,
+        "logs": {
+          "blocks": 100,
+          "events": 2,
+          "bytes": 1361,
+          "ms": 407
+        },
+        "logsRefusedAt": {
+          "blocks": 1000,
+          "error": "HTTP 429: {\"code\":8, \"message\":\"public eth_getLogs is limited to 100 blocks\", \"details\":[]"
+        },
+        "mostBlocks": 100,
+        "anyContract": "answers (0)"
+      },
+      {
+        "rpc": "drpc",
+        "head": 149974429,
+        "view": "HTTP 408: Request timeout on the free plan, please upgrade to paid plan",
+        "finalized": -5,
+        "logsRefusedAt": {
+          "blocks": 100,
+          "error": "HTTP 408: Request timeout on the free plan, please upgrade to paid plan"
+        },
+        "mostBlocks": 0,
+        "anyContract": "HTTP 408: Request timeout on the free plan, please upgrade to paid plan"
+      },
+      {
+        "rpc": "onfinality",
+        "head": 149974428,
+        "view": "HTTP 429: Too Many Requests, Please apply an OnFinality API key or contact us to receive a higher rate limit",
+        "finalized": "HTTP 429: Too Many Requests, Please apply an OnFinality API key or contact us to receive a higher rate limit",
+        "logsRefusedAt": {
+          "blocks": 100,
+          "error": "HTTP 429: Too Many Requests, Please apply an OnFinality API key or contact us to receive a higher rate limit"
+        },
+        "mostBlocks": 0,
+        "anyContract": "HTTP 429: Too Many Requests, Please apply an OnFinality API key or contact us to receive a higher rate limit"
+      },
+      {
+        "rpc": "zan",
+        "head": 149974427,
+        "view": "HTTP 403: Method \"eth_call\" is not available for unregistered accounts. Please visit https://zan.top/ and register to unlock more.",
+        "finalized": 0,
+        "logsRefusedAt": {
+          "blocks": 100,
+          "error": "HTTP 403: Method \"eth_getLogs\" is not available for unregistered accounts. Please visit https://zan.top/ and register to unlock more."
+        },
+        "mostBlocks": 0,
+        "anyContract": "HTTP 403: Method \"eth_getLogs\" is not available for unregistered accounts. Please visit https://zan.top/ and register to unlock more."
+      },
+      {
+        "rpc": "bnbchain seed 1",
+        "head": 149974428,
+        "view": "answers",
+        "finalized": 7,
+        "logsRefusedAt": {
+          "blocks": 100,
+          "error": "HTTP 200: limit exceeded"
+        },
+        "mostBlocks": 0,
+        "anyContract": "HTTP 200: limit exceeded"
+      },
+      {
+        "rpc": "bnbchain seed 2",
+        "head": 149974428,
+        "view": "answers",
+        "finalized": 7,
+        "logsRefusedAt": {
+          "blocks": 100,
+          "error": "HTTP 200: limit exceeded"
+        },
+        "mostBlocks": 0,
+        "anyContract": "HTTP 200: limit exceeded"
+      },
+      {
+        "rpc": "bnbchain",
+        "head": 149974428,
+        "view": "answers",
+        "finalized": 7,
+        "logsRefusedAt": {
+          "blocks": 100,
+          "error": "HTTP 200: limit exceeded"
+        },
+        "mostBlocks": 0,
+        "anyContract": "HTTP 200: limit exceeded"
+      },
+      {
+        "rpc": "chainpulse",
+        "failed": "TypeError: Failed to fetch"
+      },
+      {
+        "rpc": "routemesh",
+        "failed": "Error: HTTP 429: public rate limit exceeded — sign up for free at https://routeme.sh to continue (economy and performance routing at competitive prices)"
+      },
+      {
+        "rpc": "terminet",
+        "failed": "TimeoutError: signal timed out"
+      },
+      {
+        "rpc": "blastapi",
+        "failed": "TypeError: Failed to fetch"
+      },
+      {
+        "rpc": "omnia",
+        "failed": "TypeError: Failed to fetch"
+      }
+    ],
+    "pass": true
+  },
+  "fresh": {
+    "publicnode, 1 h": {
+      "from": 149966491,
+      "to": 149974474,
+      "step": "new blocks",
+      "ms": 1587,
+      "blocks": 7984,
+      "windowSize": 10000,
+      "lanes": 1,
+      "windows": 1,
+      "windowsDone": 1,
+      "complete": true,
+      "events": 2221,
+      "megabytes": 1.41,
+      "retries": 0,
+      "errors": [],
+      "seconds": 1.6,
+      "bytesReceived": 73999,
+      "sameAsOurOwnRpc": true,
+      "pass": true
+    },
+    "pass": true,
+    "publicnode, 24 h": {
+      "from": 149782871,
+      "to": 149974487,
+      "step": "new blocks",
+      "ms": 3560,
+      "blocks": 191617,
+      "windowSize": 10000,
+      "lanes": 4,
+      "windows": 20,
+      "windowsDone": 20,
+      "complete": true,
+      "events": 39191,
+      "megabytes": 24.97,
+      "retries": 0,
+      "errors": [],
+      "seconds": 3.5,
+      "bytesReceived": 1289020,
+      "sameAsOurOwnRpc": true,
+      "pass": true
+    }
   }
 }

@@ -1,5 +1,7 @@
 # GATE 3 report
 
+> **Note, 22 Dec 2026 (P4):** the disclosures in this report are on version 1 of the contract. Check them with `npm run heimdall -- disclosure check <id> --contract 0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e`. The numbers and hashes below are from the day of the report.
+
 22 Dec 2026, chain 97, tape up to block 149,964,007. **Decision: GO.**
 
 | GO condition | Result |

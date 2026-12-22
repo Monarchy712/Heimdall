@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149964007,
-    "blockHash": "0xee5aca5078739548a8fc27cbfba22bfdac843b53d98863320bbef72a9d4e932e",
-    "timestamp": 1797944244,
-    "tapeSha256": "16d1d9db0b7963b00eb1c6a24ca570f3a84798b197bf18eb9a6524e00ed9c474",
-    "metaSha256": "10de9ff9a75e4c34de1c8f4dc6163951717a946894824f5e9534ff36e1f906ef",
-    "events": 193102
+    "block": 149973251,
+    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
+    "timestamp": 1797948412,
+    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
+    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
+    "events": 196455
   },
   "holder": "0xdcc2680deE7239F2e00F7c3CB0394961aAF772DD",
   "tokens": [
@@ -24,6 +24,8 @@
       "account": "0xabDdF16203A39311ec209D54d23E1e2b2d856b5E",
       "kind": "contract",
       "token": "cUSDCMock",
+      "tokenAddress": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "layout": 1,
       "level": "REVIEW",
       "until": "2057-05-23 06:03 UTC",
       "limit": null,
@@ -41,6 +43,7 @@
       "kind": "wallet",
       "level": "REVIEW",
       "scope": "cUSDCMock",
+      "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
       "until": "2027-01-20 09:12 UTC",
       "count": {
         "amounts": 19,
@@ -62,6 +65,7 @@
       "kind": "wallet",
       "level": "REVIEW",
       "scope": "cUSDCMock",
+      "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
       "until": "2027-01-20 01:07 UTC",
       "count": {
         "amounts": 19,
@@ -199,9 +203,13 @@
       "apps": [],
       "selfGranted": 0
     },
+    "totalsDisclosed": {
+      "totals": 0,
+      "auditors": []
+    },
     "conclusion": "3 accounts need review: 1 can move your tokens, 2 can read some of your transfers or balances (2 of them a current balance). Public for everyone: 6 transfer amounts."
   },
   "hashes": {
-    "report": "0x9a52cd8d926abe823578fb8a0d61ac31d5061507d2d9ca62c6b5476e7d7dba81"
+    "report": "0xcc90c923bbd95dff76f1630d3d0855f42cf619569e3f5c511deebdf327b00dac"
   }
 }

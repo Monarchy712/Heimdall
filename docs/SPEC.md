@@ -35,15 +35,25 @@ Wording rules: an operator with a limit is never described as able to take every
 2. **Reduce.** A pure function from ordered events to state.
 3. **Map.** The holder's handles, then the accounts allowed on them, then the active delegates of those accounts (ADR-004).
 4. **Verify.** Compare with `persistAllowed`, `isAllowedForDecryption`, `getUserDecryptionDelegationExpirationDate`, `isHandleDelegatedForUserDecryption`, `isAccountDenied` and the token's `isOperator`, `confidentialBalanceOf` and `observer`. Then compare the event list with a provider that did not build the tape (ADR-010). Verdicts: PASS, FAIL, or INCOMPLETE when no second provider can answer.
-5. **Report.** Each entry is EXPECTED or REVIEW with a one-line reason. EXPECTED covers the holder, the token contract, the other side of each transfer, and the app that created a value, each for that value only (ADR-009); everything else is REVIEW. JSON bound to a canonical hash.
+5. **Report.** Each entry is EXPECTED or REVIEW with a one-line reason. EXPECTED covers the holder, the token contract, the other side of each transfer, and the app that created a value, each for that value only (ADR-009), and the two parties of a disclosure the holder made: the ScopedDisclosure contract and the auditor of its total (ADR-014). The summary always says how many totals were disclosed. Everything else is REVIEW. JSON bound to a canonical hash.
 6. **Fix.** Each finding is one of three: you can end this, only someone else can, or it cannot be undone. A fix is an unsigned call that a wallet or a multisig can send. "Fixed" is said only after a provider that did not build the tape confirms it, together with what the account can still read or move by another path. No text claims to undo a permanent grant or to protect payments that were already readable.
+
+**What a fix can and cannot do.**
+- Ending an operator or a delegation works at once, for everything from that block on.
+- It does not make anyone forget. Nobody can see which amounts a delegate has decrypted, so every amount it could read counts as known.
+- Ending one permission does not always end access. Every fix lists what the account can still move or read by any other path: another delegation, a wildcard, a permanent grant, or being the other side of a payment.
+- Replacing broad access with totals protects new payments only. The order is: end the access, then receive or make new payments, then disclose the new period.
 
 ## ScopedDisclosure
 A holder shows an auditor the total of some payments, and none of the payments.
 
+**`disclose` does steps 1 to 3 in one transaction,** for up to 100 payments. With the ACL call that lets the contract read the amounts, the holder confirms 2 transactions. Larger sets use the steps, which run the same code.
+
 1. **Open:** auditor, token, direction (in or out), first block, last block, and a label. All of this is public, the label too, so it must not hold anything secret.
 2. **Add:** the holder first allows the transfer amounts to the contract, then adds them in batches. The contract keeps a running total that only it can use.
 3. **Close:** the total is allowed to the auditor and the holder. Nothing can change afterwards.
+
+**`cancel`:** the holder can cancel a disclosure that is not closed. It can never be reopened or closed, and nobody can ever read its running total, so its amounts can be used again for that auditor.
 
 **It refuses,** because each of these would show or leak a payment:
 - anyone but the disclosure's holder, and an amount the holder cannot read;
@@ -68,7 +78,9 @@ A holder shows an auditor the total of some payments, and none of the payments.
 - **A copied total is not recognised.** The contract knows every total it made itself. If another contract adds zero to a total, the result is a new value. `disclosure check` reports it as extra, because it is not a transfer. A second deployment of the contract does not know the first one's totals either.
 - **Totals wrap at 2^64.** With 6 decimals that is 18.4 trillion tokens. An OpenZeppelin token cannot hold more than that in total either, but the same tokens can be paid many times.
 - **Everything but the amounts is public:** holder, auditor, token, period, label, the number of payments, and which ones.
-- **An unfinished disclosure cannot be deleted.** It can be finished with `--resume`. Its amounts count as used for that auditor.
+- **It cannot see past delegations.** If the auditor was the holder's delegate while a payment existed, it may know that payment and can subtract it. The chain keeps no list of ended delegations that a contract can read. `disclosure create` finds these payments in the history and refuses, unless the holder passes `--allow-known-payments`. `disclosure check` warns with the number.
+- **Balances can give a payment away.** Someone who can read the balance before and after a payment knows the payment. `create` and `check` treat such payments as known.
+- **An unfinished disclosure blocks its amounts** for that auditor until it is finished with `--resume` or cancelled.
 
 ## Acceptance criteria
 1. 0 mismatches at 10+ checkpoints and 1,000+ distinct (handle, account) pairs, including pairs never granted, with at least 1 checkpoint answered by a provider that did not build the tape. The event list is cross-checked through a second, independent fetch path.

@@ -1,6 +1,7 @@
 import { CHAIN } from "./chains.js";
 import { rpcUrlFromEnv } from "./env.js";
 import { checkHistory, HistoryError, type HistoryCheck } from "./history.js";
+import { PUBLIC_RPCS } from "./public-rpcs.js";
 import { makeRpc, type Rpc } from "./rpc.js";
 
 /** An RPC endpoint. Configured ones are named by their environment variable; their URL never leaves makeRpc. */
@@ -53,7 +54,7 @@ export function healthy(checked: Checked[], openLogs = false): Source {
  * public and hold no key. Each must pass the history guard again before it is used.
  */
 const PUBLIC = [
-  { name: "sentio", url: "https://bsc-testnet.rpc.sentio.xyz", maxPairs: 2_000, cache: ".cache/sentio" },
-  { name: "thirdweb", url: "https://97.rpc.thirdweb.com", maxPairs: 8_000, cache: ".cache/thirdweb" },
+  { name: "sentio", url: PUBLIC_RPCS.sentio, maxPairs: 2_000, cache: ".cache/sentio" },
+  { name: "thirdweb", url: PUBLIC_RPCS.thirdweb, maxPairs: 8_000, cache: ".cache/thirdweb" },
 ];
 export const publicSources = (): Source[] => PUBLIC.map(({ url, ...k }) => ({ ...k, window: 1_000n, openLogs: false, concurrency: 4, rpc: makeRpc(url) }));

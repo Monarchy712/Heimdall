@@ -68,17 +68,17 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P4-B2 `disclose` in one transaction, by the same code as the three steps; the holder confirms 2 transactions
 - [x] P4-B3 25 rules on both routes (`StepByStepTest`, `OneTransactionTest`), `Allowed` list and fuzz included; removing any of 28 rules makes a test fail; largest batch 123 locally and live, 100 amounts cost 6,558,918 gas
 - [x] P4-B4 Version 2 at `0x1aa5af7cf5b5f083d06fee35f062571f86f26b88`; `disclosure check --contract` for version 1; `reports/p4-disclosure.json`: 10 of 10 single payments refused, 9 of 9 attacks reverted
-- [ ] P4-C1 Pure fix module
-- [ ] P4-C2 `fix plan`
-- [ ] P4-C3 What the account can still do
-- [ ] P4-C4 Guards
-- [ ] P4-C5 `fix apply`
-- [ ] P4-C6 Live revokes on RECORDING_1
-- [ ] P4-C7 Broad access replaced
-- [ ] P4-C8 Scan and verify afterwards
-- [ ] P4-D1 Static page in headless Chrome
-- [ ] P4-D2 Decrypt, revoke, refusal in the browser
-- [ ] P4-D3 Cross-origin isolation, load time, size
-- [ ] P4-D4 Browser RPC and log speed
-- [ ] P4-D5 Scan in the browser equals the CLI
-- [ ] P4-D6 ADR-011
+- [x] P4-C1 Pure fix module: `cli/core/fix.ts`, `cli/core/calls.ts`; `cli/test/pure.test.ts` walks their imports and finds no Node module, network or key
+- [x] P4-C2 `fix plan`: `cli/test/fix.test.ts`, one test per exposure type, calldata compared with the compiled tokens of both layouts
+- [x] P4-C3 What the account can still do: `cli/test/fix.test.ts` (C3); live in `reports/p4-fix.json` (`both`): after the one-contract delegation ended, the wildcard still read a payment, and the report had said so
+- [x] P4-C4 Guards: 9 tests in `cli/test/fix.test.ts` (C4), plus `refuseShowcase` in `cli/test/confirm.test.ts`
+- [x] P4-C5 `fix apply`: `cli/test/confirm.test.ts`; the provider that built the tape is never asked
+- [x] P4-C6 Live revokes on RECORDING_1: 2 delegates refused by SDK and relayer on payments nobody had decrypted, 2 operators refused with `ERC7984UnauthorizedSpender`; `reports/p4-fix.json`
+- [x] P4-C7 Broad access replaced: disclosure 10 is COMPLETE without a warning; both periods that touch old payments are refused, nothing sent; `reports/p4-fix.json` (`replace`)
+- [x] P4-C8 Scan and verify afterwards: 10 accounts to review became 6, exactly 4 permissions gone; `verify` PASS, 12 of 12 checkpoints independent
+- [x] P4-D1 Static page in headless Chrome under `/heimdall/`, no special headers: `cli/spikes/web-risk.ts`, `reports/p4-web.json`
+- [x] P4-D2 Decrypt, revoke, refusal in the browser: tx `0x61d52ce267aab431f46a7da5abcd9de8612c1f54a79ea617eec7c37001535933`; `cli/test/build-check.test.ts` searches builds for keys and RPC URLs
+- [x] P4-D3 Cross-origin isolation not needed; page ready in 0.2 s, 250 KB, 494 KB with the first decryption
+- [x] P4-D4 PublicNode for events: 1 hour in 1.6 s, 24 hours in 3.5 s, both equal to our own RPC
+- [x] P4-D5 Scan in the browser equals the CLI (same hash); all 2,013 wallet files give the same map as the whole history
+- [x] P4-D6 ADR-011 accepted with measurements

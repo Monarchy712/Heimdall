@@ -17,6 +17,7 @@ import type { HolderFile } from "../../cli/core/slice.js";
 import { ACL_ABI } from "../../cli/lib/abi.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import type { Hex } from "../../cli/lib/rpc.js";
+import { download, probe } from "./rpcs.js";
 
 declare global {
   interface Window {
@@ -88,6 +89,14 @@ const steps: Record<string, () => Promise<unknown>> = {
     const c = await file<Case>("case.json");
     const r = await (await sdk()).encrypt({ contractAddress: c.token, userAddress: await me(), values: [{ type: "euint64", value: 1n }] });
     return { ok: true, values: r.encryptedValues.length };
+  },
+  /** D4: every public RPC at once, then all new blocks from one of them. */
+  "probe rpcs": async () => ({ results: await Promise.all((await file<{ urls: string[] }>("rpcs.json")).urls.map(probe)) }),
+  "new blocks": async () => {
+    const c = await file<{ url: string; from: number; to: number; size: number; lanes: number; budget: number }>("range.json");
+    const { ids, ...r } = await download(c.url, c.from, c.to, c.size, c.lanes, c.budget);
+    (window as unknown as { ids: string[] }).ids = ids; // the runner compares them with another provider's list
+    return r;
   },
   /** D5: the command line's own code, on one holder's file. */
   scan: async () => {

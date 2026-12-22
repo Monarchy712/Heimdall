@@ -36,6 +36,12 @@ describe("no key and no private RPC URL in a published build (P4-D2)", () => {
     expect(run(`u="https://bsc.other.io/v2/${token}"`, "assets/a.js", {}).leaks).toHaveLength(1);
     expect(run(gzipSync(key), "data.json.gz").leaks).toHaveLength(1);
   });
+  it("a keyless public endpoint in .env is no secret, but the same host with a token is", () => {
+    const open = "https://bsc-testnet.rpc.sentio.xyz";
+    expect(run(`u="${open}"`, "assets/a.js", { RPC_BSC_TESTNET: open }).leaks).toEqual([]);
+    expect(run(`u="${open}"`, "assets/a.js", { RPC_BSC_TESTNET: `${open}/` }).leaks).toEqual([]);
+    expect(run(`u="${open}/v1/${token}"`, "assets/a.js", { RPC_BSC_TESTNET: `${open}/v1/${token}` }).leaks[0]!.what).toBe("the value of RPC_BSC_TESTNET");
+  });
   it("accepts public addresses, handles, topics and keyless RPCs", () => {
     const fine = `"https://bsc-testnet.rpc.sentio.xyz" "0x${"ab".repeat(32)}" "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36" "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com/PUB-p1/CRS/05${"0".repeat(61)}4" /home/someone-with-a-long-name`;
     expect(run(fine).leaks).toEqual([]);

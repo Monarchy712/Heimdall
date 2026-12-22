@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149964007,
-    "blockHash": "0xee5aca5078739548a8fc27cbfba22bfdac843b53d98863320bbef72a9d4e932e",
-    "timestamp": 1797944244,
-    "tapeSha256": "16d1d9db0b7963b00eb1c6a24ca570f3a84798b197bf18eb9a6524e00ed9c474",
-    "metaSha256": "10de9ff9a75e4c34de1c8f4dc6163951717a946894824f5e9534ff36e1f906ef",
-    "events": 193102
+    "block": 149973251,
+    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
+    "timestamp": 1797948412,
+    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
+    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
+    "events": 196455
   },
   "labels": {
     "0x13186472c9afe69f6f2397e391fbb60a1a2839ab": {
@@ -107,6 +107,8 @@
       "account": "0x7D559DDde348321DEf33318e691593AFC0370537",
       "kind": "wallet",
       "token": "demoGBP",
+      "tokenAddress": "0xcF7318D550D87aaF10420CC02Cbd5508651e75e3",
+      "layout": 2,
       "level": "REVIEW",
       "until": "2027-12-31 23:59 UTC",
       "limit": "0xa16aaea0eb62c217265167df18df8206c5c9e279290000000000000000610500",
@@ -120,6 +122,8 @@
       "account": "0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e",
       "kind": "wallet",
       "token": "cUSDCMock",
+      "tokenAddress": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "layout": 1,
       "level": "REVIEW",
       "until": "no expiry",
       "limit": null,
@@ -137,6 +141,7 @@
       "kind": "wallet",
       "level": "REVIEW",
       "scope": "cUSDCMock",
+      "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
       "until": "2027-12-31 23:59 UTC",
       "count": {
         "amounts": 7,
@@ -158,6 +163,7 @@
       "kind": "wallet",
       "level": "REVIEW",
       "scope": "every contract",
+      "contract": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
       "until": "no expiry",
       "count": {
         "amounts": 12,
@@ -193,6 +199,7 @@
           "kind": "wallet",
           "level": "REVIEW",
           "scope": "every contract",
+          "contract": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
           "until": "no expiry",
           "count": {
             "amounts": 3,
@@ -562,9 +569,13 @@
       "apps": [],
       "selfGranted": 0
     },
+    "totalsDisclosed": {
+      "totals": 0,
+      "auditors": []
+    },
     "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount."
   },
   "hashes": {
-    "report": "0x62cf898c8174b667d2f5a9c3ffd3c3958591042fac57497039eb146c5674f120"
+    "report": "0xc9eaaa34101ab69ef868c1d9d032612c3641f6c58deec4b955190b67b4038215"
   }
 }
