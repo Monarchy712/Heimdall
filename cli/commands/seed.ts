@@ -58,6 +58,8 @@ export interface Treasury {
   notDecrypted: SeededPayment[];
   /** set once the treasury was used for something else: what was planted is checked at this block */
   changedAfter?: { block: number; why: string };
+  /** kept for one use: no command sends from it */
+  reserved?: string;
 }
 export type SeedFile = Record<string, Treasury>;
 export const readSeed = (): SeedFile => (existsSync(SEED_FILE) ? (JSON.parse(readFileSync(SEED_FILE, "utf8")) as SeedFile) : {});

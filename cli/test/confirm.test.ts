@@ -1,7 +1,7 @@
 import { decodeFunctionResult, encodeAbiParameters, getAddress, type Hex } from "viem";
 import { describe, expect, it } from "vitest";
 import { confirmEnded, knownChange, lookNow, viewOf, yes as isYes } from "../core/ask.js";
-import { refuseShowcase } from "../lib/live.js";
+import { refuseReserved } from "../lib/live.js";
 import { exposure } from "../core/exposure.js";
 import { fixPlan, KEEP_EXPOSED, refuseFix } from "../core/fix.js";
 import { reduce } from "../core/reducer.js";
@@ -128,7 +128,12 @@ it("every finding names its transaction and the question that the chain can answ
   }
 });
 
+it("nothing can be sent from a treasury that is kept for the video or for the owner's own test (P6-S1)", () => {
+  expect(() => refuseReserved("0x9F0620fEd21e57060FA2C3a7a41E5D8bBb6153B0")).toThrow(/RECORDING_2 is kept for the video/);
+  expect(() => refuseReserved("0x967b16e95e3426A8cAC01555Ef06DA8090e99777".toLowerCase())).toThrow(/RECORDING_5 is kept for the owner's MetaMask test/);
+});
+
 it("nothing can be sent from SHOWCASE, whatever asks for it (C4)", () => {
-  expect(() => refuseShowcase(getAddress(KEEP_EXPOSED[0]!))).toThrow(/SHOWCASE stays as it is/);
-  expect(() => refuseShowcase(A("holder"))).not.toThrow();
+  expect(() => refuseReserved(getAddress(KEEP_EXPOSED[0]!))).toThrow(/SHOWCASE stays as it is/);
+  expect(() => refuseReserved(A("holder"))).not.toThrow();
 });

@@ -4,15 +4,15 @@
   "acl": "0x9adac873ae2f737af011f0778305cff0b220ac36",
   "fromBlock": 139783775,
   "pinned": {
-    "block": 149997019,
-    "hash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123
+    "block": 150009987,
+    "hash": "0xdad03d52c1cd87e07895a72c872ab5ced565be1ad45b1714a7da30ef1fa8f7ec",
+    "timestamp": 1797964967
   },
-  "events": 209703,
-  "sha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+  "events": 218518,
+  "sha256": "bf75eb628e1f1191fb264e547d61932a3c0aecc09f368c04e680675af82b20bb",
   "meta": {
-    "file": "meta-149997019.json",
-    "sha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d"
+    "file": "meta-150009987.json",
+    "sha256": "573e6a8657787ce346aa26573e81071c604f4e590102daf4f4eceb799f322da8"
   },
   "segments": [
     {
@@ -56,6 +56,12 @@
       "from": 149996812,
       "to": 149997019,
       "events": 136
+    },
+    {
+      "file": "events-149997020-150009987.ndjson.gz",
+      "from": 149997020,
+      "to": 150009987,
+      "events": 8815
     }
   ],
   "builtFrom": "RPC_BSC_TESTNET_2"

@@ -39,13 +39,15 @@ export async function requireTestnet(): Promise<void> {
   const id = await pub().getChainId();
   if (id !== CHAIN.id) throw new Error(`refusing to send: chain ${id} is not ${CHAIN.id}`);
 }
-/** The demo treasury that stays exposed is finished: nothing may be sent from it again (ADR-013). */
-export function refuseShowcase(sender: string): void {
+/** The demo treasury that stays exposed is finished: nothing may be sent from it again (ADR-013). Others are kept for one use. */
+export function refuseReserved(sender: string, seed = "data/seed.json"): void {
   if (KEEP_EXPOSED.includes(sender.toLowerCase())) throw new Error("refusing to send: SHOWCASE stays as it is");
+  const all = existsSync(seed) ? (JSON.parse(readFileSync(seed, "utf8")) as Record<string, { address: string; reserved?: string }>) : {};
+  for (const [name, t] of Object.entries(all)) if (t.reserved && t.address.toLowerCase() === sender.toLowerCase()) throw new Error(`refusing to send: ${name} is kept for ${t.reserved}`);
 }
 /** Broadcast without waiting. Refuses any chain but 97. */
 export async function broadcast(from: string, to: Address | null, data: Hex, value = 0n, gas?: bigint): Promise<Hex> {
-  refuseShowcase(addressOf(from));
+  refuseReserved(addressOf(from));
   await requireTestnet();
   return wallet(from).sendTransaction({ to, data, value, ...(gas ? { gas } : {}) } as never);
 }
