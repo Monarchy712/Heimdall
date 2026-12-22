@@ -111,10 +111,10 @@ npm run heimdall -- wallets init
 npm run heimdall -- seed make recording
 ```
 
-It prints the new wallet's name, for example `RECORDING_1`. End one permission. The finding's ID comes from `fix plan <address> --live`:
+It prints the new wallet's name, for example `RECORDING_8`. End one permission. The finding's ID comes from `fix plan <address> --live`:
 
 ```bash
-npm run heimdall -- fix apply <address> <finding> --as RECORDING_1
+npm run heimdall -- fix apply <address> <finding> --as RECORDING_8
 ```
 
 `fix apply` waits until an independent provider confirms the end, reads the chain again, and lists what the account can still move or read. **Ending access protects new payments. It does not make anyone forget an amount.**
@@ -122,7 +122,7 @@ npm run heimdall -- fix apply <address> <finding> --as RECORDING_1
 Show an auditor the total of the payments between two blocks:
 
 ```bash
-npm run heimdall -- disclosure create --auditor <address> --from <block> --to <block> --as RECORDING_1
+npm run heimdall -- disclosure create --auditor <address> --from <block> --to <block> --as RECORDING_8
 ```
 
 It needs 2 transactions for up to 100 payments. It refuses payments that the auditor may already know, and totals that would show a single payment. `disclosure cancel <id>` ends one that was not finished.
