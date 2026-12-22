@@ -1,0 +1,55 @@
+{
+ "holder": "0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d",
+ "from": "149333775",
+ "to": "149933774",
+ "handles": 282,
+ "readers": 14,
+ "grantsFound": 644,
+ "grantsInFullHistory": 663,
+ "missed": 19,
+ "extra": 0,
+ "delegationsFound": 20,
+ "delegationsInFullHistory": 20,
+ "passes": [
+  {
+   "pass": "token transfers from or to the holder",
+   "calls": 120,
+   "logs": 69
+  },
+  {
+   "pass": "grants to the holder",
+   "calls": 60,
+   "logs": 318
+  },
+  {
+   "pass": "grants made by 2 account(s), round 1",
+   "calls": 60,
+   "logs": 19150
+  },
+  {
+   "pass": "grants made by 11 account(s), round 2",
+   "calls": 60,
+   "logs": 396
+  },
+  {
+   "pass": "grants made by 1 account(s), round 3",
+   "calls": 60,
+   "logs": 0
+  },
+  {
+   "pass": "delegations made by every reader",
+   "calls": 60,
+   "logs": 20
+  }
+ ],
+ "calls": 420,
+ "retries": 0,
+ "seconds": 34,
+ "firstMissed": [
+  "0x1d0e4e778390b4298494aeebb40554015546d9c0aeff00000000000000610500|0x8ba74fa6f49b448edff56e4eecfa9bdb27c1796b",
+  "0xb8e07f937fd32c11c1a7615668a9a24d8a1d7a95f3ff00000000000000610500|0x8ba74fa6f49b448edff56e4eecfa9bdb27c1796b",
+  "0xf444734bf944f0e5a6060b8b82daca31279c1d862cff00000000000000610500|0x8ba74fa6f49b448edff56e4eecfa9bdb27c1796b",
+  "0x9778149dd858b1c8d0dfb52f14fe27fe30aa38e6d5ff00000000000000610500|0x8ba74fa6f49b448edff56e4eecfa9bdb27c1796b",
+  "0x979b31562f326ebee04b8a0c5a19e43f3d3844a4ffff00000000000000610500|0x8ba74fa6f49b448edff56e4eecfa9bdb27c1796b"
+ ]
+}

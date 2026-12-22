@@ -1,0 +1,82 @@
+# Verification ledger
+
+Checked on 22 Dec 2026. "Deployed" means read from chain 97 at block 149,939,134 or later with `npm run heimdall -- facts` (saved in `reports/facts.json`).
+
+Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`, **sol** = `dependencies/@fhevm-solidity-0.14.9`, **OZ master** = OpenZeppelin/openzeppelin-confidential-contracts at `bc5919b`, **wrapper** = the verified source of the deployed cUSDCMock implementation `0xc2200ccdb8900a7678f0223528536332c2496795` (Sourcify, runtime exact match).
+
+## Facts from the brief
+
+| # | Fact | Status | Evidence |
+|---|---|---|---|
+| 1 | Chain 97 ACL `0x9Adac873…ac36`, KMSVerifier `0x1F7CAD0c…cdcB` | CONFIRMED | `sol/config/ZamaConfig.sol:124`; SDK 3.10.0 `chains.bscTestnet`; both have code on chain |
+| 2 | Registry `0x84c5B966…Db43`, relayer `https://relayer.testnet.zama.org` | CONFIRMED | SDK `chains.bscTestnet`; the registry has code; the relayer answers HTTP 200 on `/v2/keyurl` |
+| 3 | cUSDCMock `0xbD875FBC…9e78`, USDCMock `0xf468c93b…24dc` | CONFIRMED | Deployed: "Confidential USDC (Mock)", 6 decimals, and `underlying()` returns that USDCMock |
+| 4 | The four ACL event signatures, with `handle` not indexed in `Allowed` | CONFIRMED | `forge/interfaces/IACL.sol:42-65`; all topics are in the deployed implementation's bytecode; 1,657 real logs decoded with no unknown event. Sample `Allowed` in tx `0xeeb31581f968a759a9ae46f68f2f06315454163e1f05883eb3614c090a978725`: 3 topics, 32 data bytes |
+| 5 | The six ACL view functions | CONFIRMED | `IACL.sol:83-105`; selectors are in the deployed bytecode |
+| 6 | Wildcard address `0xFFfF…FFfF` | CONFIRMED | Deployed `WILDCARD_DELEGATION_ADDRESS()` returns it |
+| 7 | The ACL is shared, and logs cannot be filtered by handle | CONFIRMED | Follows from 4; 20 distinct `Allowed` callers in 9,000 blocks |
+| 8 | Proposed scan: follow grants by filtering on caller until nothing new appears | **WRONG** | On a real holder it missed 19 of 663 grants (`reports/p1-filtered-scan.json`). See correction B. It also ignored delegations made by accounts other than the holder: see correction A |
+| 9 | Two OpenZeppelin event layouts | CONFIRMED | Older layout in npm 0.3.1, 0.4.0 and 0.5.3 (`IERC7984.sol:14,17`); newer one only on OZ master (`IERC7984.sol:15,18`). cUSDCMock uses the older: 74 transfers and 5 `OperatorSet` decoded, e.g. tx `0xe29697c5f63bc7505da8768142a5c11c349ba88ee28c19ca7678cf2968ffc97a` |
+| 10 | The SDK's `isDelegated` checks the wildcard for a known pair | CONFIRMED | SDK 3.10.0 `dist/esm/index.js`, `getStatus`: reads the pair's expiry and the wildcard's, and returns whichever is active |
+| 11 | Direct `allow()` grants are permanent | CONFIRMED in source, live test pending (P1 f) | The ACL interface has no function that removes a grant (`IACL.sol:69-113`) |
+| 12 | `ERC7984ObserverAccess` grants its observer balance and transfer handles; removal does not undo them | CONFIRMED in source | OZ master `ERC7984ObserverAccess.sol:33,59-65`. **This does not describe cUSDCMock**: see correction A |
+| 13 | Delegation is a separate record that revoking ends | CONFIRMED in source, live test pending (P1 e) | `revokeDelegationForUserDecryption`, `IACL.sol:109` |
+| 14 | npm's latest `@fhevm/solidity` (0.13.4) has no chain 97 config | CONFIRMED | No chain 97 branch in its `config/ZamaConfig.sol`; `sol/config/ZamaConfig.sol:33` has one |
+
+## Corrections and additions
+
+**A. cUSDCMock's observers are delegations, not `allow()` grants.** `ConfidentialWrapper._addObserver` makes the token contract delegate to the observer for the wildcard address with no expiry (`wrapper src/wrapper/ConfidentialWrapper.sol:393-403`). So the delegator is the token, not the holder, and removing the observer revokes the delegation. A scan of the holder's own delegations would miss it. ADR-004 widens the scan. The token has no observers today: `observers()` returned an empty list.
+
+**B. The caller-filtered scan misses real grants, so Heimdall must scan the whole ACL (ADR-005).** A contract can receive transient access to a handle, which emits no event, and then allow itself permanently. The caller of that grant is the contract itself, so a search that starts from known accounts never reaches it. All 19 missed grants are self-grants of this kind, by two contracts. Example: tx `0xd9daf4fb6eaa62011840d93c434b79d0866fd8d056c0f2e8c3de0fc13b8c6ebe`, where `0x8Ba74fa6F49b448EdfF56E4EeCFA9bDB27C1796b` allows itself on an amount of holder `0x45f1445C…ed7d`. Filtering would not save much anyway: RPC limits are on block range, so every pass costs as many calls as a full scan.
+
+**C. The newer token layout changes more than events.** `isOperator` returns `(bool, euint64)` instead of `bool` (OZ master `IERC7984.sol:47`), so verify must use the right ABI per token. A limit of `~0` means no limit (`ERC7984.sol:43`). A real limit is itself an encrypted handle that the holder and operator can read.
+
+**D. The library has a native sum.** `FHE.sum(euint64[])` (`sol/lib/FHE.sol:7535`). Test (d) should compare it with the sequential and balanced-tree sums.
+
+**E. Limits on one transaction, deployed:** 20,000,000 homomorphic compute units in total and 5,000,000 along one dependency chain (HCULimit v0.5.0 at `0x7bDfa66E82659de3e47C6bc69E97B82f7142441E`). The per-block cap is the uint48 maximum, so there is none in practice.
+
+**F. The ACL has `multicall`** (`IACL.sol:100`), so a holder can allow many handles in one transaction. Works on the local stack; live test in P1 (b).
+
+**G. Short delegations are accepted.** The deployed ACL accepted a 10-minute expiry in a simulated call, while the SDK rejects anything under one hour.
+
+**H. The report's wildcard constant:** the ACL calls it `WILDCARD_DELEGATION_ADDRESS`; the SDK and the wrapper call it `WILDCARD_CONTRACT`.
+
+**I. Anyone can mint USDCMock.** `mint(address,uint256)` succeeded in a simulated call from an arbitrary address, so test tokens need no faucet.
+
+## RPC findings (22 Dec 2026)
+
+- **`RPC_BSC_TESTNET` serves logs and archive state back to the ACL's deploy block, but not at all times.** From about 09:46 UTC, for at least four minutes, it answered old requests with "pruned history unavailable". Then it recovered and answered every one: 180 of 180 single queries, 245 of 245 single and batched queries, 5 of 5 `heimdall rpc probe` runs, and the whole scan below. Pruned answers are therefore retried, not treated as final (ADR-003).
+- **No silent failure was seen.** Where it returned an empty list, a second public endpoint returned the same. Six old windows were compared, and all six matched.
+- **ACL deploy block: 139,783,775** (30 Oct 2026, 09:45 UTC). The configured RPC confirms code at that block and none one block earlier.
+- **Log range:** 10,000 blocks per call.
+
+## Scan cost, measured
+
+| Scan | Blocks | Calls | Logs | Time |
+|---|---|---|---|---|
+| Full ACL history | 10,156,213 | 1,016 (0 failed) | 166,923 | 151 s, 7.5 MB compressed |
+| Caller-filtered search for one holder | 600,000 | 420 in 6 passes (0 failed) | 19,953 | 34 s |
+| The same search over all history | 10,156,213 | about 7,100 (calculated) | | |
+
+Over the full history the filtered search would need about 7 times the calls of a full scan, and it would still miss grants.
+
+All 166,923 events decode with no unknown type, no duplicate and none out of order (`reports/p1-acl-history.json`): 150,579 `Allowed`, 16,141 `AllowedForDecryption`, 149 delegations, 46 revocations and 8 administrative events. **There has never been a wildcard delegation on chain 97**, and cUSDCMock has never made a delegation. Those demo cases have to come from the seeded treasury.
+
+Volume is growing: the last 9,000 blocks held about 1,650 events, against 148 per 9,000 blocks on average since deploy.
+
+## Local limits for one summing transaction
+
+From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the same contract versions and limits as chain 97. To be confirmed live in P1 (d).
+
+| Strategy | Most amounts in one transaction |
+|---|---|
+| Sequential adds | 31 |
+| Native `FHE.sum` | 60 |
+| Balanced tree of adds | 124 |
+
+## Not verified
+
+- The deployed ACL, HCULimit and executor implementations have no verified source on Sourcify, and `github.com/zama-ai/fhevm` is not public. Their versions (ACL v0.5.0, HCULimit v0.5.0, FHEVMExecutor v0.6.0) match the ones bundled in `@fhevm-forge` 0.14.1.
+- Whether `isHandleDelegatedForUserDecryption` resolves the wildcard by itself. To be tested in P1 (e).
+- Tests (a) to (f): not run. They need test BNB. The relayer accepted an encryption request without an API key.
+- Derived values: an account that can read an amount can compute a new handle from it and share that one. Heimdall follows handles, not computations, so it does not see this. To go in the threat model.

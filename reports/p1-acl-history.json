@@ -1,0 +1,69 @@
+{
+  "fromBlock": "139783775",
+  "toBlock": "149939987",
+  "events": {
+    "Upgraded": 2,
+    "OwnershipTransferred": 3,
+    "Initialized": 2,
+    "Allowed": 150579,
+    "AllowedForDecryption": 16141,
+    "DelegatedForUserDecryption": 149,
+    "RevokedDelegationForUserDecryption": 46,
+    "OwnershipTransferStarted": 1
+  },
+  "duplicates": 0,
+  "allowed": {
+    "callers": 1323,
+    "accounts": 3293,
+    "handles": 73678,
+    "topCallers": [
+      [
+        "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        34308
+      ],
+      [
+        "0x9d05D402c23EE1f23b5A08F2749AcdA5bD5dBBDB",
+        21666
+      ],
+      [
+        "0xdaD009745fD9a4768b62F82F4dbF7f2523E3Fc52",
+        2366
+      ],
+      [
+        "0xdC4512EcC16D0EF5C6FF99D022f940759cF385f7",
+        1710
+      ],
+      [
+        "0x3F931e771Be37c0a342f888106557ccDDE567B0f",
+        1610
+      ]
+    ]
+  },
+  "delegations": {
+    "wildcard": 0,
+    "byCUSDCMock": 0,
+    "delegates": 26,
+    "topDelegatesByDelegators": [
+      [
+        "0x58808A9317269228949CD6619FE0023933C77828",
+        9
+      ],
+      [
+        "0x61157765901355dc0A61eF40fB20C9AF27f72b15",
+        5
+      ],
+      [
+        "0x37b48D0e9f1c1234549635B7436fCf00f01866bB",
+        3
+      ],
+      [
+        "0x5B97C70cccc2E03667154Ba0F24A4b97B9C85318",
+        2
+      ],
+      [
+        "0x625908eAF1df8873346D0E81cdB77dD41f58CC1B",
+        2
+      ]
+    ]
+  }
+}

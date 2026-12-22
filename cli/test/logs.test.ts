@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fetchLogsAdaptive, isFatal, isRangeError, isRateLimit, newFetcherState } from "../lib/logs.js";
+import { fetchLogsAdaptive, isMissingHistory, isRangeError, isRateLimit, newFetcherState } from "../lib/logs.js";
 import { fetchLogsParallel, StallError } from "../lib/parallel.js";
 import type { LogFilter, RawLog } from "../lib/rpc.js";
 import { ACL, mkLog, mockChain } from "./mockchain.js";
@@ -43,19 +43,31 @@ describe("fetchLogsAdaptive", () => {
     expect(st.knownGood).toBe(1000n);
   });
 
-  it("never retries or halves when the node lacks the history", async () => {
+  it("retries a pruned answer at the same range, and succeeds once the endpoint recovers", async () => {
+    const rpc = mockChain(logs);
+    const inner = rpc.getLogs;
+    let n = 0;
+    rpc.getLogs = async (f, a, b) => {
+      if (n++ < 3) throw new Error("pruned history unavailable: requested 1, earliest available 2");
+      return inner(f, a, b);
+    };
+    const r = await fetchLogsAdaptive(rpc, filter, 0n, 999n, newFetcherState(), { sleep: async () => {} });
+    expect(r.logs).toHaveLength(1000);
+    expect(rpc.calls).toEqual([[0n, 999n]]); // never halved
+  });
+
+  it("throws, rather than returning nothing, when the history never comes back", async () => {
     const rpc = mockChain(logs, { prunedBelow: 900n });
-    await expect(fetchLogsAdaptive(rpc, filter, 0n, 999n, newFetcherState())).rejects.toThrow(/pruned/);
-    expect(rpc.calls).toHaveLength(1);
+    await expect(fetchLogsAdaptive(rpc, filter, 0n, 999n, newFetcherState(), { sleep: async () => {} })).rejects.toThrow(/pruned/);
   });
 
   it("classifies errors seen on BSC testnet endpoints", () => {
     expect(isRangeError("query exceeds max block range 10000")).toBe(true);
     expect(isRangeError("ranges over 100 blocks are not supported on free plan")).toBe(true);
     expect(isRateLimit("Too Many Requests")).toBe(true);
-    expect(isFatal("pruned history unavailable: requested 1, earliest available 2")).toBe(true);
-    expect(isFatal("missing trie node")).toBe(true);
-    expect(isFatal("query exceeds max block range 10000")).toBe(false);
+    expect(isMissingHistory("pruned history unavailable: requested 1, earliest available 2")).toBe(true);
+    expect(isMissingHistory("missing trie node")).toBe(true);
+    expect(isMissingHistory("query exceeds max block range 10000")).toBe(false);
   });
 });
 

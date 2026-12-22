@@ -1,0 +1,15 @@
+{
+  "chainId": 97,
+  "preflight": {
+    "gasPriceWei": "100000000",
+    "treasuryBalance": "0",
+    "encryption": {
+      "ok": true,
+      "value": {
+        "handles": 1,
+        "proofBytes": 230
+      },
+      "ms": 18366
+    }
+  }
+}

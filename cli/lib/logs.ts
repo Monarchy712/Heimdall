@@ -16,9 +16,17 @@ export interface FetcherState {
   maxRange?: bigint;
 }
 
-/** Errors that must never be retried: the node does not hold the requested history. */
+/** Errors that must never be retried. */
 export function isFatal(msg: string): boolean {
-  return /pruned|missing trie node|history unavailable|header not found|personal token/i.test(msg);
+  return /personal token/i.test(msg);
+}
+
+/**
+ * The node that answered does not hold this history. Our endpoint has spells of this and then recovers, so it is
+ * retried with backoff like any transient error, and never treated as "no logs" or as a range error (ADR-003).
+ */
+export function isMissingHistory(msg: string): boolean {
+  return /pruned|missing trie node|history unavailable|header not found/i.test(msg);
 }
 
 export const newFetcherState = (): FetcherState => ({ successes: 0, failures: 0, calls: 0, rateLimits: 0 });
@@ -31,7 +39,7 @@ export function isRateLimit(msg: string): boolean {
   return RATE_LIMIT.test(msg);
 }
 export function isRangeError(msg: string): boolean {
-  return !RATE_LIMIT.test(msg) && RANGE_ERR.test(msg);
+  return !RATE_LIMIT.test(msg) && !isMissingHistory(msg) && RANGE_ERR.test(msg);
 }
 
 export interface FetchOptions {
