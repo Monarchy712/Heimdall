@@ -41,6 +41,19 @@ describe("history guard and rate limits", () => {
       if (n++ < 2) throw new Error("Too Many Requests | status 429");
       return inner(a, b);
     };
-    expect((await checkHistory(rpc, ACL, DEPLOY, 3, 1)).ok).toBe(true);
+    expect((await checkHistory(rpc, ACL, DEPLOY, { waitMs: 1 })).ok).toBe(true);
+  });
+
+  it("for logs only, asks again after an explicit refusal but not after an empty answer", async () => {
+    const flaky = mockChain(logs, { deployBlock: DEPLOY });
+    const inner = flaky.getLogs;
+    let n = 0;
+    flaky.getLogs = async (f, a, b) => {
+      if (n++ < 4) throw new Error("pruned history unavailable");
+      return inner(f, a, b);
+    };
+    expect((await checkHistory(flaky, ACL, DEPLOY, { waitMs: 1, logsOnly: true })).ok).toBe(true);
+    const silent = mockChain(logs, { deployBlock: DEPLOY, prunedBelow: 900n, pruneMode: "silent" });
+    expect((await checkHistory(silent, ACL, DEPLOY, { waitMs: 1, logsOnly: true })).ok).toBe(false);
   });
 });

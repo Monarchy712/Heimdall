@@ -5,7 +5,7 @@
 import { readTape } from "../core/tape.js";
 import { CHAIN } from "../lib/chains.js";
 import { writeJson } from "../lib/files.js";
-import { STREAMS, slim, windowsOf } from "../lib/windows.js";
+import { slim, TOKEN_TOPICS, windowsOf } from "../lib/windows.js";
 import type { RawLog } from "../lib/rpc.js";
 
 const URL_ = "https://bnb-testnet.api.onfinality.io/public";
@@ -19,7 +19,7 @@ let calls = 0;
 for (const [f, t] of windows) {
   for (let tries = 0; ; tries++) {
     calls++;
-    const r = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ topics: STREAMS.token.topics, fromBlock: `0x${f.toString(16)}`, toBlock: `0x${t.toString(16)}` }] }) });
+    const r = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ topics: [TOKEN_TOPICS], fromBlock: `0x${f.toString(16)}`, toBlock: `0x${t.toString(16)}` }] }) });
     const j = (await r.json().catch(() => ({}))) as { result?: RawLog[] };
     await new Promise((x) => setTimeout(x, 1_100));
     if (j.result) {

@@ -3,9 +3,9 @@ import { keccak256, stringToBytes, type Hex } from "viem";
 
 /**
  * Canonical form of a report: object keys sorted, numbers and bigints as decimal strings, no whitespace. The
- * top-level `hashes` and every `createdAt` and `gitCommit` key are excluded, so a fresh clone gets the same hash.
+ * top-level `hashes` and every `createdAt`, `gitCommit` and `run` key (times, call counts) are excluded, so a fresh clone gets the same hash.
  */
-export const EXCLUDED_KEYS = new Set(["createdAt", "gitCommit"]);
+export const EXCLUDED_KEYS = new Set(["createdAt", "gitCommit", "run"]);
 
 export function canonicalize(v: unknown, top = true): unknown {
   if (Array.isArray(v)) return v.map((x) => canonicalize(x, false));

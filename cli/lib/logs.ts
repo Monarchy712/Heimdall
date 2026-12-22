@@ -119,7 +119,8 @@ export async function fetchLogsAdaptive(
       }
       if (isRateLimit(msg)) state.rateLimits++;
       if (retries >= maxRetries) throw new Error(`eth_getLogs failed at ${cursor}-${end}: ${msg}`);
-      const delay = Math.min(2 ** retries * 250, 30_000) + Math.floor(Math.random() * 250);
+      // Another node of a mixed gateway may hold the history, so ask again soon; back off only for real load.
+      const delay = (isMissingHistory(msg) ? 400 : Math.min(2 ** retries * 250, 30_000)) + Math.floor(Math.random() * 250);
       retries++;
       log("logs.retry", { from: cursor, to: end, retries, delay, reason: msg.slice(0, 200) });
       await sleep(delay);

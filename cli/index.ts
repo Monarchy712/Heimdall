@@ -3,13 +3,18 @@ import { Command } from "commander";
 import { pathToFileURL } from "node:url";
 import { checkFacts } from "./commands/facts.js";
 import { probeRpc } from "./commands/rpc-probe.js";
+import { scan } from "./commands/scan.js";
+import { updateTape } from "./commands/tape.js";
+import { verify } from "./commands/verify.js";
 import { initWallets } from "./commands/wallets.js";
+import { readTape } from "./core/tape.js";
 import { CHAIN } from "./lib/chains.js";
 import { loadDotEnv, redact, rpcUrlFromEnv, UsageError } from "./lib/env.js";
 import { writeJson } from "./lib/files.js";
 import { HistoryError } from "./lib/history.js";
 import { errorMessage, log } from "./lib/log.js";
 import { makeRpc } from "./lib/rpc.js";
+import { sources } from "./lib/sources.js";
 import { conclude, NO, OK } from "./lib/summary.js";
 import { VERSION } from "./version.js";
 
@@ -64,6 +69,67 @@ export function buildProgram(): Command {
         if (o.out) writeJson(o.out, r);
         conclude(`${OK} Decoded ${r.recentLogs.aclDecoded} real ACL logs with no unknown events.`);
         return ExitCode.OK;
+      }),
+    );
+
+  const tape = program.command("tape").description("The saved event history that every report is built from");
+  tape
+    .command("update")
+    .description("Download the events since the tape's last block (or since the ACL's deployment) and extend the tape")
+    .option("--to <block>", "last block (default: the finalized head)")
+    .action((o: { to?: string }) =>
+      run(async () => {
+        loadDotEnv();
+        const r = await updateTape(sources(), o.to ? Number(o.to) : undefined);
+        print({ added: r.added, ...r.tape.manifest });
+        conclude(`${OK} ${r.added} new events. The tape now holds ${r.tape.manifest.events}, up to block ${r.tape.manifest.pinned.block}.`);
+        return ExitCode.OK;
+      }),
+    );
+  tape
+    .command("check")
+    .description("Check the saved tape against its own hashes (no RPC)")
+    .action(() =>
+      run(async () => {
+        const t = readTape();
+        print(t.manifest);
+        conclude(`${OK} The tape is intact: ${t.manifest.events} events up to block ${t.manifest.pinned.block}.`);
+        return ExitCode.OK;
+      }),
+    );
+
+  program
+    .command("scan")
+    .description("Who can move this holder's tokens, and who can read its amounts? From the saved tape, no RPC needed")
+    .argument("<address>")
+    .option("--out <file>", "write the JSON here as well")
+    .action((address: string, o: { out?: string }) =>
+      run(async () => {
+        const r = scan(address);
+        print(r);
+        if (o.out) writeJson(o.out, r);
+        conclude(`${r.summary.needReview ? NO : OK} ${r.summary.conclusion}`);
+        return ExitCode.OK;
+      }),
+    );
+
+  program
+    .command("verify")
+    .description("Compare the rebuilt state with the chain's own answers, and the event list with a second RPC")
+    .argument("<address>")
+    .option("--checkpoints <n>", "blocks to compare at", "12")
+    .option("--every-account", "compare every value of the holder with every account the ACL has ever named")
+    .option("--out <file>", "write the JSON here as well")
+    .action((address: string, o: { checkpoints: string; everyAccount?: boolean; out?: string }) =>
+      run(async () => {
+        const n = Number(o.checkpoints);
+        if (!Number.isInteger(n) || n < 2) throw new UsageError("--checkpoints must be a whole number of at least 2");
+        loadDotEnv();
+        const r = await verify(address, sources(), { checkpoints: n, everyAccount: o.everyAccount });
+        print(r);
+        if (o.out) writeJson(o.out, r);
+        conclude(`${r.verdict === "PASS" ? OK : NO} ${r.conclusion}`);
+        return r.verdict === "PASS" ? ExitCode.OK : r.verdict === "FAIL" ? ExitCode.FAILED : ExitCode.RPC_CAPABILITY;
       }),
     );
 

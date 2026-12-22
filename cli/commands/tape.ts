@@ -3,34 +3,23 @@ import { toEvent, type Addr } from "../core/events.js";
 import { appendSegment, readManifest, readTape, TAPE_DIR, TapeError, type Meta, type Tape } from "../core/tape.js";
 import { CHAIN } from "../lib/chains.js";
 import { log } from "../lib/log.js";
+import { pool } from "../lib/pool.js";
 import type { Hex, Rpc } from "../lib/rpc.js";
 import { checkSources, healthy, type Source } from "../lib/sources.js";
-import { downloadWindows, readWindows, type SlimLog } from "../lib/windows.js";
+import { ACL_STREAM, downloadWindows, readWindows, TOKEN_STREAM, type SlimLog } from "../lib/windows.js";
 
 const NAMES = parseAbi(["function symbol() view returns (string)", "function decimals() view returns (uint8)"]);
 
 /** Both streams from one source, merged into chain order. Each window is downloaded once and kept in the source's cache. */
 export async function downloadEvents(s: Source, from: number, to: number): Promise<{ logs: SlimLog[]; calls: number; cachedWindows: number; windows: number }> {
   const o = { dir: s.cache, window: s.window, concurrency: s.concurrency };
-  const stats = await Promise.all((["acl", "token"] as const).map((stream) => downloadWindows(s.rpc, stream, BigInt(from), BigInt(to), o)));
+  const stats = await Promise.all([ACL_STREAM, TOKEN_STREAM].map((stream) => downloadWindows(s.rpc, stream, BigInt(from), BigInt(to), o)));
   return { logs: readEvents(s, from, to), calls: stats.reduce((n, x) => n + x.calls, 0), cachedWindows: stats.reduce((n, x) => n + x.cachedWindows, 0), windows: stats.reduce((n, x) => n + x.windows, 0) };
 }
 
 export function readEvents(s: Pick<Source, "cache" | "window">, from: number, to: number): SlimLog[] {
-  const logs = (["acl", "token"] as const).flatMap((stream) => [...readWindows(s.cache, stream, BigInt(from), BigInt(to), s.window)]);
+  const logs = [ACL_STREAM, TOKEN_STREAM].flatMap((stream) => [...readWindows(s.cache, stream.name, BigInt(from), BigInt(to), s.window)]);
   return logs.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-}
-
-/** Run `f` over `items` with at most `n` in flight. */
-export async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
-  const out = new Array<R>(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(n, items.length) }, async () => {
-      for (let i = next++; i < items.length; i = next++) out[i] = await f(items[i] as T);
-    }),
-  );
-  return out;
 }
 
 /** A token's own text is untrusted: keep short printable ASCII only. */

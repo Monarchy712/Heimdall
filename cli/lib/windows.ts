@@ -20,15 +20,19 @@ export const slim = (l: RawLog): SlimLog => [
   l.data,
 ];
 
+/** What to download. `name` keeps its windows apart from other streams in the cache. */
+export interface Stream {
+  name: string;
+  filter: LogFilter;
+}
+
 /** The two event streams Heimdall needs. Token events are taken from every contract, so no token has to be known first. */
-export const STREAMS = {
-  acl: { address: CHAIN.acl, topics: [] },
-  token: { topics: [[TOPIC.TRANSFER_V1, TOPIC.TRANSFER_V2, TOPIC.OPERATOR_V1, TOPIC.OPERATOR_V2, TOPIC.OBSERVER_SET]] },
-} satisfies Record<string, LogFilter>;
-export type StreamName = keyof typeof STREAMS;
+export const TOKEN_TOPICS = [TOPIC.TRANSFER_V1, TOPIC.TRANSFER_V2, TOPIC.OPERATOR_V1, TOPIC.OPERATOR_V2, TOPIC.OBSERVER_SET];
+export const ACL_STREAM: Stream = { name: "acl", filter: { address: CHAIN.acl, topics: [] } };
+export const TOKEN_STREAM: Stream = { name: "token", filter: { topics: [TOKEN_TOPICS] } };
 
 export interface ScanStats {
-  stream: StreamName;
+  stream: string;
   fromBlock: bigint;
   toBlock: bigint;
   windows: number;
@@ -52,10 +56,10 @@ export function windowsOf(from: bigint, to: bigint, size: bigint): [bigint, bigi
   return out;
 }
 
-const file = (dir: string, stream: StreamName, from: bigint, to: bigint) => join(dir, `${stream}-${from}-${to}.json.gz`);
+const file = (dir: string, stream: string, from: bigint, to: bigint) => join(dir, `${stream}-${from}-${to}.json.gz`);
 
 /** Read downloaded windows in block order. Throws on a gap, so a partial scan can never pass as complete. */
-export function* readWindows(dir: string, stream: StreamName, from: bigint, to: bigint, size: bigint): Generator<SlimLog> {
+export function* readWindows(dir: string, stream: string, from: bigint, to: bigint, size: bigint): Generator<SlimLog> {
   for (const [f, t] of windowsOf(from, to, size)) {
     const p = file(dir, stream, f, t);
     if (!existsSync(p)) throw new Error(`scan gap: ${stream} blocks ${f}-${t} are missing`);
@@ -67,14 +71,20 @@ export interface ScanOptions {
   dir: string;
   window: bigint;
   concurrency?: number;
+  /** the source only supplies logs to compare: see HistoryOptions */
+  logsOnly?: boolean;
 }
 
-/** Every event of a stream in [from, to], one resumable gzip file per window. The history guard runs before and after (ADR-003). */
-export async function downloadWindows(rpc: Rpc, stream: StreamName, from: bigint, to: bigint, o: ScanOptions): Promise<ScanStats> {
+/**
+ * Every event of a stream in [from, to], one resumable gzip file per window. The history guard runs before and after
+ * (ADR-003), unless every window is already there.
+ */
+export async function downloadWindows(rpc: Rpc, stream: Stream, from: bigint, to: bigint, o: ScanOptions): Promise<ScanStats> {
   const t0 = Date.now();
-  await requireHistory(rpc, CHAIN.acl, CHAIN.aclDeployBlock);
   mkdirSync(o.dir, { recursive: true });
   const windows = windowsOf(from, to, o.window);
+  const missing = windows.some(([f, t]) => !existsSync(file(o.dir, stream.name, f, t)));
+  if (missing) await requireHistory(rpc, CHAIN.acl, CHAIN.aclDeployBlock, { logsOnly: o.logsOnly });
   const st = newFetcherState();
   st.maxRange = o.window;
   let next = 0;
@@ -84,18 +94,18 @@ export async function downloadWindows(rpc: Rpc, stream: StreamName, from: bigint
   const worker = async () => {
     for (let w = windows[next++]; w; w = windows[next++]) {
       const [f, t] = w;
-      const p = file(o.dir, stream, f, t);
+      const p = file(o.dir, stream.name, f, t);
       if (existsSync(p)) cached++;
       else {
-        const r = await fetchLogsAdaptive(rpc, STREAMS[stream], f, t, st, { maxRetries: 8 });
+        const r = await fetchLogsAdaptive(rpc, stream.filter, f, t, st, { maxRetries: o.logsOnly ? 16 : 8 });
         writeFileSync(p + ".tmp", gzipSync(JSON.stringify(r.logs.map(slim))));
         renameSync(p + ".tmp", p); // a killed run never leaves a half-written window
         logs += r.logs.length;
       }
-      if (++done % 100 === 0) log("scan.progress", { stream, done, of: windows.length, logs });
+      if (++done % 100 === 0) log("scan.progress", { stream: stream.name, done, of: windows.length, logs });
     }
   };
   await Promise.all(Array.from({ length: o.concurrency ?? 6 }, worker));
-  await requireHistory(rpc, CHAIN.acl, CHAIN.aclDeployBlock);
-  return { stream, fromBlock: from, toBlock: to, windows: windows.length, cachedWindows: cached, calls: st.calls, failures: st.failures, rateLimits: st.rateLimits, logs, seconds: Math.round((Date.now() - t0) / 1000) };
+  if (missing) await requireHistory(rpc, CHAIN.acl, CHAIN.aclDeployBlock, { logsOnly: o.logsOnly });
+  return { stream: stream.name, fromBlock: from, toBlock: to, windows: windows.length, cachedWindows: cached, calls: st.calls, failures: st.failures, rateLimits: st.rateLimits, logs, seconds: Math.round((Date.now() - t0) / 1000) };
 }

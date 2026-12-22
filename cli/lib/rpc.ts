@@ -42,6 +42,7 @@ export interface Rpc {
   getCode(addr: Hex, block: bigint | "latest"): Promise<Hex>;
   /** Run creation code in an eth_call and return what it returns, without deploying anything. */
   run?(code: Hex, block: bigint | "latest"): Promise<Hex>;
+  getReceipt?(hash: Hex): Promise<{ transactionHash: Hex; status: Hex; logs: RawLog[] }>;
   /** Every receipt of a block: a path to the logs that does not use the node's log index. */
   getBlockReceipts?(n: bigint): Promise<{ transactionHash: Hex; status: Hex; logs: RawLog[] }[]>;
 }
@@ -83,6 +84,11 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
     },
     async run(code, block) {
       return send<Hex>(single, "eth_call", [{ data: code }, blk(block)]);
+    },
+    async getReceipt(hash) {
+      const r = await req<{ transactionHash: Hex; status: Hex; logs: RawLog[] } | null>("eth_getTransactionReceipt", [hash]);
+      if (!r) throw new Error(`receipt of ${hash} not found`);
+      return r;
     },
     async getBlockReceipts(n) {
       const r = await send<{ transactionHash: Hex; status: Hex; logs: RawLog[] }[] | null>(single, "eth_getBlockReceipts", [toQ(n)]);
