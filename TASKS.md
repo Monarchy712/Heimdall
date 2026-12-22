@@ -114,3 +114,28 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P5-G3 Privacy and content security policy: `web/test/quality.web.ts` (only the listed hosts are asked) in Chrome and Firefox
 - [x] P5-G4 Browser tests in Chrome and Firefox, screenshots: `web/test/*.web.ts`; live flow in both: `web/test/live.ts`, `reports/p5-live.json`; page against command line: `web/test/same.ts`
 - [x] P5-G5 docs/MANUAL_TEST.md: 15 steps. Not run with a real MetaMask yet
+
+## P6 Corrections, public site, audit
+- [ ] P6-S1 Treasury for the MetaMask test
+- [ ] P6-S2 Public site and workflow runs checked
+- [ ] P6-A1 Compressed site files, simulated 31 January, warnings before the limits
+- [ ] P6-A2 No false COMPLETE
+- [ ] P6-A3 A token outside Zama's list changes the verdict
+- [ ] P6-A4 Who refused, who confirmed
+- [ ] P6-A5 Demo line on every SHOWCASE screen
+- [ ] P6-B1 The real site in Chrome and Firefox
+- [ ] P6-B2 Three scheduled runs in a row
+- [ ] P6-B3 "Ask Zama's network anyway"
+- [ ] P6-C1 Audit: contract
+- [ ] P6-C2 Audit: scanner
+- [ ] P6-C3 Audit: fixes and wallet
+- [ ] P6-C4 Audit: page
+- [ ] P6-C5 Audit: data job and workflow
+- [ ] P6-C6 Audit: dependencies
+- [ ] P6-D1 README
+- [ ] P6-D2 Every number and claim
+- [ ] P6-D3 Threat model
+- [ ] P6-D4 Contract source verified in public
+- [ ] P6-D5 Acceptance criteria
+- [ ] P6-E1 Everything again
+- [ ] P6-E2 Tag v1.0.0-rc1

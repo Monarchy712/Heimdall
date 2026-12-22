@@ -105,6 +105,9 @@ A static page for a treasurer. It uses `cli/core` for every result and has no se
 - A refusal names who refused: the SDK's check of the access list, or Zama's relayer. A busy or broken service is never called a refusal.
 - Decrypted amounts exist only in the open tab. They are never stored, put in a link, or written to the console.
 - A link to a total holds public data only, and only our own disclosure contracts are accepted, by address.
+- **COMPLETE needs two providers.** The hourly job confirms the history with a second provider. For the time after it, a second provider must name the same transfers of that holder and token. If none does, the page says up to which block the payments are confirmed, and not COMPLETE. A matching balance proves only that the newest payment is known (P6-A2).
+- **A token outside Zama's list is part of the verdict,** with its address, and never green. The same if the list could not be read. Our own demo tokens are not in the list and are treated the same (P6-A3).
+- Every screen of the demo treasury starts with a line that says so (P6-A5).
 - The host and the RPC providers can see which address is looked up. The page says so.
 
 ## Acceptance criteria

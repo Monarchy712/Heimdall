@@ -10,7 +10,7 @@ Deadline: 15 Jan 2027, 23:59 UTC (16 Jan, 05:29 IST). Target: submit 14 Jan. Zam
 | P3 | 29-31 Dec (started 22 Dec) | Corrections to P2, ScopedDisclosure contract, seeded demo treasury | GATE 3 |
 | P4 | 1-3 Jan | Fix flows | |
 | P5 | 4-8 Jan | Web app on GitHub Pages | |
-| P6 | 9-10 Jan | Audit, clean-clone check | FEATURE FREEZE 10 Jan |
+| P6 | 9-10 Jan (started 23 Dec) | Corrections, public site, audit | GATE 6, FEATURE FREEZE |
 | P7 | 11-14 Jan | README, threat model, demo, submission | Submit 14 Jan |
 
 If late, cut in this order: Sepolia scan, Claude Code skill, claims-vs-chain mode, re-shares beyond one hop, UI polish. **Never cut:** verify, tamper tests, live revoke.
@@ -218,8 +218,61 @@ If late, cut in this order: practice mode, visual polish, multisig copy. **Never
 
 Listed apart as NOT YET PROVEN, because they need a push or a real wallet: the public site, the scheduled job on GitHub, MetaMask.
 
-## P6 Audit
-Full audit, clean-clone reproduction, every acceptance criterion in SPEC.md re-run. Freeze on 10 Jan.
+## P6 Corrections, public site, audit
+From the owner's brief of 23 Dec 2026, after GATE 5 and a second outside review. No new features except B3. At most 3 pushes. Never send from SHOWCASE or from the MetaMask treasury; RECORDING_2 stays untouched.
+
+### Start
+| ID | Task |
+|---|---|
+| P6-S1 | One new treasury for the owner's MetaMask test, named in `docs/MANUAL_TEST.md`. Message "METAMASK READY", then nothing is ever sent from it |
+| P6-S2 | The public site and the workflow runs, through GitHub's public API |
+
+### Part A: corrections, failing test first
+| ID | Task | Test |
+|---|---|---|
+| P6-A1 | Site size: compressed files, decompressed in the browser, with a clear message where that is impossible. The history of 31 January simulated at the last day's growth and at double: under 300 MB and under 20 minutes. The job warns well before any limit | the simulation as a command; browser tests |
+| P6-A2 | No COMPLETE for a period that only one provider has reported. A second provider confirms the holder's transfers of that token, or the page says up to which block they are confirmed | p1, p2, p3 with p2 left out |
+| P6-A3 | A token that is not in Zama's list, or an unreadable list, changes the verdict itself: address shown, not green. Page, form and `disclosure check`. Our demo tokens are no exception | a token that copies the name |
+| P6-A4 | Every sentence that names who refused or who confirmed says what really happens | text tests |
+| P6-A5 | SHOWCASE has a demo line at the top of every screen, by direct link too | browser test on every screen |
+
+### Part B: the public site
+| ID | Task |
+|---|---|
+| P6-B1 | On the real site in Chrome and Firefox: 8 scan hashes, SHOWCASE, a wallet without history, the live flow on a new treasury, load times |
+| P6-B2 | At least 3 scheduled runs in a row: delays, refusals, run times |
+| P6-B3 | "Ask Zama's network anyway" after a refusal by the SDK's check. Never a cached amount. If not clean after 2 approaches: one CLI command instead |
+
+### Part C: audit by separate sub-agents
+They did not write the code and have not read the gate reports. Each claim needs a failing test and is checked before anything changes.
+| ID | Part |
+|---|---|
+| P6-C1 | The contract: learn a single payment, block a holder, make a false total |
+| P6-C2 | The scanner: hide access, or accuse a normal account |
+| P6-C3 | Fixes and wallet code: wrong account, chain or call; a false "ended" |
+| P6-C4 | The page: links, labels, symbols, lying providers, content security policy |
+| P6-C5 | The data job and workflow: one bad provider, a bad published copy, a stranger's pull request |
+| P6-C6 | Dependencies: known problems, unused packages |
+
+### Part D: truth in every text
+| ID | Task |
+|---|---|
+| P6-D1 | README: live link, picture, 3 main results, 2-minute quick start; every command from a clean clone |
+| P6-D2 | Every number and claim against its source. Gate reports get corrections, never rewrites |
+| P6-D3 | `docs/THREAT_MODEL.md` |
+| P6-D4 | Source of ScopedDisclosure version 2 verified in public, if that works without a key |
+| P6-D5 | Every acceptance criterion again; `verify` on SHOWCASE, RECORDING_1 and RECORDING_2 |
+
+### Part E: freeze
+P6-E1: everything again, clean clone and secret check included. P6-E2: local tag `v1.0.0-rc1`, then only bug fixes.
+
+**GATE 6**, GO only if all hold:
+1. A1 to A5 are fixed with tests, and the simulated history of 31 January stays inside the limits;
+2. a hidden payment and a fake token can no longer give a green COMPLETE;
+3. no open audit finding that could leak an amount, send a wrong call, or show a false "ended" or "complete";
+4. every README command works in a clean clone;
+5. every acceptance criterion has current evidence;
+6. B1 passes on the real site and 3 scheduled runs worked.
 
 ## P7 Submission
-README, threat model, "what stays encrypted, who can decrypt" table, 3-minute demo script, X thread.
+"What stays encrypted, who can decrypt" table, 3-minute demo script, video, X thread, HackQuest form.
