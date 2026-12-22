@@ -4,16 +4,12 @@
  *   npx tsx cli/spikes/permissions.ts preflight | setup | a | b | c | d | e | inflight | etoken | f1 | f2
  */
 import { existsSync, readFileSync } from "node:fs";
-import { createPublicClient, createWalletClient, encodeFunctionData, formatEther, http, parseAbi, parseEther, parseEventLogs, type Abi, type Address } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
-import { MemoryStorage, ZamaSDK } from "@zama-fhe/sdk";
-import { bscTestnet as fheChain } from "@zama-fhe/sdk/chains";
-import { node } from "@zama-fhe/sdk/node";
-import { createConfig } from "@zama-fhe/sdk/viem";
+import { encodeFunctionData, formatEther, parseAbi, parseEther, parseEventLogs, type Address } from "viem";
 import { ACL_ABI, decodeTokenLog, TOKEN_ABI } from "../lib/abi.js";
 import { CHAIN, WILDCARD } from "../lib/chains.js";
-import { loadDotEnv, redact, registerSecret, rpcUrlFromEnv } from "../lib/env.js";
+import { loadDotEnv, redact } from "../lib/env.js";
 import { writeJson } from "../lib/files.js";
+import * as live from "../lib/live.js";
 import { errorMessage } from "../lib/log.js";
 import type { Hex } from "../lib/rpc.js";
 import type { Role } from "../commands/wallets.js";
@@ -31,24 +27,12 @@ const WRAPPER = parseAbi([
 const LIMIT_ERRORS = parseAbi(["error HCUTransactionLimitExceeded()", "error HCUTransactionDepthLimitExceeded()", "error HCUBlockLimitExceeded()", "error FHECollectionSizeInvalid(uint256 size, uint256 limit)"]);
 
 loadDotEnv();
-rpcUrlFromEnv(); // registers the first URL as a secret too
-const url = rpcUrlFromEnv(process.env.RPC_BSC_TESTNET_2 ? "RPC_BSC_TESTNET_2" : "RPC_BSC_TESTNET");
-const transport = http(url, { retryCount: 5, retryDelay: 500, timeout: 30_000 });
-const pub = createPublicClient({ chain: CHAIN.viem, transport });
-const account = (r: Role) => {
-  const key = process.env[`HEIMDALL_TEST_KEY_${r}`] as Hex | undefined;
-  if (!key) throw new Error(`no ${r} wallet; run: npm run heimdall -- wallets init`);
-  registerSecret(key);
-  return privateKeyToAccount(key);
-};
-const addr = (r: Role) => account(r).address;
-const wallet = (r: Role) => createWalletClient({ account: account(r), chain: CHAIN.viem, transport });
-
-/** A new SDK instance with empty storage, so no cached value or permit can make a decrypt look successful. */
-function sdkFor(r: Role): ZamaSDK {
-  const chain = { ...fheChain, network: url };
-  return new ZamaSDK(createConfig({ chains: [chain], publicClient: pub as never, walletClient: wallet(r) as never, relayers: { [chain.id]: node() } as never, storage: new MemoryStorage(), telemetry: "off" }));
-}
+const pub = live.pub();
+const { captured, decrypt, send, settled, sleep, timed, allowed, artifact } = live;
+const addr = (r: Role) => live.addressOf(r);
+const sdkFor = (r: Role) => live.sdkFor(r);
+const deploy = (name: string) => live.deploy("TREASURY", name);
+const decryptAs = (r: Role, delegator: Address, handle: Hex, contract: Address) => decrypt(r, handle, contract, delegator);
 
 const evidence: Record<string, any> = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { chainId: CHAIN.id };
 const save = (step: string, v: unknown) => {
@@ -59,78 +43,10 @@ const save = (step: string, v: unknown) => {
   console.log(redact(JSON.stringify({ [step]: v }, (_k, x) => (typeof x === "bigint" ? x.toString() : x), 2)));
 };
 
-/** The only way this file sends a transaction. Refuses any chain but 97. */
-async function send(r: Role, to: Address | null, data: Hex, value = 0n, gas?: bigint) {
-  const id = await pub.getChainId();
-  if (id !== CHAIN.id) throw new Error(`refusing to send: chain ${id} is not ${CHAIN.id}`);
-  const hash = await wallet(r).sendTransaction({ to, data, value, ...(gas ? { gas } : {}) } as never);
-  const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 90_000 });
-  if (receipt.status !== "success" && !gas) throw new Error(`transaction reverted: ${hash}`);
-  return receipt;
-}
-const artifact = (name: string) => JSON.parse(readFileSync(`out/${name}.sol/${name}.json`, "utf8")) as { abi: Abi; bytecode: { object: Hex } };
-async function deploy(name: string) {
-  const r = await send("TREASURY", null, artifact(name).bytecode.object);
-  if (!r.contractAddress) throw new Error(`${name} was not deployed`);
-  return { address: r.contractAddress, tx: r.transactionHash, gas: r.gasUsed };
-}
-const timed = async <T>(f: () => Promise<T>) => {
-  const t = Date.now();
-  try {
-    return { ok: true as const, value: await f(), ms: Date.now() - t };
-  } catch (e) {
-    const x = e as Error & { code?: string };
-    return { ok: false as const, error: `${x.name}: ${errorMessage(e).slice(0, 220)}`, ms: Date.now() - t };
-  }
-};
-const decrypt = (r: Role, handle: Hex, contract: Address) => timed(async () => (await sdkFor(r).decryption.decryptValues([{ encryptedValue: handle, contractAddress: contract }]))[handle]);
-const decryptAs = (r: Role, delegator: Address, handle: Hex, contract: Address) =>
-  timed(async () => (await sdkFor(r).decryption.delegatedDecryptValues([{ encryptedValue: handle, contractAddress: contract }], delegator))[handle]);
-/**
- * Decrypt through the SDK while recording the signed relayer request, so it can be sent again with other amounts.
- * The signature covers contracts, key and time window, not the amounts. This bypasses the SDK's own checks, so a refusal
- * is the network's answer.
- */
-async function captured(r: Role, handle: Hex, contract: Address, o: { contracts?: Address[]; delegator?: Address } = {}) {
-  const sdk = sdkFor(r);
-  const realFetch = globalThis.fetch;
-  let req: { url: string; init: RequestInit } | undefined;
-  globalThis.fetch = (async (u: any, init?: RequestInit) => {
-    const link = String(u?.url ?? u);
-    if (init?.method === "POST" && link.includes("user-decrypt")) req = { url: link, init: { ...init } };
-    return realFetch(u, init);
-  }) as typeof fetch;
-  try {
-    const result = await timed(async () => {
-      if (o.contracts) await sdk.permits.grantPermit(o.contracts);
-      const input = [{ encryptedValue: handle, contractAddress: contract }];
-      return (o.delegator ? await sdk.decryption.delegatedDecryptValues(input, o.delegator) : await sdk.decryption.decryptValues(input))[handle];
-    });
-    const swap = (h: Hex, c: Address, polls?: number) => {
-      if (!req) throw new Error("no relayer request was recorded");
-      return relay(req, JSON.stringify({ ...JSON.parse(String(req.init.body)), handleContractPairs: [{ handle: h, contractAddress: c }] }), polls);
-    };
-    return { result, swap, endpoint: req ? new URL(req.url).pathname : null, fields: req ? Object.keys(JSON.parse(String(req.init.body))) : [] };
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-}
-const allowed = (h: Hex, a: Address) => pub.readContract({ ...ACL, functionName: "persistAllowed", args: [h, a] });
-/** RPC nodes can lag behind each other, so wait until a write shows in 6 reads in a row. Returns the wait in ms. */
-async function settled(read: () => Promise<boolean>, want: boolean) {
-  const t = Date.now();
-  for (let same = 0; same < 6; ) {
-    same = (await read()) === want ? same + 1 : 0;
-    if (Date.now() - t > 60_000) throw new Error(`the RPC did not show the change (${want}) within 60 s`);
-    if (same < 6) await sleep(150);
-  }
-  return Date.now() - t;
-}
 const need = (step: string) => {
   if (!evidence[step]) throw new Error(`run step "${step}" first`);
   return evidence[step];
 };
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const PAYMENTS = [1_250_000_000n, 980_000_000n, 2_475_500_000n, 310_250_000n, 1_600_000_000n]; // 6 decimals
 
@@ -445,8 +361,7 @@ async function revokeRun(label: string, owner: Role, scope: Address, contract: A
   const controlProbe = await c.swap(next(), contract); // the reused request does work while the delegation is active
 
   // Probes start when the revoke is broadcast, so the first ones land before its block and the rest after it.
-  if ((await pub.getChainId()) !== CHAIN.id) throw new Error("refusing to send: wrong chain");
-  const hash = await wallet(owner).sendTransaction({ to: CHAIN.acl, data: revokeData } as never);
+  const hash = await live.broadcast(owner, CHAIN.acl, revokeData);
   const raw = await Promise.all(
     schedule.map(async (wait) => {
       const handle = next();
@@ -474,27 +389,6 @@ async function revokeRun(label: string, owner: Role, scope: Address, contract: A
     lastAccepted: accepted.length ? Math.max(...accepted) : null, firstRefused: refused.length ? Math.min(...refused) : null, probes,
   };
   return { ...out, pass: judge(out) };
-}
-
-/**
- * Post a relayer job and poll it. "refused" is an explicit access refusal and "decrypted" means shares came back. A rate
- * limit, server error or timeout is "unclear", so it can never pass for a refusal.
- */
-async function relay(c: { url: string; init: RequestInit }, body: string, polls = 40) {
-  const post = await fetch(c.url, { ...c.init, body, signal: AbortSignal.timeout(30_000) });
-  let j: any = await post.json().catch(() => ({}));
-  const job = j?.result?.jobId ?? j?.jobId;
-  let status = post.status;
-  for (let i = 0; job && i < polls && (j?.status === "queued" || status === 202); i++) {
-    await sleep(1_000);
-    const g = await fetch(`${c.url}/${job}`, { headers: c.init.headers as never, signal: AbortSignal.timeout(30_000) });
-    status = g.status;
-    j = await g.json().catch(() => ({}));
-  }
-  const text = JSON.stringify(j).slice(0, 260);
-  const denied = /not_allowed|not_delegated|not allowed|not delegated|delegation/i.test(text);
-  const outcome = denied && (j?.status === "failed" || (status >= 400 && status < 500 && status !== 429)) ? "refused" : j?.status === "succeeded" ? "decrypted" : "unclear";
-  return { outcome, httpStatus: status, detail: outcome === "decrypted" ? "shares returned" : redact(text) };
 }
 
 const step = process.argv[2] ?? "";

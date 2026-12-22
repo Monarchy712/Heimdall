@@ -2,6 +2,7 @@
 import { Command } from "commander";
 import { pathToFileURL } from "node:url";
 import { checkFacts } from "./commands/facts.js";
+import type { CreateOptions } from "./commands/disclosure.js";
 import { probeRpc } from "./commands/rpc-probe.js";
 import { scan } from "./commands/scan.js";
 import { TAMPER_EVENTS, TAMPER_KINDS, tamper } from "./commands/tamper.js";
@@ -154,6 +155,64 @@ export function buildProgram(): Command {
         if (o.out) writeJson(o.out, r);
         conclude(`${r.verdict === "PASS" ? OK : NO} ${r.conclusion}`);
         return r.verdict === "PASS" ? ExitCode.OK : r.verdict === "FAIL" ? ExitCode.FAILED : ExitCode.RPC_CAPABILITY;
+      }),
+    );
+
+  const disclosure = program.command("disclosure").description("Show an auditor the total of some payments, and none of the payments");
+  // Loaded on demand: scan and verify must not need the signing and decryption libraries.
+  const load = () => import("./commands/disclosure.js");
+  disclosure
+    .command("deploy")
+    .description("Deploy ScopedDisclosure on chain 97 from a test wallet and save its address")
+    .option("--as <wallet>", "test wallet that pays", "TREASURY")
+    .action((o: { as: string }) =>
+      run(async () => {
+        loadDotEnv();
+        const [{ deploy }, { saveDeployment }] = await Promise.all([import("./lib/live.js"), import("./lib/deployments.js")]);
+        const d = await deploy(o.as, "ScopedDisclosure");
+        saveDeployment("ScopedDisclosure", d);
+        print(d);
+        conclude(`${OK} ScopedDisclosure is at ${d.address}.`);
+        return ExitCode.OK;
+      }),
+    );
+  disclosure
+    .command("create")
+    .description("Find every payment in a period on chain and show the auditor their total (chain 97, test wallets only)")
+    .requiredOption("--auditor <address>")
+    .requiredOption("--from <block>", "first block of the period")
+    .requiredOption("--to <block>", "last block of the period")
+    .option("--token <address>", "confidential token", CHAIN.cUSDCMock)
+    .option("--direction <in|out>", "payments to the holder, or from it", "in")
+    .option("--label <text>", "PUBLIC text of at most 32 bytes; never put anything secret in it", "")
+    .option("--as <wallet>", "test wallet that is the holder", "TREASURY")
+    .option("--batch <n>", "amounts per transaction", "100")
+    .option("--resume <id>", "continue an unfinished disclosure")
+    .action((o: Omit<CreateOptions, "from" | "to" | "batch"> & { from: string; to: string; batch: string }) =>
+      run(async () => {
+        loadDotEnv();
+        const batch = Number(o.batch);
+        if (!Number.isInteger(batch) || batch < 1 || batch > 120) throw new UsageError("--batch must be from 1 to 120");
+        if (o.direction !== "in" && o.direction !== "out") throw new UsageError("--direction must be in or out");
+        const r = await (await load()).create({ ...o, from: Number(o.from), to: Number(o.to), batch }, sources());
+        print(r);
+        conclude(`${OK} Disclosure ${r.id}: the auditor can read the total of ${r.amounts} payments, and none of them. Next: npm run heimdall -- disclosure check ${r.id}`);
+        return ExitCode.OK;
+      }),
+    );
+  disclosure
+    .command("check")
+    .description("Compare a disclosure with the chain's history: is every payment of the period in the total, and nothing else?")
+    .argument("<id>")
+    .option("--out <file>", "write the JSON here as well")
+    .action((id: string, o: { out?: string }) =>
+      run(async () => {
+        loadDotEnv();
+        const r = await (await load()).check(id, sources());
+        print(r);
+        if (o.out) writeJson(o.out, r);
+        conclude(`${r.result === "COMPLETE" ? OK : NO} ${r.conclusion}`);
+        return r.result === "COMPLETE" ? ExitCode.OK : ExitCode.FAILED;
       }),
     );
 

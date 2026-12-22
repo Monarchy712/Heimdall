@@ -89,3 +89,25 @@ export async function updateTape(all: Source[], to?: number, dir = TAPE_DIR): Pr
   const tape = appendSegment(old, logs, { block: target, hash: h.hash, timestamp: Number(h.timestamp) }, meta, source.name, dir);
   return { tape, added: logs.length, calls, builtFrom: source.name };
 }
+
+/** The events after the tape's last block, in memory only. `step` rounds the end down, so that runs share downloads. */
+export interface Live {
+  block: number;
+  hash: Hex;
+  timestamp: number;
+  logs: SlimLog[];
+  meta: Meta;
+}
+export async function eventsSince(tape: Tape, s: Source, step = 1): Promise<Live> {
+  const { pinned } = tape.manifest;
+  const head = Number(await s.rpc.blockNumber("finalized"));
+  const block = Math.max(pinned.block, head - (head % step));
+  const h = await s.rpc.getBlockHeader(BigInt(block));
+  const at = { block, hash: h.hash, timestamp: Number(h.timestamp) };
+  if (block === pinned.block) return { ...at, logs: [], meta: tape.meta };
+  const { logs } = await downloadEvents(s, pinned.block + 1, block);
+  // Only addresses that the tape has never seen need a look; the others keep what the tape says about them.
+  const seen = new Set<string>(addressesIn(tape.logs).all);
+  const fresh = await readMeta(s.rpc, logs, BigInt(block), addressesIn(logs).all.filter((a) => !seen.has(a)));
+  return { ...at, logs, meta: { contracts: [...tape.meta.contracts, ...fresh.contracts], tokens: { ...fresh.tokens, ...tape.meta.tokens } } };
+}

@@ -1,7 +1,7 @@
 import { describe, low, toEvent, type Addr, type Ev } from "../core/events.js";
 import { exposure, ownValues } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
-import { readTape, type Meta, type Tape } from "../core/tape.js";
+import { readTape, type Tape } from "../core/tape.js";
 import { compareLists, firstAnswer, scope, verifyStates, type Checkpoint, type Mismatch, type Pairs, type StateSource } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { canonicalHash } from "../lib/canonical.js";
@@ -15,7 +15,7 @@ import { slim, TOKEN_TOPICS, type SlimLog } from "../lib/windows.js";
 import { VERSION } from "../version.js";
 import { basis, requireAddress, type Basis } from "./scan.js";
 import { aclEvents, receipts, tokenEvents, wholeBlocks } from "./second.js";
-import { addressesIn, downloadEvents, readMeta } from "./tape.js";
+import { eventsSince, type Live } from "./tape.js";
 
 export interface VerifyReport {
   tool: string;
@@ -58,8 +58,8 @@ type Listed = Promise<{ logs: SlimLog[]; calls: number }>;
 export interface Providers {
   /** in order of preference, independent ones first */
   states: StateSource[];
-  /** events after `from - 1` up to a recent finalized block, from the kind of source that builds tapes */
-  since(from: number): Promise<{ block: number; hash: Hex; timestamp: number; logs: SlimLog[]; meta: Meta }>;
+  /** events after the tape's last block up to a recent finalized one, from the kind of source that builds tapes */
+  since(): Promise<Live>;
   /** the second, independent event list */
   logs: { name: string; acl(from: number, to: number): Listed; tokens(tokens: Addr[], from: number, to: number): Listed } | null;
   /** in order of preference, independent ones first */
@@ -116,7 +116,7 @@ const STEP = 1_000;
 
 /** The real providers: the configured ones, then the public keyless ones that pass the history guard. */
 export async function connect(all: Source[], tape: Tape, extra: Source[] = publicSources()): Promise<Providers & { calls: () => number; names: string[] }> {
-  const { builtFrom, fromBlock, pinned } = tape.manifest;
+  const { builtFrom, fromBlock } = tape.manifest;
   const checked = await checkSources([...all, ...extra]);
   const full = checked.filter((c) => c.history.ok).map((c) => c.source);
   if (!full.length) throw new HistoryError(`no RPC holds chain history back to block ${CHAIN.aclDeployBlock}`);
@@ -138,21 +138,10 @@ export async function connect(all: Source[], tape: Tape, extra: Source[] = publi
     names: full.map((s) => s.name),
     calls: () => [...views.values()].reduce((n, v) => n + v.calls(), 0),
     states,
-    async since(from) {
+    async since() {
       const s = full.find((x) => x.openLogs);
       if (!s || s === second) throw new Error("no second provider serves open log queries");
-      const head = Number(await s.rpc.blockNumber("finalized"));
-      const block = Math.max(pinned.block, head - (head % STEP));
-      const h = await s.rpc.getBlockHeader(BigInt(block));
-      if (block < from) return { block, hash: h.hash, timestamp: Number(h.timestamp), logs: [], meta: tape.meta };
-      const { logs } = await downloadEvents(s, from, block);
-      // Only addresses that the tape has never seen need a look; the others keep what the tape says about them.
-      const known = addressesIn(tape.logs);
-      const seen = new Set<string>([...known.all, ...known.tokens]);
-      const fresh = addressesIn(logs).all.filter((a) => !seen.has(a));
-      const extraMeta = await readMeta(s.rpc, logs, BigInt(block), fresh);
-      const meta = { contracts: [...tape.meta.contracts, ...extraMeta.contracts], tokens: { ...extraMeta.tokens, ...tape.meta.tokens } };
-      return { block, hash: h.hash, timestamp: Number(h.timestamp), logs, meta };
+      return eventsSince(tape, s, STEP);
     },
     logs: second ? { name: second.name, acl: (from, to) => aclEvents(second, from, to), tokens: (tokens, from, to) => tokenEvents(second, tokens, from, to) } : null,
     receipts: order.map((s) => ({ name: s.name, independent: independent(s), of: async (hashes) => (await receipts(s, hashes)).logs, blocks: (blocks) => wholeBlocks(s, blocks) })),
@@ -183,7 +172,7 @@ export async function verifyWith(address: string, tape: Tape, p: Providers, o: V
   };
 
   // The tape ends at a block whose state many providers no longer keep, so the list is extended to a recent one.
-  const live = await p.since(pinned.block + 1).catch((e: unknown) => skip("events since the tape", e));
+  const live = await p.since().catch((e: unknown) => skip("events since the tape", e));
   const logs = live ? [...tape.logs, ...live.logs] : tape.logs;
   const meta = live?.meta ?? tape.meta;
   const to = live?.block ?? pinned.block;

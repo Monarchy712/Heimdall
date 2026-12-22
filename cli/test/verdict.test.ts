@@ -34,7 +34,7 @@ const inRange = (from: number, to: number) => truth.filter((l) => l[0] >= from &
 /** Providers that always tell the truth. The builder's list of new events can be tampered with. */
 const providers = (o: Partial<Providers> & { newEvents?: SlimLog[] } = {}): Providers => ({
   states: [independent, builder],
-  since: async (from) => ({ block: LIVE, hash: `0x${LIVE.toString(16).padStart(64, "0")}`, timestamp: timeOf(LIVE), logs: o.newEvents ?? inRange(from, LIVE), meta: m }),
+  since: async () => ({ block: LIVE, hash: `0x${LIVE.toString(16).padStart(64, "0")}`, timestamp: timeOf(LIVE), logs: o.newEvents ?? inRange(PINNED + 1, LIVE), meta: m }),
   logs: {
     name: "other",
     acl: async (from, to) => ({ logs: inRange(from, to).filter((l) => l[4] === CHAIN.acl.toLowerCase()), calls: 1 }),

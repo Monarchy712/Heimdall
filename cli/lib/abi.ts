@@ -64,6 +64,34 @@ export const TOKEN_ABI = parseAbi([
   "function underlying() view returns (address)",
 ]);
 
+/** src/ScopedDisclosure.sol. `cli/test/disclosure.test.ts` compares this with the compiled contract. */
+export const DISCLOSURE_ABI = parseAbi([
+  "event Opened(uint256 indexed id, address indexed holder, address indexed auditor, address token, uint8 direction, uint256 firstBlock, uint256 lastBlock, bytes32 label)",
+  "event Added(uint256 indexed id, bytes32[] amounts)",
+  "event Closed(uint256 indexed id, bytes32 total, uint256 count)",
+  "error BadAuditor(address auditor)",
+  "error BadPeriod(uint256 firstBlock, uint256 lastBlock)",
+  "error NotYourDisclosure(uint256 id)",
+  "error AlreadyClosed(uint256 id)",
+  "error NoAmounts()",
+  "error TooFewAmounts(uint256 count)",
+  "error EmptyAmount()",
+  "error AmountRepeated(bytes32 amount)",
+  "error AmountUsedBefore(bytes32 amount, uint256 id)",
+  "error AmountIsATotal(bytes32 amount)",
+  "error AmountIsPublic(bytes32 amount)",
+  "error HolderCannotRead(bytes32 amount)",
+  "error AuditorCanRead(bytes32 amount)",
+  "error AuditorIsDelegate(address delegator, address contractAddress)",
+  "function open(address auditor, address token, uint8 direction, uint256 firstBlock, uint256 lastBlock, bytes32 label) returns (uint256 id)",
+  "function add(uint256 id, bytes32[] amounts)",
+  "function close(uint256 id)",
+  "function count() view returns (uint256)",
+  "function disclosures(uint256 id) view returns (address holder, uint64 count, bool closed, address auditor, address token, bytes32 total)",
+  "function usedIn(bytes32 key) view returns (uint256 id)",
+  "function isTotal(bytes32 amount) view returns (bool)",
+]);
+
 const sel = (abi: readonly unknown[], name: string): Hex =>
   toEventSelector((abi as { type: string; name?: string }[]).find((x) => x.type === "event" && x.name === name) as never);
 
@@ -77,6 +105,9 @@ export const TOPIC = {
   TRANSFER_V2: sel(TOKEN_ABI_V2, "ConfidentialTransfer"),
   OPERATOR_V1: sel(TOKEN_ABI_V1, "OperatorSet"),
   OPERATOR_V2: sel(TOKEN_ABI_V2, "OperatorSet"),
+  OPENED: sel(DISCLOSURE_ABI, "Opened"),
+  ADDED: sel(DISCLOSURE_ABI, "Added"),
+  CLOSED: sel(DISCLOSURE_ABI, "Closed"),
   OBSERVER_SET: sel(OBSERVER_ABI, "ERC7984ObserverAccessObserverSet"),
 } as const;
 
