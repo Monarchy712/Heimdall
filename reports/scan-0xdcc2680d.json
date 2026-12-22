@@ -1,0 +1,189 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149947527,
+    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
+    "timestamp": 1797936812,
+    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
+    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
+    "events": 184378
+  },
+  "holder": "0xdcc2680deE7239F2e00F7c3CB0394961aAF772DD",
+  "tokens": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "amounts": 19,
+      "balances": 19,
+      "observer": null
+    }
+  ],
+  "canMove": [
+    {
+      "account": "0xabDdF16203A39311ec209D54d23E1e2b2d856b5E",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "2057-05-23 06:03 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock until 2057-05-23 06:03 UTC.",
+      "set": {
+        "block": 149717253,
+        "tx": "0xbe32eda64152e605855d37dda2e280f8a95642f7a795df2711b55872e57c6141"
+      }
+    }
+  ],
+  "delegates": [
+    {
+      "delegator": "0xdcc2680deE7239F2e00F7c3CB0394961aAF772DD",
+      "account": "0x38a5B85cBB547F6a757377fcDcB6Ca1d5504975d",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "scope": "cUSDCMock",
+      "until": "2027-01-20 09:12 UTC",
+      "count": {
+        "amounts": 19,
+        "balances": 19,
+        "appValues": 0
+      },
+      "reason": "You let it decrypt everything you can read on cUSDCMock, until 2027-01-20 09:12 UTC: 19 amounts and 19 balances so far.",
+      "set": {
+        "block": 149742436,
+        "tx": "0x490a24f24da03f83e7f9554653f8489cb8d84d7bc8b9ec036c1461f20c926038"
+      }
+    },
+    {
+      "delegator": "0xdcc2680deE7239F2e00F7c3CB0394961aAF772DD",
+      "account": "0x697FF29eb0569E203E997B22B05D14aB31b403F2",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "scope": "cUSDCMock",
+      "until": "2027-01-20 01:07 UTC",
+      "count": {
+        "amounts": 19,
+        "balances": 19,
+        "appValues": 0
+      },
+      "reason": "You let it decrypt everything you can read on cUSDCMock, until 2027-01-20 01:07 UTC: 19 amounts and 19 balances so far.",
+      "set": {
+        "block": 149677968,
+        "tx": "0x7a8c930f58b1b928056030f793a1802af4aae3bd57affc534b978feb9ed469f0"
+      }
+    }
+  ],
+  "tokenLevelReaders": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "readers": []
+    }
+  ],
+  "delegatesOfOthers": [],
+  "permanentAccess": [
+    {
+      "account": "0x38a5B85cBB547F6a757377fcDcB6Ca1d5504975d",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xabDdF16203A39311ec209D54d23E1e2b2d856b5E",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 3
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 19,
+        "balances": 19,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    }
+  ],
+  "public": {
+    "count": {
+      "amounts": 6,
+      "balances": 0,
+      "appValues": 0
+    },
+    "reasons": [
+      {
+        "text": "Unwrapping or burning cUSDCMock publishes the amount.",
+        "count": 6,
+        "example": {
+          "handle": "0x154c69df116a2c4335bb2fe650dc7ebb996d0a9ab0ff00000000000000610500",
+          "block": 149678113,
+          "tx": "0xdd4ce0323f1e44cc2f0cfad8b4c3c630557db212467ae8f58d495baef6293385"
+        }
+      }
+    ]
+  },
+  "apps": [
+    {
+      "app": "0xabDdF16203A39311ec209D54d23E1e2b2d856b5E",
+      "kind": "contract",
+      "yours": 3,
+      "shared": 0
+    }
+  ],
+  "notCounted": {
+    "expiredOperators": 1,
+    "endedDelegations": 0,
+    "operatorsOnTokensNeverHeld": 0,
+    "transfersWithAmountsUnknownToTheAcl": 0,
+    "transfersTheHolderCannotRead": 0
+  },
+  "summary": {
+    "needReview": 3,
+    "canMove": 1,
+    "canRead": 2,
+    "expectedAccounts": 3,
+    "publicValues": 6,
+    "conclusion": "3 accounts need review: 1 can move your tokens, 2 can read your amounts. 6 of your amounts are public."
+  },
+  "hashes": {
+    "report": "0x3ca84f66e33d8ecfe4117556b7dbcf69031af4ebe3e23890e697008f01b98c87"
+  }
+}

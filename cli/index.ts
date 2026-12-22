@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { checkFacts } from "./commands/facts.js";
 import { probeRpc } from "./commands/rpc-probe.js";
 import { scan } from "./commands/scan.js";
+import { TAMPER_KINDS, tamper } from "./commands/tamper.js";
 import { updateTape } from "./commands/tape.js";
 import { verify } from "./commands/verify.js";
 import { initWallets } from "./commands/wallets.js";
@@ -119,13 +120,17 @@ export function buildProgram(): Command {
     .argument("<address>")
     .option("--checkpoints <n>", "blocks to compare at", "12")
     .option("--every-account", "compare every value of the holder with every account the ACL has ever named")
+    .option("--tamper <kind>", `change one event in memory first, to see verify fail: ${TAMPER_KINDS.join(", ")}`)
     .option("--out <file>", "write the JSON here as well")
-    .action((address: string, o: { checkpoints: string; everyAccount?: boolean; out?: string }) =>
+    .action((address: string, o: { checkpoints: string; everyAccount?: boolean; tamper?: string; out?: string }) =>
       run(async () => {
         const n = Number(o.checkpoints);
         if (!Number.isInteger(n) || n < 2) throw new UsageError("--checkpoints must be a whole number of at least 2");
         loadDotEnv();
-        const r = await verify(address, sources(), { checkpoints: n, everyAccount: o.everyAccount });
+        const t = o.tamper ? tamper(readTape(), address, o.tamper) : null;
+        if (t) conclude(`Test run. Changed on purpose (${o.tamper}): ${t.event}${t.other ? ` and ${t.other}` : ""}`);
+        const checked = await verify(address, sources(), { checkpoints: n, everyAccount: o.everyAccount }, t?.tape);
+        const r = t ? { tampered: { kind: o.tamper, event: t.event, other: t.other }, ...checked } : checked;
         print(r);
         if (o.out) writeJson(o.out, r);
         conclude(`${r.verdict === "PASS" ? OK : NO} ${r.conclusion}`);

@@ -1,0 +1,5307 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149947527,
+    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
+    "timestamp": 1797936812,
+    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
+    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
+    "events": 184378
+  },
+  "holder": "0x143BE82DA60Efc434484900FcDF9ff78fCb5a280",
+  "tokens": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "amounts": 183,
+      "balances": 183,
+      "observer": null
+    }
+  ],
+  "canMove": [],
+  "delegates": [],
+  "tokenLevelReaders": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "readers": []
+    }
+  ],
+  "delegatesOfOthers": [],
+  "permanentAccess": [
+    {
+      "account": "0x7128eE2e42CbDe6CB0c0866c869d46255f6Ae0c7",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 907
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "183 contracts gave it access to 907 app values that they also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 907
+          },
+          "via": [
+            "0x010119cABb3F6b1FD5361E9377eb49eC383389fa",
+            "0x01834711Fe64b6a6B9ddc5E40b2F02860a6f2855",
+            "0x02794B2A6d152b6F4ae29AA2d58741d91885c7D3",
+            "0x0522E779Ca23149589e128a3eAcd0bc939269927",
+            "0x063Cc5B336F186DeF955A45a839F7D278173ADD2",
+            "0x067814b21588b79eaE1C0CE0200dE5aF91C8924a",
+            "0x090A982e162c3364E5b72d2eaed8B6977792d09c",
+            "0x0Ae87fC1a02bC6869AFc4a279403eb312e0304Fd",
+            "0x0Cd9c332d25daDfe97A909B8d27C473Cf5Fc99e8",
+            "0x0Ef2cC39bcfc3d54a1B763240D5603E2F2E75fa2",
+            "0x0d68889c5f866876e22A57f2336983B80185a418",
+            "0x0dfe0Bb0D9272b4A4e055bb38A729280800967bc",
+            "0x0eb19f349663768Fe3275b77062e54eE595234f8",
+            "0x104279E858110429D759904cBcC3E0647ed48C53",
+            "0x1226cEeEA2c048C4be8C092f452A4A980bec4720",
+            "0x12917888DA3d65c163Ef59307a119Ec0C3Fa7f84",
+            "0x12d8217f0cb61B01Faba415A2af64B091aEf758E",
+            "0x13B8ac2A6728A1021EA025e5a4302CE8CC834885",
+            "0x1484bFC53D82E2d23297f5DEa2A8B415B6825b70",
+            "0x1610A5Bd8866164384Ec9c92f48c38Ae8Ed4df2c",
+            "0x166813E42b8F1E4C01fD2bD289F38040A8a51F02",
+            "0x1818D209b42aa8477da12A05336Ae26304c19840",
+            "0x18e5ECCFa5be1d1B916Dd721372eEd3F69c8eEFB",
+            "0x19F56Ba3255151eb015b0665E7c12E51e0D6D440",
+            "0x1a5c6D434519Cb7f35c0684e51224a3f56eba434",
+            "0x1e4B0B9656177e48aCcBA6612B39e2aF3a8CaF96",
+            "0x1eB498eC95cD1F73Cd15ca5aAADa04420aC266D1",
+            "0x1ed68a0553876D97a3BF7bE8418c11AD689982C2",
+            "0x204bB7Fb01254AfEc5512C1eC2567D4FeC30cf14",
+            "0x216Fee6f009241E4904C61Aed330a591225fE8B0",
+            "0x241dfD062f7fc6342e00A5b9254687bd3ce02142",
+            "0x2441581df573A2e463c4fAb9F5EAe7AB3735BF25",
+            "0x253F54d285c67abc582FD17F548d19C8A2F6f5DE",
+            "0x27129AAd4bBB9Db05A5b99Fa98d7971Baf591eD3",
+            "0x2A2a646b690cEbdEA9faF59CeDDE8E1493EbCB09",
+            "0x2E295dC6C3ce35218043d2E77287BE3478932A89",
+            "0x2ca1afFa07355D9b29A7d09Cf7227dEcd8cFFd2F",
+            "0x2cb45f8FFD7A7B2E73403bEa197908695519EA2f",
+            "0x2d1633f0D125B3a71c6dFbeBF53245508a20F467",
+            "0x31bA903fa137221F19f9E5A8c756051730771d51",
+            "0x31eC931358A990E99a85e9915B108ccE91cc9c3f",
+            "0x334A097D1ADf718f1E509f61f50FEDFFb54fBdCf",
+            "0x33E4D650c4f605d2F7dB8Fc21aD7f3200B2356B3",
+            "0x3549aB517e819fCf3A81F80e98851B4503320D94",
+            "0x35e6A59352579e7CA83C4977b5a4dC8359b7df46",
+            "0x36853302c2CaF7dDFb41bd5948Dc930E9A87f41F",
+            "0x39f054152E48d6D24133cb643594bB87719c207a",
+            "0x3B857376CfB0F5EF9Bd7a8A95796188f6C9D5284",
+            "0x3Bb01E17E7688Da19B6E6891F740299Cd5Bd6427",
+            "0x3DF8C69B4B00D350b8f7872964392e43BA73a0f4",
+            "0x3f7D8B412497018616A2285F98e2CECA31E9c915",
+            "0x405D9804b4b8b12223b4a6faAa74f40383BBf9D9",
+            "0x40a90850bb23F93420729dC0386425A94C6cD472",
+            "0x41e3AC682cDF0BF3E69B2830Fb42D90f4fe36718",
+            "0x49E1b48dd8A320BFCe5418F412E5fE616462A44A",
+            "0x4B0cEd7c66ffEd362e500D6680E2f1474C138c63",
+            "0x4C18b69aAc2FA5f418369f8f08c06DAD541c3A27",
+            "0x4C56Da44e551e4B4F1754F41dE90320f7f34D1D2",
+            "0x4DDCc4c7bB032e487359109E2C4f969868f4DB8c",
+            "0x4DF6731E06083E253bc577684Aa7A3DD23F58434",
+            "0x4E4983ADc2a2FeBFCBb005AfAe41D09452b9F409",
+            "0x4E9A3A931857fc3291d13ba10D3c7A2E6664864d",
+            "0x4F2065F7CAFC62E8E42Fd28D5307b7A6F6e931E6",
+            "0x4bFDd26a0D2FB18334FFA7ea89F6865681AF886F",
+            "0x4eC615f5963Ec067f45F2c8FB4D26391F26EDF4D",
+            "0x5081DceC32A3f39E28638144E284D7fa9111b04D",
+            "0x518Ab89e1BDdB2c20F0286E61D5b3dcE8182410D",
+            "0x53f532Dc27eFedbc2F38902aE644262CE04cc582",
+            "0x5430FEB8139405856a671FBcFC365071eD99c5B2",
+            "0x54D0D60b8e4c44d98D2948fcF161d9a71beEEa1A",
+            "0x5712D40F3e040A818f3c02e7867ceFa0616A15F4",
+            "0x5B1E4fc78fb5bC5F0eB6Fe7F9DF336d33c3F6618",
+            "0x5Ef6d7B2f242206Afb66126B87bD91505B63Fa51",
+            "0x5afa515E7De17Db85685220bD86cdf0b01970673",
+            "0x5b08b92852C131ACdE1DC30D20000326052867AE",
+            "0x5eD4aC94Be5115900973785C443F603e7De3e25e",
+            "0x601b3f50075F053A5Ece916b1420786a4E8D4393",
+            "0x60aE01ce23564223f0B1096cc36c6dB22102316a",
+            "0x620F14bF3171aE5969245b88a122AF5BbD0Bf8bC",
+            "0x62C2b9D05Af94eef6B1a3E7044e65E971FD5C1d6",
+            "0x64104D5efb30FccF46e8fFbcD1Bc03225bb67232",
+            "0x64D85Cd19C51F2D7995edB322B7574679D9760E5",
+            "0x6563E7F75D9372687E63461f8641C2D28Df91690",
+            "0x660de17280ACb54f5aB2Cd99948C5A097428cE45",
+            "0x687cc421eb5c8688BFe3e73E254bB21e5ec2297E",
+            "0x6951D6BBc32Ec3213Ef4C7F2ae29D40b9dD82127",
+            "0x6A9115474BDa9712cD3d26534aF8302e90DF826F",
+            "0x6e111eC20a684DA565503fB5e6e0180C2F5DE95A",
+            "0x7020e07bBb543ce9F9F2798D9Aa75D19f3Ac196E",
+            "0x72b69093e1760368D50186342bd101B59736f471",
+            "0x7574a2c98A7Ba9fd59A228d267143d9d72c30431",
+            "0x75b034C31b31297d2B112c0EdFc47C766D9477Bd",
+            "0x7901eF44B143372EC3e65b5443ee9767fd2118DA",
+            "0x791f40539b81e782541de8b2b0A6467c794B6DBE",
+            "0x7C08504F12c7c7161B8396BD1A48f85920BcE253",
+            "0x7a7AcA23908D66EE61E4f6ee219cFFED0B6086C3",
+            "0x8324ff24BB66a3576e0072F4BAbdFF98f1ec1e34",
+            "0x8347244314d511Efb610e100f8529cb96da0d0ef",
+            "0x840D6Aeca00FF42dE03F1B70f5757cf1f19C2d33",
+            "0x865C54f9a645DBF1ce697145838edA29eFC8Be6F",
+            "0x866803f3D368c8E8cc4A67395D1Fda77b2487690",
+            "0x86b183475FDffd4420F9CeC45EBcaF240a060b52",
+            "0x86cAd3659ebB3807cf845C2C724E3C00d28a343B",
+            "0x89f4296C7e0D87BE914B42141d803F8CF84eefD9",
+            "0x8B22727C9b0597638340971e23c637dd63336AE8",
+            "0x8F4184D1B812bBa42A58591A5a090c1477650f24",
+            "0x8b1A811a6645E389FE49DE374f60999aCBD6C8fC",
+            "0x8cC77fc59091080b9D5B1044DBC861A48398b847",
+            "0x9066a66245d78b6526D4adE35086d0710e604EA3",
+            "0x943Aa611bc8fD16798c8a8952bf0b79038Ff19a7",
+            "0x94D4846e45eCA4908099Fb1E0e06954E76De2365",
+            "0x95d1E89E6681dD9ce944b2d37E88f19AC44E945E",
+            "0x95f7CD576D390367CbcE8d0986c507e67E5bE6d9",
+            "0x96dd6D619Ac960f9Ae5Af5949a5D72116e3A9F05",
+            "0x97B65893EFe41B0e282286D01C52ffEEfFef15b8",
+            "0x9901964FF683BC3CE9cc13D9066071dEF723F5E3",
+            "0x9Ab888Cf1c23E36e10324C6aDBCDC47D8720C590",
+            "0x9D20aaE915e4ae6Bb386652973e8CFd65D8b7D48",
+            "0x9EdAf20AEd288c4c0fB365D247703884545520E0",
+            "0x9F372CC3D30C6152044503bBa231b092e44015E6",
+            "0x9feca00329ce708A77993e07c8bb687df04cD1e3",
+            "0xA00b75BB33Fb92B1e45902B14339538e00B23F23",
+            "0xA421BE469ca4eb8885D5566754D384efBec7F9Ee",
+            "0xA52c56a299B34bA8Bfc12d955B3Ad6aF6eEcA33A",
+            "0xAF5De896f906c9Acda9c69A68b9b714dC262623C",
+            "0xAccC3977C76Bbb33Aa7B5991ca18084cCedCb560",
+            "0xB28D009978e27762f1cdD155584D9b58e228885A",
+            "0xBbabA493fB8417f0fe78A0bF838C6Ad400e64Ad3",
+            "0xCFD69f33eE91073DB1Db347b1E659Cc31712F452",
+            "0xD0B86Aa610fB4a833F8dC70272C80BCB4243196b",
+            "0xD15f30da7bB3Ac9D84B0efBCf7554a0842238AC3",
+            "0xD6687135c1D54ECA3cF6f284363043f968Af3608",
+            "0xD7339D6f5478888e2d0B4D16e9706366FF58bBe7",
+            "0xD744a36BBF7256dC80f3929012940826e387a2c9",
+            "0xDb0c804c447666b1fCe9077306c7eF8e0cE723EB",
+            "0xDb88A3f7f8297bB7e35993520641c39e25eeE9f6",
+            "0xE069ffeE9Fd376C24650D889FfAD9fb99061b36A",
+            "0xE27D36Ce5d7386E85061104a28da46B76220F5fF",
+            "0xE9FF8F0b0F3A48dCEfEf932f61195C1FE681a6E3",
+            "0xF2a2DF57488761Db6a46A9f137D166B47a3aE1B3",
+            "0xF3D657db99E61218291AB9e048B9834450bDf2A9",
+            "0xF3ccE0C987C64E9b5e105b5dEd70aBf134fc2628",
+            "0xF62db9eD9Cae46d7ECBa8D6c9826420e86Ce7FEB",
+            "0xF8638D0195588B8D5Fc88De3f7C14C00655D2A89",
+            "0xF9B6F395Ca3F6f102196A0308f6cF8c10aA117A5",
+            "0xF9D0a5E9C205Fa38300d82Ad61f8ff2176d7Ba62",
+            "0xFcd9233073454E03dbC8c0f181626b92bc7065C6",
+            "0xFd48035a4e30A0a338550B186678bE5138551044",
+            "0xFe39f542C2D534787c2DfcBB8F3f91D53b202d93",
+            "0xa667b38d705e781ffB0f68a357fdcFdbC0d68c8C",
+            "0xa773AB47B1b8179518f037002b7247d26947DdAf",
+            "0xa7dA6259080F7736b365849D33f69586f13D64C7",
+            "0xaAc8c53a3e232c41AE41843b32B3f80feE52e2B5",
+            "0xb4e370946bcbd3a413310d3003De75CF2F178E3C",
+            "0xb66A5EE79a5e8e17aF9b04679bb63295e34086e7",
+            "0xbF7e89cCcE52C42001696347BaEFb12790EB324D",
+            "0xc0269210F66Ae418DE2fE6d1E128763721e30eD0",
+            "0xc546399fad578FFB2B09dEe34E89dF412dD8c920",
+            "0xc7FEc8C1234a949bA847AA9F9CA272cAE6fE67De",
+            "0xcE56657BBb12FC228a3f85Fb765c3DB8aB134788",
+            "0xcF99E10be35d72fC66FCD1D44DC46795e67d9F11",
+            "0xce7319d54362602e10d7d72a5dde06234306d2e2",
+            "0xd070887a5d276E1782F8afA4450d6F012D41b435",
+            "0xd4Eb36F712A4BcbbF8BF4C5C6A2De8B24d31b7cd",
+            "0xd5b2f5804f6Dc98B45D56779fBb613d2b2505401",
+            "0xd7bfE67Ad9473e1B423CAA3A23A5cB947958d2ec",
+            "0xdCf153337940080092b7eafc42535F36F69B0ff2",
+            "0xdbf93865260030FCFc5d8d6c3d5Ef365d410c4b5",
+            "0xe15bfA7645ca895e6ffcF562d24Bf5dE89f064CB",
+            "0xe508E42B4D85C77E33Df4F72B145985E392cb117",
+            "0xe7657060c0bceaecA5De4c9fFE88d3b8F553Ee5a",
+            "0xe8D5343F2A80DfB5F7445a05aA6cc5350b7fB04A",
+            "0xeCeca97daD019a7C49ec857A119aA21F118c064B",
+            "0xef5c5B34b65aE5c9e8b6ae445ef3bdC9F7F01a82",
+            "0xf114aF8A4E89576755c55cec4b4c5BB0479aE27f",
+            "0xf17c27D6103e1721F80808d94bADE94759f06D4A",
+            "0xf1E245515510F4AC28368C1414FDd6286386D869",
+            "0xf52850724E1964786b5c3C8073A6d0490d101dBd",
+            "0xf9b9c386d9793bC7F21e475B61EA040ba8FA91b9",
+            "0xfD312e779DFAD7B0cb9d2F8baFe7ACF5CfF82a38",
+            "0xfD61D5117E86aDB83443A9920BBfE4b9263D7dF4",
+            "0xfacE81cDC7d151BEf6a0a5F1aCAf551784C62C3C",
+            "0xfbFcF636Cc6d9587EE985231304784B2F0560414"
+          ],
+          "example": {
+            "handle": "0x86f673f1f07ac04a90f08fe7b9d0c1c23d7f122a8fff00000000000000610500",
+            "block": 149027979,
+            "tx": "0xd448f554ff8479ea86f481d66ce8379c5b0286a92b475ef3b6facc7c7cb1abbd"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xD95563a3752663aaB4887efDEA296c0016504E0A",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 1
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 1 app value, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 1
+          },
+          "via": [],
+          "example": {
+            "handle": "0xc0c6d31768fdf6cce487227c1c60090da2e92bee5eff00000000000000610500",
+            "block": 149042835,
+            "tx": "0x0d91ff8d28fd9bac7e084f452dcb64fc5934769700d83be826d6325122915eee"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xb23791A93AB54e199813773b6E0d9342a04079D1",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 1
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 1 app value, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 1
+          },
+          "via": [],
+          "example": {
+            "handle": "0x2a7359651de84db012b291d4e8bb343cedd9d2bf4eff00000000000000610500",
+            "block": 149027990,
+            "tx": "0x4d133c829bd850b84894f7c582cf626b859a36afa8d870305736063ee7a9e9f3"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x010119cABb3F6b1FD5361E9377eb49eC383389fa",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x01834711Fe64b6a6B9ddc5E40b2F02860a6f2855",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x02794B2A6d152b6F4ae29AA2d58741d91885c7D3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0522E779Ca23149589e128a3eAcd0bc939269927",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x063Cc5B336F186DeF955A45a839F7D278173ADD2",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x067814b21588b79eaE1C0CE0200dE5aF91C8924a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x090A982e162c3364E5b72d2eaed8B6977792d09c",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0Ae87fC1a02bC6869AFc4a279403eb312e0304Fd",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0Cd9c332d25daDfe97A909B8d27C473Cf5Fc99e8",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0Ef2cC39bcfc3d54a1B763240D5603E2F2E75fa2",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0d68889c5f866876e22A57f2336983B80185a418",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0dfe0Bb0D9272b4A4e055bb38A729280800967bc",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0eb19f349663768Fe3275b77062e54eE595234f8",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x104279E858110429D759904cBcC3E0647ed48C53",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1226cEeEA2c048C4be8C092f452A4A980bec4720",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x12917888DA3d65c163Ef59307a119Ec0C3Fa7f84",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x12d8217f0cb61B01Faba415A2af64B091aEf758E",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x13B8ac2A6728A1021EA025e5a4302CE8CC834885",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1484bFC53D82E2d23297f5DEa2A8B415B6825b70",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1610A5Bd8866164384Ec9c92f48c38Ae8Ed4df2c",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x166813E42b8F1E4C01fD2bD289F38040A8a51F02",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1818D209b42aa8477da12A05336Ae26304c19840",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x18e5ECCFa5be1d1B916Dd721372eEd3F69c8eEFB",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x19F56Ba3255151eb015b0665E7c12E51e0D6D440",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1a5c6D434519Cb7f35c0684e51224a3f56eba434",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1e4B0B9656177e48aCcBA6612B39e2aF3a8CaF96",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1eB498eC95cD1F73Cd15ca5aAADa04420aC266D1",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1ed68a0553876D97a3BF7bE8418c11AD689982C2",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x204bB7Fb01254AfEc5512C1eC2567D4FeC30cf14",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x216Fee6f009241E4904C61Aed330a591225fE8B0",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x241dfD062f7fc6342e00A5b9254687bd3ce02142",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x2441581df573A2e463c4fAb9F5EAe7AB3735BF25",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x253F54d285c67abc582FD17F548d19C8A2F6f5DE",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x27129AAd4bBB9Db05A5b99Fa98d7971Baf591eD3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x2A2a646b690cEbdEA9faF59CeDDE8E1493EbCB09",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x2E295dC6C3ce35218043d2E77287BE3478932A89",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x2ca1afFa07355D9b29A7d09Cf7227dEcd8cFFd2F",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x2cb45f8FFD7A7B2E73403bEa197908695519EA2f",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x2d1633f0D125B3a71c6dFbeBF53245508a20F467",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x31bA903fa137221F19f9E5A8c756051730771d51",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x31eC931358A990E99a85e9915B108ccE91cc9c3f",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x334A097D1ADf718f1E509f61f50FEDFFb54fBdCf",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x33E4D650c4f605d2F7dB8Fc21aD7f3200B2356B3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3549aB517e819fCf3A81F80e98851B4503320D94",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x35e6A59352579e7CA83C4977b5a4dC8359b7df46",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x36853302c2CaF7dDFb41bd5948Dc930E9A87f41F",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x39f054152E48d6D24133cb643594bB87719c207a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3B857376CfB0F5EF9Bd7a8A95796188f6C9D5284",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3Bb01E17E7688Da19B6E6891F740299Cd5Bd6427",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3DF8C69B4B00D350b8f7872964392e43BA73a0f4",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3f7D8B412497018616A2285F98e2CECA31E9c915",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x405D9804b4b8b12223b4a6faAa74f40383BBf9D9",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x40a90850bb23F93420729dC0386425A94C6cD472",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x41e3AC682cDF0BF3E69B2830Fb42D90f4fe36718",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x49E1b48dd8A320BFCe5418F412E5fE616462A44A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4B0cEd7c66ffEd362e500D6680E2f1474C138c63",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4C18b69aAc2FA5f418369f8f08c06DAD541c3A27",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4C56Da44e551e4B4F1754F41dE90320f7f34D1D2",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4DDCc4c7bB032e487359109E2C4f969868f4DB8c",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4DF6731E06083E253bc577684Aa7A3DD23F58434",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4E4983ADc2a2FeBFCBb005AfAe41D09452b9F409",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4E9A3A931857fc3291d13ba10D3c7A2E6664864d",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 2
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4F2065F7CAFC62E8E42Fd28D5307b7A6F6e931E6",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4bFDd26a0D2FB18334FFA7ea89F6865681AF886F",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4eC615f5963Ec067f45F2c8FB4D26391F26EDF4D",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5081DceC32A3f39E28638144E284D7fa9111b04D",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x518Ab89e1BDdB2c20F0286E61D5b3dcE8182410D",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x53f532Dc27eFedbc2F38902aE644262CE04cc582",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5430FEB8139405856a671FBcFC365071eD99c5B2",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 2
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x54D0D60b8e4c44d98D2948fcF161d9a71beEEa1A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 4
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5712D40F3e040A818f3c02e7867ceFa0616A15F4",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5B1E4fc78fb5bC5F0eB6Fe7F9DF336d33c3F6618",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5Ef6d7B2f242206Afb66126B87bD91505B63Fa51",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5afa515E7De17Db85685220bD86cdf0b01970673",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5b08b92852C131ACdE1DC30D20000326052867AE",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5eD4aC94Be5115900973785C443F603e7De3e25e",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x601b3f50075F053A5Ece916b1420786a4E8D4393",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x60aE01ce23564223f0B1096cc36c6dB22102316a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x620F14bF3171aE5969245b88a122AF5BbD0Bf8bC",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x62C2b9D05Af94eef6B1a3E7044e65E971FD5C1d6",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x64104D5efb30FccF46e8fFbcD1Bc03225bb67232",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x64D85Cd19C51F2D7995edB322B7574679D9760E5",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x6563E7F75D9372687E63461f8641C2D28Df91690",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x660de17280ACb54f5aB2Cd99948C5A097428cE45",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x687cc421eb5c8688BFe3e73E254bB21e5ec2297E",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x6951D6BBc32Ec3213Ef4C7F2ae29D40b9dD82127",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x6A9115474BDa9712cD3d26534aF8302e90DF826F",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x6e111eC20a684DA565503fB5e6e0180C2F5DE95A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7020e07bBb543ce9F9F2798D9Aa75D19f3Ac196E",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x72b69093e1760368D50186342bd101B59736f471",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7574a2c98A7Ba9fd59A228d267143d9d72c30431",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x75b034C31b31297d2B112c0EdFc47C766D9477Bd",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7901eF44B143372EC3e65b5443ee9767fd2118DA",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x791f40539b81e782541de8b2b0A6467c794B6DBE",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7C08504F12c7c7161B8396BD1A48f85920BcE253",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7a7AcA23908D66EE61E4f6ee219cFFED0B6086C3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8324ff24BB66a3576e0072F4BAbdFF98f1ec1e34",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8347244314d511Efb610e100f8529cb96da0d0ef",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x840D6Aeca00FF42dE03F1B70f5757cf1f19C2d33",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x865C54f9a645DBF1ce697145838edA29eFC8Be6F",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x866803f3D368c8E8cc4A67395D1Fda77b2487690",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x86b183475FDffd4420F9CeC45EBcaF240a060b52",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x86cAd3659ebB3807cf845C2C724E3C00d28a343B",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x89f4296C7e0D87BE914B42141d803F8CF84eefD9",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8B22727C9b0597638340971e23c637dd63336AE8",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8F4184D1B812bBa42A58591A5a090c1477650f24",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8b1A811a6645E389FE49DE374f60999aCBD6C8fC",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8cC77fc59091080b9D5B1044DBC861A48398b847",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9066a66245d78b6526D4adE35086d0710e604EA3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x943Aa611bc8fD16798c8a8952bf0b79038Ff19a7",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x94D4846e45eCA4908099Fb1E0e06954E76De2365",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x95d1E89E6681dD9ce944b2d37E88f19AC44E945E",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x95f7CD576D390367CbcE8d0986c507e67E5bE6d9",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x96dd6D619Ac960f9Ae5Af5949a5D72116e3A9F05",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x97B65893EFe41B0e282286D01C52ffEEfFef15b8",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9901964FF683BC3CE9cc13D9066071dEF723F5E3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9Ab888Cf1c23E36e10324C6aDBCDC47D8720C590",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9D20aaE915e4ae6Bb386652973e8CFd65D8b7D48",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9EdAf20AEd288c4c0fB365D247703884545520E0",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9F372CC3D30C6152044503bBa231b092e44015E6",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9feca00329ce708A77993e07c8bb687df04cD1e3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xA00b75BB33Fb92B1e45902B14339538e00B23F23",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xA421BE469ca4eb8885D5566754D384efBec7F9Ee",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xA52c56a299B34bA8Bfc12d955B3Ad6aF6eEcA33A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xAF5De896f906c9Acda9c69A68b9b714dC262623C",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xAccC3977C76Bbb33Aa7B5991ca18084cCedCb560",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xB28D009978e27762f1cdD155584D9b58e228885A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xBbabA493fB8417f0fe78A0bF838C6Ad400e64Ad3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xCFD69f33eE91073DB1Db347b1E659Cc31712F452",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xD0B86Aa610fB4a833F8dC70272C80BCB4243196b",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xD15f30da7bB3Ac9D84B0efBCf7554a0842238AC3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xD6687135c1D54ECA3cF6f284363043f968Af3608",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xD7339D6f5478888e2d0B4D16e9706366FF58bBe7",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xD744a36BBF7256dC80f3929012940826e387a2c9",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xDb0c804c447666b1fCe9077306c7eF8e0cE723EB",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xDb88A3f7f8297bB7e35993520641c39e25eeE9f6",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xE069ffeE9Fd376C24650D889FfAD9fb99061b36A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xE27D36Ce5d7386E85061104a28da46B76220F5fF",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xE9FF8F0b0F3A48dCEfEf932f61195C1FE681a6E3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xF2a2DF57488761Db6a46A9f137D166B47a3aE1B3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xF3D657db99E61218291AB9e048B9834450bDf2A9",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xF3ccE0C987C64E9b5e105b5dEd70aBf134fc2628",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xF62db9eD9Cae46d7ECBa8D6c9826420e86Ce7FEB",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xF8638D0195588B8D5Fc88De3f7C14C00655D2A89",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xF9B6F395Ca3F6f102196A0308f6cF8c10aA117A5",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xF9D0a5E9C205Fa38300d82Ad61f8ff2176d7Ba62",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xFcd9233073454E03dbC8c0f181626b92bc7065C6",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xFd48035a4e30A0a338550B186678bE5138551044",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xFe39f542C2D534787c2DfcBB8F3f91D53b202d93",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xa667b38d705e781ffB0f68a357fdcFdbC0d68c8C",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xa773AB47B1b8179518f037002b7247d26947DdAf",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xa7dA6259080F7736b365849D33f69586f13D64C7",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xaAc8c53a3e232c41AE41843b32B3f80feE52e2B5",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xb4e370946bcbd3a413310d3003De75CF2F178E3C",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xb66A5EE79a5e8e17aF9b04679bb63295e34086e7",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 183,
+        "balances": 183,
+        "appValues": 361
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbF7e89cCcE52C42001696347BaEFb12790EB324D",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xc0269210F66Ae418DE2fE6d1E128763721e30eD0",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xc546399fad578FFB2B09dEe34E89dF412dD8c920",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xc7FEc8C1234a949bA847AA9F9CA272cAE6fE67De",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xcE56657BBb12FC228a3f85Fb765c3DB8aB134788",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xcF99E10be35d72fC66FCD1D44DC46795e67d9F11",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xce7319d54362602e10d7d72a5dde06234306d2e2",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xd070887a5d276E1782F8afA4450d6F012D41b435",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xd4Eb36F712A4BcbbF8BF4C5C6A2De8B24d31b7cd",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xd5b2f5804f6Dc98B45D56779fBb613d2b2505401",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xd7bfE67Ad9473e1B423CAA3A23A5cB947958d2ec",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xdCf153337940080092b7eafc42535F36F69B0ff2",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xdbf93865260030FCFc5d8d6c3d5Ef365d410c4b5",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xe15bfA7645ca895e6ffcF562d24Bf5dE89f064CB",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xe508E42B4D85C77E33Df4F72B145985E392cb117",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xe7657060c0bceaecA5De4c9fFE88d3b8F553Ee5a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xe8D5343F2A80DfB5F7445a05aA6cc5350b7fB04A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xeCeca97daD019a7C49ec857A119aA21F118c064B",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xef5c5B34b65aE5c9e8b6ae445ef3bdC9F7F01a82",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xf114aF8A4E89576755c55cec4b4c5BB0479aE27f",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xf17c27D6103e1721F80808d94bADE94759f06D4A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xf1E245515510F4AC28368C1414FDd6286386D869",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xf52850724E1964786b5c3C8073A6d0490d101dBd",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xf9b9c386d9793bC7F21e475B61EA040ba8FA91b9",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xfD312e779DFAD7B0cb9d2F8baFe7ACF5CfF82a38",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xfD61D5117E86aDB83443A9920BBfE4b9263D7dF4",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xfacE81cDC7d151BEf6a0a5F1aCAf551784C62C3C",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xfbFcF636Cc6d9587EE985231304784B2F0560414",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 7
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    }
+  ],
+  "public": {
+    "count": {
+      "amounts": 0,
+      "balances": 0,
+      "appValues": 0
+    },
+    "reasons": []
+  },
+  "apps": [
+    {
+      "app": "0x010119cABb3F6b1FD5361E9377eb49eC383389fa",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x01834711Fe64b6a6B9ddc5E40b2F02860a6f2855",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x02794B2A6d152b6F4ae29AA2d58741d91885c7D3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x0522E779Ca23149589e128a3eAcd0bc939269927",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x063Cc5B336F186DeF955A45a839F7D278173ADD2",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x067814b21588b79eaE1C0CE0200dE5aF91C8924a",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x090A982e162c3364E5b72d2eaed8B6977792d09c",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x0Ae87fC1a02bC6869AFc4a279403eb312e0304Fd",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x0Cd9c332d25daDfe97A909B8d27C473Cf5Fc99e8",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x0Ef2cC39bcfc3d54a1B763240D5603E2F2E75fa2",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x0d68889c5f866876e22A57f2336983B80185a418",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x0dfe0Bb0D9272b4A4e055bb38A729280800967bc",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x0eb19f349663768Fe3275b77062e54eE595234f8",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x104279E858110429D759904cBcC3E0647ed48C53",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1226cEeEA2c048C4be8C092f452A4A980bec4720",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x12917888DA3d65c163Ef59307a119Ec0C3Fa7f84",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x12d8217f0cb61B01Faba415A2af64B091aEf758E",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x13B8ac2A6728A1021EA025e5a4302CE8CC834885",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1484bFC53D82E2d23297f5DEa2A8B415B6825b70",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1610A5Bd8866164384Ec9c92f48c38Ae8Ed4df2c",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x166813E42b8F1E4C01fD2bD289F38040A8a51F02",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1818D209b42aa8477da12A05336Ae26304c19840",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x18e5ECCFa5be1d1B916Dd721372eEd3F69c8eEFB",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x19F56Ba3255151eb015b0665E7c12E51e0D6D440",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1a5c6D434519Cb7f35c0684e51224a3f56eba434",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1e4B0B9656177e48aCcBA6612B39e2aF3a8CaF96",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1eB498eC95cD1F73Cd15ca5aAADa04420aC266D1",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x1ed68a0553876D97a3BF7bE8418c11AD689982C2",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x204bB7Fb01254AfEc5512C1eC2567D4FeC30cf14",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x216Fee6f009241E4904C61Aed330a591225fE8B0",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x241dfD062f7fc6342e00A5b9254687bd3ce02142",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x2441581df573A2e463c4fAb9F5EAe7AB3735BF25",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x253F54d285c67abc582FD17F548d19C8A2F6f5DE",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x27129AAd4bBB9Db05A5b99Fa98d7971Baf591eD3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x2A2a646b690cEbdEA9faF59CeDDE8E1493EbCB09",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x2E295dC6C3ce35218043d2E77287BE3478932A89",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x2ca1afFa07355D9b29A7d09Cf7227dEcd8cFFd2F",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x2cb45f8FFD7A7B2E73403bEa197908695519EA2f",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x2d1633f0D125B3a71c6dFbeBF53245508a20F467",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x31bA903fa137221F19f9E5A8c756051730771d51",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x31eC931358A990E99a85e9915B108ccE91cc9c3f",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x334A097D1ADf718f1E509f61f50FEDFFb54fBdCf",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x33E4D650c4f605d2F7dB8Fc21aD7f3200B2356B3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x3549aB517e819fCf3A81F80e98851B4503320D94",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x35e6A59352579e7CA83C4977b5a4dC8359b7df46",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x36853302c2CaF7dDFb41bd5948Dc930E9A87f41F",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x39f054152E48d6D24133cb643594bB87719c207a",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x3B857376CfB0F5EF9Bd7a8A95796188f6C9D5284",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x3Bb01E17E7688Da19B6E6891F740299Cd5Bd6427",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x3DF8C69B4B00D350b8f7872964392e43BA73a0f4",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x3f7D8B412497018616A2285F98e2CECA31E9c915",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x405D9804b4b8b12223b4a6faAa74f40383BBf9D9",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x40a90850bb23F93420729dC0386425A94C6cD472",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x41e3AC682cDF0BF3E69B2830Fb42D90f4fe36718",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x49E1b48dd8A320BFCe5418F412E5fE616462A44A",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4B0cEd7c66ffEd362e500D6680E2f1474C138c63",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4C18b69aAc2FA5f418369f8f08c06DAD541c3A27",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4C56Da44e551e4B4F1754F41dE90320f7f34D1D2",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4DDCc4c7bB032e487359109E2C4f969868f4DB8c",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4DF6731E06083E253bc577684Aa7A3DD23F58434",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4E4983ADc2a2FeBFCBb005AfAe41D09452b9F409",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4F2065F7CAFC62E8E42Fd28D5307b7A6F6e931E6",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4bFDd26a0D2FB18334FFA7ea89F6865681AF886F",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x4eC615f5963Ec067f45F2c8FB4D26391F26EDF4D",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x5081DceC32A3f39E28638144E284D7fa9111b04D",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x518Ab89e1BDdB2c20F0286E61D5b3dcE8182410D",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x53f532Dc27eFedbc2F38902aE644262CE04cc582",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x5712D40F3e040A818f3c02e7867ceFa0616A15F4",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x5B1E4fc78fb5bC5F0eB6Fe7F9DF336d33c3F6618",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x5Ef6d7B2f242206Afb66126B87bD91505B63Fa51",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x5afa515E7De17Db85685220bD86cdf0b01970673",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x5b08b92852C131ACdE1DC30D20000326052867AE",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x5eD4aC94Be5115900973785C443F603e7De3e25e",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x601b3f50075F053A5Ece916b1420786a4E8D4393",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x60aE01ce23564223f0B1096cc36c6dB22102316a",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x620F14bF3171aE5969245b88a122AF5BbD0Bf8bC",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x62C2b9D05Af94eef6B1a3E7044e65E971FD5C1d6",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x64104D5efb30FccF46e8fFbcD1Bc03225bb67232",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x64D85Cd19C51F2D7995edB322B7574679D9760E5",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x6563E7F75D9372687E63461f8641C2D28Df91690",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x660de17280ACb54f5aB2Cd99948C5A097428cE45",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x687cc421eb5c8688BFe3e73E254bB21e5ec2297E",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x6951D6BBc32Ec3213Ef4C7F2ae29D40b9dD82127",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x6A9115474BDa9712cD3d26534aF8302e90DF826F",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x6e111eC20a684DA565503fB5e6e0180C2F5DE95A",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x7020e07bBb543ce9F9F2798D9Aa75D19f3Ac196E",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x72b69093e1760368D50186342bd101B59736f471",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x7574a2c98A7Ba9fd59A228d267143d9d72c30431",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x75b034C31b31297d2B112c0EdFc47C766D9477Bd",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x7901eF44B143372EC3e65b5443ee9767fd2118DA",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x791f40539b81e782541de8b2b0A6467c794B6DBE",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x7C08504F12c7c7161B8396BD1A48f85920BcE253",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x7a7AcA23908D66EE61E4f6ee219cFFED0B6086C3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x8324ff24BB66a3576e0072F4BAbdFF98f1ec1e34",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x8347244314d511Efb610e100f8529cb96da0d0ef",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x840D6Aeca00FF42dE03F1B70f5757cf1f19C2d33",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x865C54f9a645DBF1ce697145838edA29eFC8Be6F",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x866803f3D368c8E8cc4A67395D1Fda77b2487690",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x86b183475FDffd4420F9CeC45EBcaF240a060b52",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x86cAd3659ebB3807cf845C2C724E3C00d28a343B",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x89f4296C7e0D87BE914B42141d803F8CF84eefD9",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x8B22727C9b0597638340971e23c637dd63336AE8",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x8F4184D1B812bBa42A58591A5a090c1477650f24",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x8b1A811a6645E389FE49DE374f60999aCBD6C8fC",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x8cC77fc59091080b9D5B1044DBC861A48398b847",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x9066a66245d78b6526D4adE35086d0710e604EA3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x943Aa611bc8fD16798c8a8952bf0b79038Ff19a7",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x94D4846e45eCA4908099Fb1E0e06954E76De2365",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x95d1E89E6681dD9ce944b2d37E88f19AC44E945E",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x95f7CD576D390367CbcE8d0986c507e67E5bE6d9",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x96dd6D619Ac960f9Ae5Af5949a5D72116e3A9F05",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x97B65893EFe41B0e282286D01C52ffEEfFef15b8",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x9901964FF683BC3CE9cc13D9066071dEF723F5E3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x9Ab888Cf1c23E36e10324C6aDBCDC47D8720C590",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x9D20aaE915e4ae6Bb386652973e8CFd65D8b7D48",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x9EdAf20AEd288c4c0fB365D247703884545520E0",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x9F372CC3D30C6152044503bBa231b092e44015E6",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x9feca00329ce708A77993e07c8bb687df04cD1e3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xA00b75BB33Fb92B1e45902B14339538e00B23F23",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xA421BE469ca4eb8885D5566754D384efBec7F9Ee",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xA52c56a299B34bA8Bfc12d955B3Ad6aF6eEcA33A",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xAF5De896f906c9Acda9c69A68b9b714dC262623C",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xAccC3977C76Bbb33Aa7B5991ca18084cCedCb560",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xB28D009978e27762f1cdD155584D9b58e228885A",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xBbabA493fB8417f0fe78A0bF838C6Ad400e64Ad3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xCFD69f33eE91073DB1Db347b1E659Cc31712F452",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xD0B86Aa610fB4a833F8dC70272C80BCB4243196b",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xD15f30da7bB3Ac9D84B0efBCf7554a0842238AC3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xD6687135c1D54ECA3cF6f284363043f968Af3608",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xD7339D6f5478888e2d0B4D16e9706366FF58bBe7",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xD744a36BBF7256dC80f3929012940826e387a2c9",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xDb0c804c447666b1fCe9077306c7eF8e0cE723EB",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xDb88A3f7f8297bB7e35993520641c39e25eeE9f6",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xE069ffeE9Fd376C24650D889FfAD9fb99061b36A",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xE27D36Ce5d7386E85061104a28da46B76220F5fF",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xE9FF8F0b0F3A48dCEfEf932f61195C1FE681a6E3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xF2a2DF57488761Db6a46A9f137D166B47a3aE1B3",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xF3D657db99E61218291AB9e048B9834450bDf2A9",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xF3ccE0C987C64E9b5e105b5dEd70aBf134fc2628",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xF62db9eD9Cae46d7ECBa8D6c9826420e86Ce7FEB",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xF8638D0195588B8D5Fc88De3f7C14C00655D2A89",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xF9B6F395Ca3F6f102196A0308f6cF8c10aA117A5",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xF9D0a5E9C205Fa38300d82Ad61f8ff2176d7Ba62",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xFcd9233073454E03dbC8c0f181626b92bc7065C6",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xFd48035a4e30A0a338550B186678bE5138551044",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xFe39f542C2D534787c2DfcBB8F3f91D53b202d93",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xa667b38d705e781ffB0f68a357fdcFdbC0d68c8C",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xa773AB47B1b8179518f037002b7247d26947DdAf",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xa7dA6259080F7736b365849D33f69586f13D64C7",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xaAc8c53a3e232c41AE41843b32B3f80feE52e2B5",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xb4e370946bcbd3a413310d3003De75CF2F178E3C",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xb66A5EE79a5e8e17aF9b04679bb63295e34086e7",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xbF7e89cCcE52C42001696347BaEFb12790EB324D",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xc0269210F66Ae418DE2fE6d1E128763721e30eD0",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xc546399fad578FFB2B09dEe34E89dF412dD8c920",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xc7FEc8C1234a949bA847AA9F9CA272cAE6fE67De",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xcE56657BBb12FC228a3f85Fb765c3DB8aB134788",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xcF99E10be35d72fC66FCD1D44DC46795e67d9F11",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xce7319d54362602e10d7d72a5dde06234306d2e2",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xd070887a5d276E1782F8afA4450d6F012D41b435",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xd4Eb36F712A4BcbbF8BF4C5C6A2De8B24d31b7cd",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xd5b2f5804f6Dc98B45D56779fBb613d2b2505401",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xd7bfE67Ad9473e1B423CAA3A23A5cB947958d2ec",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xdCf153337940080092b7eafc42535F36F69B0ff2",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xdbf93865260030FCFc5d8d6c3d5Ef365d410c4b5",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xe15bfA7645ca895e6ffcF562d24Bf5dE89f064CB",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xe508E42B4D85C77E33Df4F72B145985E392cb117",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xe7657060c0bceaecA5De4c9fFE88d3b8F553Ee5a",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xe8D5343F2A80DfB5F7445a05aA6cc5350b7fB04A",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xeCeca97daD019a7C49ec857A119aA21F118c064B",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xef5c5B34b65aE5c9e8b6ae445ef3bdC9F7F01a82",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xf114aF8A4E89576755c55cec4b4c5BB0479aE27f",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xf17c27D6103e1721F80808d94bADE94759f06D4A",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xf1E245515510F4AC28368C1414FDd6286386D869",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xf52850724E1964786b5c3C8073A6d0490d101dBd",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xf9b9c386d9793bC7F21e475B61EA040ba8FA91b9",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xfD312e779DFAD7B0cb9d2F8baFe7ACF5CfF82a38",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xfD61D5117E86aDB83443A9920BBfE4b9263D7dF4",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xfacE81cDC7d151BEf6a0a5F1aCAf551784C62C3C",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0xfbFcF636Cc6d9587EE985231304784B2F0560414",
+      "kind": "contract",
+      "yours": 7,
+      "shared": 2
+    },
+    {
+      "app": "0x54D0D60b8e4c44d98D2948fcF161d9a71beEEa1A",
+      "kind": "contract",
+      "yours": 4,
+      "shared": 0
+    },
+    {
+      "app": "0x4E9A3A931857fc3291d13ba10D3c7A2E6664864d",
+      "kind": "contract",
+      "yours": 2,
+      "shared": 0
+    },
+    {
+      "app": "0x5430FEB8139405856a671FBcFC365071eD99c5B2",
+      "kind": "contract",
+      "yours": 2,
+      "shared": 0
+    }
+  ],
+  "notCounted": {
+    "expiredOperators": 0,
+    "endedDelegations": 0,
+    "operatorsOnTokensNeverHeld": 0,
+    "transfersWithAmountsUnknownToTheAcl": 0,
+    "transfersTheHolderCannotRead": 0
+  },
+  "summary": {
+    "needReview": 3,
+    "canMove": 0,
+    "canRead": 3,
+    "expectedAccounts": 184,
+    "publicValues": 0,
+    "conclusion": "3 accounts need review: 3 can read your amounts."
+  },
+  "hashes": {
+    "report": "0xbaac94f2f2e755ab027ef3b92918ecc53d96829594f2e14f75759d7e2cb0119b"
+  }
+}

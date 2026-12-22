@@ -1,0 +1,490 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149947527,
+    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
+    "timestamp": 1797936812,
+    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
+    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
+    "events": 184378
+  },
+  "holder": "0x45f1445C0e6359f1b3d9FcDb1175a03baF78Ed7d",
+  "tokens": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "amounts": 69,
+      "balances": 69,
+      "observer": null
+    }
+  ],
+  "canMove": [],
+  "delegates": [],
+  "tokenLevelReaders": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "readers": []
+    }
+  ],
+  "delegatesOfOthers": [],
+  "permanentAccess": [
+    {
+      "account": "0xf68fAdB689093bf2CC1d22887258aDe97Bf13A40",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 14
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 14 app values, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 14
+          },
+          "via": [],
+          "example": {
+            "handle": "0x306277e4d46b8ad2210df86137258e6c102256f76bff00000000000000610500",
+            "block": 149440284,
+            "tx": "0x00f93494b26984e3bc0d7f155ec7f24f1bede0b4f21942b433070ea9740d7c9e"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xDcd731eeA30244E0E5aaaeddB7ebF3BAe4EE0522",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 7,
+        "balances": 0,
+        "appValues": 2
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "re-share",
+          "text": "7 contracts shared 7 amounts with it.",
+          "count": {
+            "amounts": 7,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [
+            "0x6458bf6Ca12F9a428C4CD5311dc44D65fC4CA049",
+            "0x940f4Bb12D0bfaEdb5d9F1F3A8C78C51e4E2b9c0",
+            "0x9dFC6F8C19b52B1e43b8eac8545e3489811B05dE",
+            "0xA017a666FbeCbcA61bF526bD893A7EE7E5023a1a",
+            "0xB3Fe5D2189C31A8D7BeC1FE60dd8AFC7DeB34ae7",
+            "0xDf84a8E9d607E4bb9Ef124fE2F2E73e6eb2CD968",
+            "0xE6e99a33905111B675e98681b97602F6805EFDD7"
+          ],
+          "example": {
+            "handle": "0xf6e6ef038c6dd82c1304e19173fe261ae8bd50d8acff00000000000000610500",
+            "block": 149440165,
+            "tx": "0x743351ca2e6693b9e17942ebb6d6ee9d126beff37a3c8969ea5db81f243b17b6"
+          }
+        },
+        {
+          "code": "app-allowed",
+          "text": "2 contracts gave it access to 2 app values that they also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 2
+          },
+          "via": [
+            "0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53",
+            "0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808"
+          ],
+          "example": {
+            "handle": "0xe0c8ecd3d87deec7735dc56b58b5b32acb37212e9bff00000000000000610500",
+            "block": 149427375,
+            "tx": "0x818368b0588cc8a12cbb293f55c1175d996e929c79f040c166ca09798b5f9b39"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x8Ba74fa6F49b448EdfF56E4EeCFA9bDB27C1796b",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 5
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 5 app values, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 5
+          },
+          "via": [],
+          "example": {
+            "handle": "0x1d0e4e778390b4298494aeebb40554015546d9c0aeff00000000000000610500",
+            "block": 149407801,
+            "tx": "0xd9daf4fb6eaa62011840d93c434b79d0866fd8d056c0f2e8c3de0fc13b8c6ebe"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 14
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x28867a041B161ddcFD0d6E764383d4CE7356CD93",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 6
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 14
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x6458bf6Ca12F9a428C4CD5311dc44D65fC4CA049",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 13
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x940f4Bb12D0bfaEdb5d9F1F3A8C78C51e4E2b9c0",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 13
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9dFC6F8C19b52B1e43b8eac8545e3489811B05dE",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 13
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xA017a666FbeCbcA61bF526bD893A7EE7E5023a1a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 13
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xB3Fe5D2189C31A8D7BeC1FE60dd8AFC7DeB34ae7",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 13
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xDf84a8E9d607E4bb9Ef124fE2F2E73e6eb2CD968",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 13
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xE6e99a33905111B675e98681b97602F6805EFDD7",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 13
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 69,
+        "balances": 69,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    }
+  ],
+  "public": {
+    "count": {
+      "amounts": 20,
+      "balances": 0,
+      "appValues": 0
+    },
+    "reasons": [
+      {
+        "text": "Unwrapping or burning cUSDCMock publishes the amount.",
+        "count": 20,
+        "example": {
+          "handle": "0x1ddacbe575f1a8008c88251eba19b24975c69cd46eff00000000000000610500",
+          "block": 149428096,
+          "tx": "0xc01a7cb396adc4e651024df71bdb148ea4ffbc160a98dc71278631d4f5d16b18"
+        }
+      }
+    ]
+  },
+  "apps": [
+    {
+      "app": "0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53",
+      "kind": "contract",
+      "yours": 14,
+      "shared": 2
+    },
+    {
+      "app": "0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808",
+      "kind": "contract",
+      "yours": 14,
+      "shared": 2
+    },
+    {
+      "app": "0x6458bf6Ca12F9a428C4CD5311dc44D65fC4CA049",
+      "kind": "contract",
+      "yours": 13,
+      "shared": 2
+    },
+    {
+      "app": "0x940f4Bb12D0bfaEdb5d9F1F3A8C78C51e4E2b9c0",
+      "kind": "contract",
+      "yours": 13,
+      "shared": 2
+    },
+    {
+      "app": "0x9dFC6F8C19b52B1e43b8eac8545e3489811B05dE",
+      "kind": "contract",
+      "yours": 13,
+      "shared": 2
+    },
+    {
+      "app": "0xA017a666FbeCbcA61bF526bD893A7EE7E5023a1a",
+      "kind": "contract",
+      "yours": 13,
+      "shared": 2
+    },
+    {
+      "app": "0xB3Fe5D2189C31A8D7BeC1FE60dd8AFC7DeB34ae7",
+      "kind": "contract",
+      "yours": 13,
+      "shared": 2
+    },
+    {
+      "app": "0xDf84a8E9d607E4bb9Ef124fE2F2E73e6eb2CD968",
+      "kind": "contract",
+      "yours": 13,
+      "shared": 2
+    },
+    {
+      "app": "0xE6e99a33905111B675e98681b97602F6805EFDD7",
+      "kind": "contract",
+      "yours": 13,
+      "shared": 2
+    },
+    {
+      "app": "0x28867a041B161ddcFD0d6E764383d4CE7356CD93",
+      "kind": "contract",
+      "yours": 6,
+      "shared": 1
+    }
+  ],
+  "notCounted": {
+    "expiredOperators": 10,
+    "endedDelegations": 10,
+    "operatorsOnTokensNeverHeld": 0,
+    "transfersWithAmountsUnknownToTheAcl": 0,
+    "transfersTheHolderCannotRead": 0
+  },
+  "summary": {
+    "needReview": 3,
+    "canMove": 0,
+    "canRead": 3,
+    "expectedAccounts": 11,
+    "publicValues": 20,
+    "conclusion": "3 accounts need review: 3 can read your amounts. 20 of your amounts are public."
+  },
+  "hashes": {
+    "report": "0xb40dd705b938c2bd27b824bd1ed2df6b3373ae91b744a8064ab58e45924f3284"
+  }
+}

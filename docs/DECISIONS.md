@@ -45,3 +45,48 @@
 - **Date:** 2026-12-22. **Status:** Accepted, confirmed by the project owner
 - **Context:** Before our own tests, nobody had made a wildcard delegation on chain 97 (all 166,923 ACL events up to block 149,939,987).
 - **Decision:** The demo's wildcard delegation comes from our seeded treasury. Every place that shows it (report, web app, README, video) says it is seeded, never that it was found in the wild. Counts of wildcard delegations on the chain exclude our test wallets, or say that they include them.
+
+## ADR-008 The event history is a hashed tape in the repository
+- **Date:** 2026-12-22. **Status:** Accepted
+- **Context:** A report is only worth something if somebody else can reproduce it. Free RPCs refuse old history without warning, so a fresh clone cannot depend on them.
+- **Decision:** `data/tape/` holds every ACL event and every transfer, operator and observer event since the ACL's deployment, one JSON line per event in chain order, in gzip segments. `manifest.json` pins it to a finalized block (number, hash, timestamp) and gives the sha256 of the uncompressed lines over all segments, so the hash is the same whether the tape was built at once or in updates. Loading checks every hash, count and block range, and any difference is an error. `heimdall tape update` first checks that the pinned block is still on the chain, then adds a segment.
+- **Consequences:** `scan` needs no RPC. The tape is 5.1 MB for 184,378 events, well under the 50 MB limit for committing it.
+
+## ADR-009 What counts as the holder's value, and what is EXPECTED
+- **Date:** 2026-12-22. **Status:** Accepted
+- **Context:** One holder can have hundreds of grants, nearly all of them normal. Token events can be forged: any contract can emit a transfer event that names someone else's amount.
+- **Decision:**
+  1. A transfer amount is the holder's only if the contract that emitted the event is also the one that gave the holder access to it.
+  2. Any other value is the holder's own if the holder was the first wallet to get access. If another wallet came first, it is that wallet's value, shared with the holder, and is counted separately.
+  3. EXPECTED: the holder, the token contract, the other side of that same transfer, and the app that created a value, for that value only. Everything else is REVIEW with a reason in one sentence.
+  4. An account can be EXPECTED for one amount and REVIEW for another. The report gives both counts.
+- **Consequences:** "The app itself" is one role more than the owner's brief listed. Without it, every use of any app would be a finding. The app is still shown, under `apps`.
+
+## ADR-010 How `verify` stays independent
+- **Date:** 2026-12-22. **Status:** Accepted
+- **Context:** Checking only what the events mention is circular, and a provider that lost one event could also be asked to confirm its own list.
+- **Decision:** Two separate checks, with no tolerance in either.
+  1. **State.** At 12 blocks (the default), the rebuilt state is compared with the chain's view functions, for pairs that were never granted and for made-up addresses as well.
+  2. **Event list.** Every ACL event, the holder's operator events, and the receipts of every transaction that gave access to one of its values are fetched from the provider that did not build the tape, and compared field by field. Sampled whole blocks are compared through block receipts.
+  If the second provider cannot answer, the verdict is INCOMPLETE with exit code 3, never PASS.
+- **Consequences:** Neither check is enough alone. A dropped grant to an account that appears nowhere else is invisible to the state check, and only the second list finds it (`cli/test/verify.test.ts`). **Known limit:** the free second provider keeps state for only about 10,000 blocks, so the older checkpoints are answered by the provider that built the tape. Those answers come from contract state and not from its log index, but it is the same company. `run.independentCheckpoints` in each report says how many blocks the second provider answered.
+
+## ADR-011 The web app starts from a published snapshot (design for P5, not built)
+- **Date:** 2026-12-22. **Status:** Proposed
+- **Context:** There is no backend, and a browser cannot download the full history on every visit. The ACL does not index the handle, so new grants on a holder's old values cannot be found with a filter (ADR-005).
+- **Decision:**
+  1. Publish the tape split by holder as static files, plus one shared file with all delegations, all with hashes, next to the web app.
+  2. The app loads the holder's file, then fetches every ACL event since the snapshot's block, unfiltered, and runs the same reducer.
+  3. Every finding on screen is confirmed with a live view call before it is shown as true. If a call fails, the finding is marked as not confirmed.
+  4. The snapshot's block, time and hash are always visible.
+- **Size, measured on today's tape** (compressed; the last column multiplies by 10):
+
+  | | Today | At 10 times the volume |
+  |---|---|---|
+  | All 1,942 wallet files | 4.4 MB | 44 MB |
+  | Median wallet | 0.8 KB | 8 KB |
+  | 95th percentile | 5.7 KB | 57 KB |
+  | Largest wallet | 945 KB | 9.5 MB |
+  | Shared delegations file | 14 KB | 141 KB |
+
+- **Consequences:** The files fit on GitHub Pages. The new blocks are the harder part: the last day alone had 33,378 events. At roughly 0.6 KB of JSON each (an estimate from the field sizes) that is about 20 MB for a snapshot one day old, and 200 MB at 10 times the volume. So the snapshot has to be refreshed about every hour, which a scheduled GitHub Action can do without a backend. If the gap is too large, the app must say how old its data is instead of hiding it. To settle in P5: which public RPC a browser can use for unfiltered ACL logs.

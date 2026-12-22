@@ -1,0 +1,2222 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149947527,
+    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
+    "timestamp": 1797936812,
+    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
+    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
+    "events": 184378
+  },
+  "holder": "0xf2fa17aAbA2a45Dc1184Bf212c7AA3b923f36bC9",
+  "tokens": [
+    {
+      "token": "0x0Fd42Cf41e2eD767c642C4B5C01c1d33F5D705A1",
+      "symbol": "cTSLA-REG",
+      "amounts": 2,
+      "balances": 2,
+      "observer": null
+    },
+    {
+      "token": "0x3463922DfCb45217a3B2452ea99e10808042B64a",
+      "symbol": "cAAPL",
+      "amounts": 17,
+      "balances": 19,
+      "observer": null
+    },
+    {
+      "token": "0x3a72dc1211F4E856C0D227658B69437409586803",
+      "symbol": "cMSFT",
+      "amounts": 9,
+      "balances": 10,
+      "observer": null
+    },
+    {
+      "token": "0x3ABa8ef48dc5f37cD85185a7861e9B19400a2b34",
+      "symbol": "cMETA",
+      "amounts": 2,
+      "balances": 2,
+      "observer": null
+    },
+    {
+      "token": "0x42627Ab94ed73e2c42dB9F8d0A64B10E3C3CF204",
+      "symbol": "bsk0",
+      "amounts": 2,
+      "balances": 2,
+      "observer": null
+    },
+    {
+      "token": "0x527c667eD8596bc57A502b65013F4Cdf18c41AD8",
+      "symbol": "cTSLA",
+      "amounts": 30,
+      "balances": 32,
+      "observer": null
+    },
+    {
+      "token": "0x54d1FEE680b398c6aB1c0a22bddec518D2af1bFf",
+      "symbol": "cUSDT.AAA",
+      "amounts": 1,
+      "balances": 1,
+      "observer": null
+    },
+    {
+      "token": "0x5e204b67FA39fFBd36099EeD27ccE09032e13cbD",
+      "symbol": "bsk2",
+      "amounts": 2,
+      "balances": 2,
+      "observer": null
+    },
+    {
+      "token": "0x8073Bbf32Fb20f4533605d6c25bFB06Bbb70bb80",
+      "symbol": "bsk3",
+      "amounts": 2,
+      "balances": 2,
+      "observer": null
+    },
+    {
+      "token": "0x88102647DF7835DcDF86Aa8b0B549cA1ddd9D907",
+      "symbol": "bsk1",
+      "amounts": 3,
+      "balances": 3,
+      "observer": null
+    },
+    {
+      "token": "0xa3fB794254E65e143fa8508A983f14443e15825A",
+      "symbol": "cBTC",
+      "amounts": 4,
+      "balances": 4,
+      "observer": null
+    },
+    {
+      "token": "0xa996b3C21BCe30A604EE988D4ddfD5cfE93B7d5A",
+      "symbol": "clistaUSDC",
+      "amounts": 3,
+      "balances": 3,
+      "observer": null
+    },
+    {
+      "token": "0xAEC85ff1a1197c3c6B29966722bD88a80a282588",
+      "symbol": "cETH",
+      "amounts": 2,
+      "balances": 2,
+      "observer": null
+    },
+    {
+      "token": "0xB45901D09C46f0b1D049aA9DB471D29E39abf4A9",
+      "symbol": "cslisBNB",
+      "amounts": 10,
+      "balances": 10,
+      "observer": null
+    },
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "amounts": 46,
+      "balances": 50,
+      "observer": null
+    },
+    {
+      "token": "0xc80b62C50C285877040AC6Bb35E15406c7330287",
+      "symbol": "cTBOND27",
+      "amounts": 1,
+      "balances": 1,
+      "observer": null
+    },
+    {
+      "token": "0xcB6442eD3A8B005279B1372399d2e96474041CaC",
+      "symbol": "cNVDA",
+      "amounts": 13,
+      "balances": 15,
+      "observer": null
+    },
+    {
+      "token": "0xCD247f718a8f09D2da8Cf990D679a90E3B1dB52a",
+      "symbol": "cGOOGL",
+      "amounts": 17,
+      "balances": 19,
+      "observer": null
+    },
+    {
+      "token": "0xEA9f9C24fF65be22ADE55aa3f5a9B304f422E53D",
+      "symbol": "cAMZN",
+      "amounts": 13,
+      "balances": 15,
+      "observer": null
+    },
+    {
+      "token": "0xfb9cA37240b0Ca4b3D88D88C7a0b8C4aE11cDaDF",
+      "symbol": "bsk4",
+      "amounts": 1,
+      "balances": 1,
+      "observer": null
+    }
+  ],
+  "canMove": [
+    {
+      "account": "0x015897eD6775f01b8a83681Ad4D836F6E823Cb3b",
+      "kind": "contract",
+      "token": "cTSLA",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cTSLA, with no expiry.",
+      "set": {
+        "block": 149132597,
+        "tx": "0xfc4632cab9ba7ba84d35a30f6402100f817acdf65c6730da2c63a949e784e7aa"
+      }
+    },
+    {
+      "account": "0x015897eD6775f01b8a83681Ad4D836F6E823Cb3b",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
+      "set": {
+        "block": 149065642,
+        "tx": "0x90ee1c2f9dc54ba283486b6db0549fdef3bbc1609d3820580dd0e2652c13a0b9"
+      }
+    },
+    {
+      "account": "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+      "kind": "contract",
+      "token": "cAMZN",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cAMZN, with no expiry.",
+      "set": {
+        "block": 149192649,
+        "tx": "0x69873fb6a68112eaea55053022794c1b4c27b4f0da1a552e5922603149789a53"
+      }
+    },
+    {
+      "account": "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+      "kind": "contract",
+      "token": "cETH",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cETH, with no expiry.",
+      "set": {
+        "block": 148651384,
+        "tx": "0xbcf7dbf88e21876dd41422f17cb27400e4b2ab8ea0f0a342b3cfb92147baef44"
+      }
+    },
+    {
+      "account": "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+      "kind": "contract",
+      "token": "cGOOGL",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cGOOGL, with no expiry.",
+      "set": {
+        "block": 149192659,
+        "tx": "0xd25cc0e2a9d1f72fb164b636eaa80a5295f12b812e288785e145baf66e96cdfd"
+      }
+    },
+    {
+      "account": "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+      "kind": "contract",
+      "token": "cMSFT",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cMSFT, with no expiry.",
+      "set": {
+        "block": 149192669,
+        "tx": "0x59b5d28f6401ee710918e9736edc02b8b868e87d5b52d37f24c73e92ddc37850"
+      }
+    },
+    {
+      "account": "0x06a498fBb1f9d8D4EB6EF8E39eE33BC029fb0d16",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
+      "set": {
+        "block": 149145953,
+        "tx": "0x2dedd08d3f3c3db5ea5b4e56fcfa9b0dd7d0a98762ba1def4d920ea45a60ae37"
+      }
+    },
+    {
+      "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "token": "bsk0",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your bsk0, with no expiry.",
+      "set": {
+        "block": 148651561,
+        "tx": "0x434ac82e3898cdf309ea5cf57450ab5fae4f0b5cc61c4ca752a9a44ec240f66c"
+      }
+    },
+    {
+      "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "token": "cAAPL",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cAAPL, with no expiry.",
+      "set": {
+        "block": 148651422,
+        "tx": "0x17e6657a568201bde9486fa77ba1567d4d937a0f1b35c8485e3e37428fdc026a"
+      }
+    },
+    {
+      "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "token": "cETH",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cETH, with no expiry.",
+      "set": {
+        "block": 148651374,
+        "tx": "0x59d8a6c805d1e1b970ba262409e7d3713406a08297995851d395df70372451f7"
+      }
+    },
+    {
+      "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "token": "cNVDA",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cNVDA, with no expiry.",
+      "set": {
+        "block": 148651328,
+        "tx": "0x319a06e709dfbbf04883b64af89e484169f9acbb85bb2349fc91bd399081903b"
+      }
+    },
+    {
+      "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "token": "cTSLA",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cTSLA, with no expiry.",
+      "set": {
+        "block": 148651280,
+        "tx": "0xc7b73a002477d838ed8381d1aee60718b4bf15438da4f09ddb142b069e024baa"
+      }
+    },
+    {
+      "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
+      "set": {
+        "block": 148651469,
+        "tx": "0x73634dbb195dbb643628be3eb5ed15d37ed99f934d22fbbeb8603d47d760cf04"
+      }
+    },
+    {
+      "account": "0x4C5EbA1B746b7e51D658CB7ed8Ed3395b12081AA",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
+      "set": {
+        "block": 149236938,
+        "tx": "0xe739ff253728af662defb321eebb78b96a17f93cf896f25dbd121ee8e67edafc"
+      }
+    },
+    {
+      "account": "0x4C5EbA1B746b7e51D658CB7ed8Ed3395b12081AA",
+      "kind": "contract",
+      "token": "cslisBNB",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cslisBNB, with no expiry.",
+      "set": {
+        "block": 149234212,
+        "tx": "0x3aa5e3d98578bceb06194448b6eed3f5735d99d9485482d22ce697c98f148e93"
+      }
+    },
+    {
+      "account": "0x5BfDAFeC16bD5E4C48b489753002972642c35E41",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
+      "set": {
+        "block": 149235847,
+        "tx": "0x8af112753be232300a77dc3c59566c53dfb841387f5370b7dc6df3bb54bfdf01"
+      }
+    },
+    {
+      "account": "0x700a03b6a5027f77BD0a615E52128c719FBDC56E",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
+      "set": {
+        "block": 149149356,
+        "tx": "0x0a6d0ff32ba6d76a9e7573738f136324bec434fa336bfc34b01e20824d027407"
+      }
+    },
+    {
+      "account": "0x700a03b6a5027f77BD0a615E52128c719FBDC56E",
+      "kind": "contract",
+      "token": "clistaUSDC",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your clistaUSDC, with no expiry.",
+      "set": {
+        "block": 149149448,
+        "tx": "0xcb46bb57a1200acd2a482b7f989855f71791eb47107967a8bf388aa41a3ed456"
+      }
+    },
+    {
+      "account": "0x700a03b6a5027f77BD0a615E52128c719FBDC56E",
+      "kind": "contract",
+      "token": "cslisBNB",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cslisBNB, with no expiry.",
+      "set": {
+        "block": 149154214,
+        "tx": "0xb9ea22df94eff0d8a519fa5b5a9a95e70498d51d7a90789799f84470ec0b3c1e"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cAAPL",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cAAPL, with no expiry.",
+      "set": {
+        "block": 148862304,
+        "tx": "0x6c4ef9c247049579646f25eac4bd7d44bb4d484a42f5e40d80ae1ab181a5e6fd"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cAMZN",
+      "level": "REVIEW",
+      "until": "2027-01-16 07:30 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cAMZN until 2027-01-16 07:30 UTC.",
+      "set": {
+        "block": 148962857,
+        "tx": "0xe42318bfc9a69d353baa563bceab608c5d1962c8c10c2c6b5bf59c279e607b7b"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cBTC",
+      "level": "REVIEW",
+      "until": "2027-01-15 21:22 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cBTC until 2027-01-15 21:22 UTC.",
+      "set": {
+        "block": 148881866,
+        "tx": "0xfae432178861e017169b54d2b4379f03b53e5254da11d94cec6052cc795c1f13"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cGOOGL",
+      "level": "REVIEW",
+      "until": "2027-01-15 20:52 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cGOOGL until 2027-01-15 20:52 UTC.",
+      "set": {
+        "block": 148877913,
+        "tx": "0x622615f0c8320f3add9c86d124145d87b9f0498807d9e76c72215ef9ebd87493"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cMETA",
+      "level": "REVIEW",
+      "until": "2027-01-16 07:30 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cMETA until 2027-01-16 07:30 UTC.",
+      "set": {
+        "block": 148962800,
+        "tx": "0x92ba57c1538bd521a4c9bdc22c4361319635a53fc3d548bc5b1d993d87729ebb"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cMSFT",
+      "level": "REVIEW",
+      "until": "2027-01-16 07:30 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cMSFT until 2027-01-16 07:30 UTC.",
+      "set": {
+        "block": 148962827,
+        "tx": "0x1518d5d4937c7ff8c4c13ac70399de60ba12e2dad5c2b0ca700c44b0076c188c"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cNVDA",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cNVDA, with no expiry.",
+      "set": {
+        "block": 148862282,
+        "tx": "0xbd763627b54eca4da9bb69cd96f100224660b095f476ad19f291447d40feb275"
+      }
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cTSLA",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cTSLA, with no expiry.",
+      "set": {
+        "block": 148862292,
+        "tx": "0x4ff484b272229187095bcfed29f023222a5937b864d89e5970a092796f03dd28"
+      }
+    },
+    {
+      "account": "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b",
+      "kind": "contract",
+      "token": "bsk1",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your bsk1, with no expiry.",
+      "set": {
+        "block": 149158122,
+        "tx": "0x00086080badebeb601e4f114e158614c68f5f0a3b8b91ebf61ea5de87b4aabcb"
+      }
+    },
+    {
+      "account": "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b",
+      "kind": "contract",
+      "token": "bsk2",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your bsk2, with no expiry.",
+      "set": {
+        "block": 149162533,
+        "tx": "0x2820d38a7e552c772d6362dc0cfe154d643aececc0cc44f6112e9b38db68430e"
+      }
+    },
+    {
+      "account": "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b",
+      "kind": "contract",
+      "token": "bsk3",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your bsk3, with no expiry.",
+      "set": {
+        "block": 149194207,
+        "tx": "0xaa46f830eec3206a3eb0c10dc25071a58cc21450204b4fa2f7cf26f298327d0f"
+      }
+    },
+    {
+      "account": "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b",
+      "kind": "contract",
+      "token": "cTSLA",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cTSLA, with no expiry.",
+      "set": {
+        "block": 149130236,
+        "tx": "0xc313281ecd1dcfc9bf81f3e58416c0d2e4dc2d89fcd5a19fd62c8084bd1c0ca2"
+      }
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "token": "cAAPL",
+      "level": "REVIEW",
+      "until": "2027-03-19 10:28 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cAAPL until 2027-03-19 10:28 UTC.",
+      "set": {
+        "block": 149369379,
+        "tx": "0xc1199781ef9516d13466b21ae83e8cc310879086cb929201b4c1c88e3369e875"
+      }
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "token": "cAMZN",
+      "level": "REVIEW",
+      "until": "2027-03-19 10:28 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cAMZN until 2027-03-19 10:28 UTC.",
+      "set": {
+        "block": 149369441,
+        "tx": "0x326b31a04e4d860d20b80ab391017be344fb7d496f926ff723e0a18e53868d5b"
+      }
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "token": "cGOOGL",
+      "level": "REVIEW",
+      "until": "2027-03-19 10:28 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cGOOGL until 2027-03-19 10:28 UTC.",
+      "set": {
+        "block": 149369424,
+        "tx": "0x3a2ded7efb5a3bd556688a743ba4814920bf12cb1031165cc61c56b15f2f9e05"
+      }
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "token": "cMSFT",
+      "level": "REVIEW",
+      "until": "2027-03-19 10:28 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cMSFT until 2027-03-19 10:28 UTC.",
+      "set": {
+        "block": 149369402,
+        "tx": "0x716b25cbf148c381702028e0b298ec5b4c756ae9bbed00c9d7ca954e4c758659"
+      }
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "token": "cNVDA",
+      "level": "REVIEW",
+      "until": "2027-03-19 10:28 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cNVDA until 2027-03-19 10:28 UTC.",
+      "set": {
+        "block": 149369355,
+        "tx": "0xd43fcf9fb2e0da5afbdf4f4a27ab58b6e5adf33d19a1b1d80c19ce3b7839bd4c"
+      }
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "token": "cTSLA",
+      "level": "REVIEW",
+      "until": "2027-03-19 10:28 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cTSLA until 2027-03-19 10:28 UTC.",
+      "set": {
+        "block": 149369334,
+        "tx": "0xb31f0c3553c76651d65f1a4da47f23f92e3d9e18e359dede30fe931d105b2f45"
+      }
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "2027-03-19 10:07 UTC",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock until 2027-03-19 10:07 UTC.",
+      "set": {
+        "block": 149366499,
+        "tx": "0x0b84fee4827ef92d3cc89578d0185286830ace15dbe045bdff17a8d7cabe7fdb"
+      }
+    }
+  ],
+  "delegates": [],
+  "tokenLevelReaders": [
+    {
+      "token": "0x0Fd42Cf41e2eD767c642C4B5C01c1d33F5D705A1",
+      "symbol": "cTSLA-REG",
+      "readers": []
+    },
+    {
+      "token": "0x3463922DfCb45217a3B2452ea99e10808042B64a",
+      "symbol": "cAAPL",
+      "readers": []
+    },
+    {
+      "token": "0x3a72dc1211F4E856C0D227658B69437409586803",
+      "symbol": "cMSFT",
+      "readers": []
+    },
+    {
+      "token": "0x3ABa8ef48dc5f37cD85185a7861e9B19400a2b34",
+      "symbol": "cMETA",
+      "readers": []
+    },
+    {
+      "token": "0x42627Ab94ed73e2c42dB9F8d0A64B10E3C3CF204",
+      "symbol": "bsk0",
+      "readers": []
+    },
+    {
+      "token": "0x527c667eD8596bc57A502b65013F4Cdf18c41AD8",
+      "symbol": "cTSLA",
+      "readers": []
+    },
+    {
+      "token": "0x54d1FEE680b398c6aB1c0a22bddec518D2af1bFf",
+      "symbol": "cUSDT.AAA",
+      "readers": []
+    },
+    {
+      "token": "0x5e204b67FA39fFBd36099EeD27ccE09032e13cbD",
+      "symbol": "bsk2",
+      "readers": []
+    },
+    {
+      "token": "0x8073Bbf32Fb20f4533605d6c25bFB06Bbb70bb80",
+      "symbol": "bsk3",
+      "readers": []
+    },
+    {
+      "token": "0x88102647DF7835DcDF86Aa8b0B549cA1ddd9D907",
+      "symbol": "bsk1",
+      "readers": []
+    },
+    {
+      "token": "0xa3fB794254E65e143fa8508A983f14443e15825A",
+      "symbol": "cBTC",
+      "readers": []
+    },
+    {
+      "token": "0xa996b3C21BCe30A604EE988D4ddfD5cfE93B7d5A",
+      "symbol": "clistaUSDC",
+      "readers": []
+    },
+    {
+      "token": "0xAEC85ff1a1197c3c6B29966722bD88a80a282588",
+      "symbol": "cETH",
+      "readers": []
+    },
+    {
+      "token": "0xB45901D09C46f0b1D049aA9DB471D29E39abf4A9",
+      "symbol": "cslisBNB",
+      "readers": []
+    },
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "readers": []
+    },
+    {
+      "token": "0xc80b62C50C285877040AC6Bb35E15406c7330287",
+      "symbol": "cTBOND27",
+      "readers": []
+    },
+    {
+      "token": "0xcB6442eD3A8B005279B1372399d2e96474041CaC",
+      "symbol": "cNVDA",
+      "readers": []
+    },
+    {
+      "token": "0xCD247f718a8f09D2da8Cf990D679a90E3B1dB52a",
+      "symbol": "cGOOGL",
+      "readers": []
+    },
+    {
+      "token": "0xEA9f9C24fF65be22ADE55aa3f5a9B304f422E53D",
+      "symbol": "cAMZN",
+      "readers": []
+    },
+    {
+      "token": "0xfb9cA37240b0Ca4b3D88D88C7a0b8C4aE11cDaDF",
+      "symbol": "bsk4",
+      "readers": []
+    }
+  ],
+  "delegatesOfOthers": [],
+  "permanentAccess": [
+    {
+      "account": "0xe2B3b79a0315622448e24524A4D44CEF8680eb4C",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 35
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "3 contracts gave it access to 35 app values that they also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 35
+          },
+          "via": [
+            "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+            "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+            "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2"
+          ],
+          "example": {
+            "handle": "0xb84d85e6f705618e85b0953c32424c08f5a20a00320000000000000000610500",
+            "block": 148651493,
+            "tx": "0x441e475e83b55da92cba803ad8a81a51772afeb4af155ffcbd51d404af761bea"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x18871694A18742A37dA62e67817B72874424A5d4",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 25
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "3 contracts gave it access to 25 app values that they also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 25
+          },
+          "via": [
+            "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+            "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+            "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2"
+          ],
+          "example": {
+            "handle": "0xb84d85e6f705618e85b0953c32424c08f5a20a00320000000000000000610500",
+            "block": 148651493,
+            "tx": "0x441e475e83b55da92cba803ad8a81a51772afeb4af155ffcbd51d404af761bea"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xcF79eeE089447d35146CB73EF5C914BBD02494A7",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 24
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "3 contracts gave it access to 24 app values that they also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 24
+          },
+          "via": [
+            "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+            "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+            "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2"
+          ],
+          "example": {
+            "handle": "0xb84d85e6f705618e85b0953c32424c08f5a20a00320000000000000000610500",
+            "block": 148651493,
+            "tx": "0x441e475e83b55da92cba803ad8a81a51772afeb4af155ffcbd51d404af761bea"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xC31d97aA5d5135aE56936dEB5aF591504CB9DF4b",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 23
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "3 contracts gave it access to 23 app values that they also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 23
+          },
+          "via": [
+            "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+            "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+            "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2"
+          ],
+          "example": {
+            "handle": "0xb84d85e6f705618e85b0953c32424c08f5a20a00320000000000000000610500",
+            "block": 148651493,
+            "tx": "0x441e475e83b55da92cba803ad8a81a51772afeb4af155ffcbd51d404af761bea"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xA33053c3De7049C8da78b3E4a2421ab91599085F",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 22
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "3 contracts gave it access to 22 app values that they also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 22
+          },
+          "via": [
+            "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+            "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+            "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2"
+          ],
+          "example": {
+            "handle": "0xb84d85e6f705618e85b0953c32424c08f5a20a00320000000000000000610500",
+            "block": 148651493,
+            "tx": "0x441e475e83b55da92cba803ad8a81a51772afeb4af155ffcbd51d404af761bea"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 4
+      },
+      "review": {
+        "amounts": 4,
+        "balances": 1,
+        "appValues": 0
+      },
+      "currentBalanceOf": [
+        "cUSDT.AAA"
+      ],
+      "reasons": [
+        {
+          "code": "re-share",
+          "text": "4 contracts shared 4 amounts with it.",
+          "count": {
+            "amounts": 4,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [
+            "0x4797364656F480F9fd9165a13A3737c1E0a8Bc8b",
+            "0x8738B1018067955572B43d9CD6D042E8de900332",
+            "0x8cD5f0e294b02a07BC61E77F7d48797E372a5bA6",
+            "0xbAcCaE23679EBa5eE79E65A781E4F542CEe98cD5"
+          ],
+          "example": {
+            "handle": "0x3adb3d754981383cb76235d7648f337b0ab8d48e93ff00000000000000610500",
+            "block": 149368622,
+            "tx": "0xfbb56a172f46cc2f0d597df756652bdf7522f46270f6d0eaf4ea14b9ee9326c4"
+          }
+        },
+        {
+          "code": "token-allowed",
+          "text": "The token cUSDT.AAA gave it access to 1 balance.",
+          "count": {
+            "amounts": 0,
+            "balances": 1,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x0bb7c90b55338e4de02ed289a4154cf429c78bb869ff00000000000000610500",
+            "block": 149368622,
+            "tx": "0xfbb56a172f46cc2f0d597df756652bdf7522f46270f6d0eaf4ea14b9ee9326c4"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x700a03b6a5027f77BD0a615E52128c719FBDC56E",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 3,
+        "balances": 0,
+        "appValues": 6
+      },
+      "review": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 4 amounts, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 4,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x9a09406c233c0a22a053618e6a354b878f4d3ee038ff00000000000000610500",
+            "block": 149149399,
+            "tx": "0x27fa8c1e2b1e07d5a912b92daf8b2e48f3a57b34f43e87c5051a6529b5e91d7b"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x0E29DA6aF4298592dC07C0Ab379c8494f07E95aD",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 3
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "0xD70aF0edac45032173c13B1E5F13F3071FD17Be2 gave it access to 3 app values that it also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 3
+          },
+          "via": [
+            "0xD70aF0edac45032173c13B1E5F13F3071FD17Be2"
+          ],
+          "example": {
+            "handle": "0x335e3d3335da584b693a3bb95dfde09c7e2bb0c8ac0000000000000000610500",
+            "block": 149337602,
+            "tx": "0x5dde75a09829f06b8634221cdadb01e2a28ded48431a7685dc6ea3ddd6984335"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x6E3Ac57f124cB481Cb8a741F3701C34221Be9359",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 3
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "0xD70aF0edac45032173c13B1E5F13F3071FD17Be2 gave it access to 3 app values that it also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 3
+          },
+          "via": [
+            "0xD70aF0edac45032173c13B1E5F13F3071FD17Be2"
+          ],
+          "example": {
+            "handle": "0x335e3d3335da584b693a3bb95dfde09c7e2bb0c8ac0000000000000000610500",
+            "block": 149337602,
+            "tx": "0x5dde75a09829f06b8634221cdadb01e2a28ded48431a7685dc6ea3ddd6984335"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 49,
+        "balances": 0,
+        "appValues": 35
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 3,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 3 balances, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 0,
+            "balances": 3,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0xa40900a11c635d26fc7a1a867a0e5538de08e652a8ff00000000000000610500",
+            "block": 148878452,
+            "tx": "0xa0f9c2544c1566c8f833de68b8bd83b523684f37a63058617267104429d0b0f4"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xDdB60033A3eb3D548aef4D7797d2A8913b437506",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 3,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "re-share",
+          "text": "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b shared 3 amounts with it.",
+          "count": {
+            "amounts": 3,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [
+            "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b"
+          ],
+          "example": {
+            "handle": "0x8b7fa4302fc81f22058ac70df0689c5f897c1c45d9ff00000000000000610500",
+            "block": 149130414,
+            "tx": "0x2b71f0a8072f7c59e55f68396d0e730017ed7250ea5bffcef578eb36075e7dce"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xcce6522A3D94C468e501Ad15D469449db7CB6DF5",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 3
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "0xD70aF0edac45032173c13B1E5F13F3071FD17Be2 gave it access to 3 app values that it also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 3
+          },
+          "via": [
+            "0xD70aF0edac45032173c13B1E5F13F3071FD17Be2"
+          ],
+          "example": {
+            "handle": "0x335e3d3335da584b693a3bb95dfde09c7e2bb0c8ac0000000000000000610500",
+            "block": 149337602,
+            "tx": "0x5dde75a09829f06b8634221cdadb01e2a28ded48431a7685dc6ea3ddd6984335"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x06a498fBb1f9d8D4EB6EF8E39eE33BC029fb0d16",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 1
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 1 amount, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x760776de7d91e27fd3784679dcf4973aecf9657bccff00000000000000610500",
+            "block": 149146024,
+            "tx": "0x9667df923982b99ba8b5940859fdf9aecce493251fc8ea07e0899c67c5615373"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x4C5EbA1B746b7e51D658CB7ed8Ed3395b12081AA",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 5,
+        "balances": 0,
+        "appValues": 6
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 1 amount, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x2df3b7997ee7bf64dda25d7b73e793cb7f9118c795ff00000000000000610500",
+            "block": 149237013,
+            "tx": "0xf90cfe6f7090490714bfdea6a76e962ffc9fa70b2dd4873205b2e8e30f34a673"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xEcd8b69f99A0eC39Eb1B0a3525207c8Bd95a0d47",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "re-share",
+          "text": "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b shared 1 amount with it.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [
+            "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b"
+          ],
+          "example": {
+            "handle": "0x82f65ce2981097131599c6d8786e6f631750741820ff00000000000000610500",
+            "block": 149151288,
+            "tx": "0xd69146ee1dd46a5344629d2ee13e56a649a2269c02fdf7669916045bb1be5d80"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xcC25AcC8120046A3a89431558ab4E6fAE935EcF1",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 1
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "app-allowed",
+          "text": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD gave it access to 1 app value that it also gave you.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 1
+          },
+          "via": [
+            "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD"
+          ],
+          "example": {
+            "handle": "0x10a66e989fc7543d96afe1da84cdaac88634706f2eff00000000000000610000",
+            "block": 149369905,
+            "tx": "0xe7aa916caef4da5617a71fd843f35f697e499f1832070455fddf9d00fb932d8d"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x015897eD6775f01b8a83681Ad4D836F6E823Cb3b",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 15,
+        "balances": 0,
+        "appValues": 14
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 30,
+        "balances": 0,
+        "appValues": 14
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x0Fd42Cf41e2eD767c642C4B5C01c1d33F5D705A1",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 9,
+        "balances": 0,
+        "appValues": 20
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x1F444C9ecCC524D8FAa5656E839502D5e6a486F3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x30a876f08e7D158E2D09a8f432E1D04A80d91321",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer",
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 11,
+        "balances": 0,
+        "appValues": 2
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3463922DfCb45217a3B2452ea99e10808042B64a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 17,
+        "balances": 19,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3ABa8ef48dc5f37cD85185a7861e9B19400a2b34",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x3a72dc1211F4E856C0D227658B69437409586803",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 9,
+        "balances": 11,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x42627Ab94ed73e2c42dB9F8d0A64B10E3C3CF204",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x4797364656F480F9fd9165a13A3737c1E0a8Bc8b",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x527c667eD8596bc57A502b65013F4Cdf18c41AD8",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 30,
+        "balances": 32,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x54d1FEE680b398c6aB1c0a22bddec518D2af1bFf",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 1,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x5e204b67FA39fFBd36099EeD27ccE09032e13cbD",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7128201E409aD86574A6e44E4de4A7016b3c524e",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 4
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8073Bbf32Fb20f4533605d6c25bFB06Bbb70bb80",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8738B1018067955572B43d9CD6D042E8de900332",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x88102647DF7835DcDF86Aa8b0B549cA1ddd9D907",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 3,
+        "balances": 3,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8D46752898E5b29714CC4986a1f4377E0b8EE17b",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 6,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x8cD5f0e294b02a07BC61E77F7d48797E372a5bA6",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xA023b33A7F691BCD45A469BaE9a59854B417484d",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 2
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xAEC85ff1a1197c3c6B29966722bD88a80a282588",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xB45901D09C46f0b1D049aA9DB471D29E39abf4A9",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 10,
+        "balances": 10,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xCD247f718a8f09D2da8Cf990D679a90E3B1dB52a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 17,
+        "balances": 19,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xD57D0cC8287204F17fcc5746CB824C9849c3e9f6",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xD789974816B21a8d1b434F851586ecD597DE4015",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "the app itself"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 21
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xEA9f9C24fF65be22ADE55aa3f5a9B304f422E53D",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 13,
+        "balances": 15,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xa3fB794254E65e143fa8508A983f14443e15825A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 4,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xa996b3C21BCe30A604EE988D4ddfD5cfE93B7d5A",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 3,
+        "balances": 3,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbAcCaE23679EBa5eE79E65A781E4F542CEe98cD5",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 46,
+        "balances": 50,
+        "appValues": 2
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xc80b62C50C285877040AC6Bb35E15406c7330287",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 1,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xcB6442eD3A8B005279B1372399d2e96474041CaC",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 13,
+        "balances": 15,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xfb9cA37240b0Ca4b3D88D88C7a0b8C4aE11cDaDF",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 1,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    }
+  ],
+  "public": {
+    "count": {
+      "amounts": 2,
+      "balances": 0,
+      "appValues": 27
+    },
+    "reasons": [
+      {
+        "text": "The token 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 published it.",
+        "count": 3,
+        "example": {
+          "handle": "0x399fb45a025e423a7f184807873822e51e245396d9ff00000000000000610000",
+          "block": 148652883,
+          "tx": "0xc289d2643f5ad022cb0a6d884421056365e47d57be24687986fdad50d3df12c2"
+        }
+      },
+      {
+        "text": "The token 0x7128201E409aD86574A6e44E4de4A7016b3c524e published it.",
+        "count": 2,
+        "example": {
+          "handle": "0x3bda1380a7bc0b806a4f2fd014ab46d0df9a4617c4ff00000000000000610000",
+          "block": 149533842,
+          "tx": "0x8b4d14b54938bba83cefe67feb59de692dba960f93964c1f6b54d54a26b7e488"
+        }
+      },
+      {
+        "text": "The token 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2 published it.",
+        "count": 7,
+        "example": {
+          "handle": "0x381102f53aeabe2b3e445355134ef11bc0fc135392ff00000000000000610000",
+          "block": 148864726,
+          "tx": "0xa0b92d7ac21227426fc2aab64318e596c3dd5ab4e7cce3d18560066dec7f9437"
+        }
+      },
+      {
+        "text": "The token 0xA023b33A7F691BCD45A469BaE9a59854B417484d published it.",
+        "count": 2,
+        "example": {
+          "handle": "0x8f290e17ed76d3fa6d6b57dde0098cd905892c192eff00000000000000610000",
+          "block": 149349032,
+          "tx": "0xebdd1aef12b120f7af4e4fb12634d4d37a1c1823ea02dc76f604ee2e5422c8f3"
+        }
+      },
+      {
+        "text": "The token 0xD789974816B21a8d1b434F851586ecD597DE4015 published it.",
+        "count": 9,
+        "example": {
+          "handle": "0x2825aafc51b2be8ca144209c134ca6411040b891bdff00000000000000610000",
+          "block": 149533939,
+          "tx": "0x4c77ca4ad881398cb0b5e4cd2728440f524e0743a20e11ce056af4e74ccce730"
+        }
+      },
+      {
+        "text": "The token 0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD published it.",
+        "count": 4,
+        "example": {
+          "handle": "0x779fa63ba1e9c1299754542bcebf82b590d058c048ff00000000000000610000",
+          "block": 149366525,
+          "tx": "0x06f727e41514682ef3699d38aafbecf40ea6562508e690fbec35252e8e959c23"
+        }
+      },
+      {
+        "text": "Unwrapping or burning cUSDCMock publishes the amount.",
+        "count": 2,
+        "example": {
+          "handle": "0xdee91aa8e736b5607f15f9c6d7e5bc76f0eafb703fff00000000000000610500",
+          "block": 148879054,
+          "tx": "0xca17c3e39997ebdb7696473d851447ddd056e909e599f5c3842acf30eafb1523"
+        }
+      }
+    ]
+  },
+  "apps": [
+    {
+      "app": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "yours": 35,
+      "shared": 35
+    },
+    {
+      "app": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+      "kind": "contract",
+      "yours": 20,
+      "shared": 31
+    },
+    {
+      "app": "0xD789974816B21a8d1b434F851586ecD597DE4015",
+      "kind": "contract",
+      "yours": 21,
+      "shared": 0
+    },
+    {
+      "app": "0x015897eD6775f01b8a83681Ad4D836F6E823Cb3b",
+      "kind": "contract",
+      "yours": 14,
+      "shared": 0
+    },
+    {
+      "app": "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+      "kind": "contract",
+      "yours": 14,
+      "shared": 0
+    },
+    {
+      "app": "0x4C5EbA1B746b7e51D658CB7ed8Ed3395b12081AA",
+      "kind": "contract",
+      "yours": 6,
+      "shared": 1
+    },
+    {
+      "app": "0x700a03b6a5027f77BD0a615E52128c719FBDC56E",
+      "kind": "contract",
+      "yours": 6,
+      "shared": 0
+    },
+    {
+      "app": "0x7128201E409aD86574A6e44E4de4A7016b3c524e",
+      "kind": "contract",
+      "yours": 4,
+      "shared": 0
+    },
+    {
+      "app": "0xe5eaFda6A82157fEf971CEA69Bbf2670C742CbcD",
+      "kind": "contract",
+      "yours": 4,
+      "shared": 0
+    },
+    {
+      "app": "0xD70aF0edac45032173c13B1E5F13F3071FD17Be2",
+      "kind": "contract",
+      "yours": 3,
+      "shared": 0
+    },
+    {
+      "app": "0x30a876f08e7D158E2D09a8f432E1D04A80d91321",
+      "kind": "contract",
+      "yours": 2,
+      "shared": 0
+    },
+    {
+      "app": "0xA023b33A7F691BCD45A469BaE9a59854B417484d",
+      "kind": "contract",
+      "yours": 2,
+      "shared": 0
+    },
+    {
+      "app": "0x06a498fBb1f9d8D4EB6EF8E39eE33BC029fb0d16",
+      "kind": "contract",
+      "yours": 1,
+      "shared": 0
+    }
+  ],
+  "notCounted": {
+    "expiredOperators": 4,
+    "endedDelegations": 0,
+    "operatorsOnTokensNeverHeld": 1,
+    "transfersWithAmountsUnknownToTheAcl": 0,
+    "transfersTheHolderCannotRead": 0
+  },
+  "summary": {
+    "needReview": 21,
+    "canMove": 10,
+    "canRead": 16,
+    "expectedAccounts": 34,
+    "publicValues": 29,
+    "conclusion": "21 accounts need review: 10 can move your tokens, 16 can read your amounts. 29 of your amounts are public."
+  },
+  "hashes": {
+    "report": "0x0f586ba2f8ab57e464754ef86478d5e1ce780e9f73c3c871a1968f2d1150afc7"
+  }
+}

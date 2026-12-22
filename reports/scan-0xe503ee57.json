@@ -1,0 +1,598 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149947527,
+    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
+    "timestamp": 1797936812,
+    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
+    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
+    "events": 184378
+  },
+  "holder": "0xE503eE5706e19095FaA03E713637Aa7F701760eA",
+  "tokens": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "amounts": 98,
+      "balances": 98,
+      "observer": null
+    }
+  ],
+  "canMove": [],
+  "delegates": [],
+  "tokenLevelReaders": [
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "readers": []
+    }
+  ],
+  "delegatesOfOthers": [],
+  "permanentAccess": [
+    {
+      "account": "0x0c2B689f14644c68278a5E61A0dddAfF9Dd9db1B",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 3,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 3 amounts. This cannot be undone.",
+          "count": {
+            "amounts": 3,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0xd701f1c29fac2f3c1dfa8d666fb66e4bf814af7260ff00000000000000610500",
+            "block": 149877448,
+            "tx": "0x95c6ebdd6f5ccbf175f5c40c2888db3bcfb8549650792897029a1ca97ea7c230"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xDc7E157bF0c72E0753d16EAC4fCB29404eB0853f",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 16,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 3,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 3 amounts. This cannot be undone.",
+          "count": {
+            "amounts": 3,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x12f5b98c34e3e9c20a3b6dbbe6e2e14627cc0360b9ff00000000000000610500",
+            "block": 149868598,
+            "tx": "0xe4141ff579d1ce543ec0636ae2626edc5d28343e70ccb84be4fe23ea0ed5b6d9"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xd8602EC3c17846401dCEa269763006FFfA106CBB",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 16,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 3,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 3 amounts. This cannot be undone.",
+          "count": {
+            "amounts": 3,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x66729d7107d44109e55a886d9e44221e3a5515d46eff00000000000000610500",
+            "block": 149861357,
+            "tx": "0xf36b95b2d40a5aef66f2bdaedf0fd5651a74aed7543e18a929585e61042d6af5"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xA1BFC03203d38Bb422D1cAd418017988D0c2dD91",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 6,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 2,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 2 amounts. This cannot be undone.",
+          "count": {
+            "amounts": 2,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0xd701f1c29fac2f3c1dfa8d666fb66e4bf814af7260ff00000000000000610500",
+            "block": 149877416,
+            "tx": "0x9d2e6fefb084629cac18b2bebd7ed3d8be890c48d8ea2552763a036b6571a87d"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xaD82745F8451532B9E5F0752Dc57f21cc830fEf1",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 16,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 2,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 2 amounts. This cannot be undone.",
+          "count": {
+            "amounts": 2,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0xead522476a9398fb423d5bb03277b0db9b1e606d03ff00000000000000610500",
+            "block": 149876526,
+            "tx": "0xdbb1114d7e6257b34ac1f14356cb4d81ab72017ed6846c066d054ef82fee6894"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x0D08d4D2aeE1B3EF95A0B0739581Ef2288DA46fa",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 1 amount. This cannot be undone.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0xa24770c78914398c0534a2b6abe1c8ae0c5e89142eff00000000000000610500",
+            "block": 149916146,
+            "tx": "0xa7d3209e5f696e734e61d7a8872143b889b7839d85e44f89400e5eabd2bb9bc6"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x2DBEbe41B245FC45b0484B0399F3abad61383F3A",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 1 amount. This cannot be undone.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x873c920de4845b27c46001508352e4616cb530d4f5ff00000000000000610500",
+            "block": 149913469,
+            "tx": "0x6d3dc96fedde72e57ea806ecb5d914157afd92b26f9286bea57064016c7c8283"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x8E0305232591e03d080514FEF80beAD4b48D21f1",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 1 amount. This cannot be undone.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x66729d7107d44109e55a886d9e44221e3a5515d46eff00000000000000610500",
+            "block": 149861937,
+            "tx": "0xe755e39287d159b37425903893dd3948f1850b9ceb4f5ac1a9000471c05a3ce5"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x91c73fb6390cdEb5BFc19a6968A309588B34F563",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 1 amount. This cannot be undone.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x3500ab2f55c0a95913348480e387033a8cd1497d1fff00000000000000610500",
+            "block": 149887930,
+            "tx": "0x5f4e043643cdbd384a9469bea058e230123825fa78bae6d593d3c9cb975c8b63"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x95BF9Ed95010AD4A23000d9338a77332F1f465F1",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 1 amount. This cannot be undone.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x66729d7107d44109e55a886d9e44221e3a5515d46eff00000000000000610500",
+            "block": 149867972,
+            "tx": "0x304ff6d6703c2040e6aebe26ec97e2bba02fbdb546756a2decce82274cd7e25b"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xbD3b9bd413ff7854fd81E261c98372bda68366BC",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 7,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 1 amount. This cannot be undone.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x90c4214648f372d133b32f69af7b73c0a9751ea5d6ff00000000000000610500",
+            "block": 149891353,
+            "tx": "0xf382fbacd3a6410bfee8491b089f12fc557813d4e8e226d925aef4b6a2baf52e"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x105E3fDBf15650286a056b6261054f977497bD9A",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x299438b910346CCC6dC562da4fDb4F0cb3E6c006",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 3,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x56ab7e9fDbF70de8cD04448c8FD38Ab0014ae821",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x867325346210a54ca7C7267E575B30E01E5454BB",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 4,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9CE9f9d41d13C8B5aB522e2473935f5A9452D739",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 6,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x9d3186bD2136aC889692aD6780fC7f0f47104f65",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 10,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 98,
+        "balances": 98,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    }
+  ],
+  "public": {
+    "count": {
+      "amounts": 0,
+      "balances": 0,
+      "appValues": 0
+    },
+    "reasons": []
+  },
+  "apps": [
+    {
+      "app": "0xE503eE5706e19095FaA03E713637Aa7F701760eA",
+      "kind": "contract",
+      "yours": 0,
+      "shared": 319
+    }
+  ],
+  "notCounted": {
+    "expiredOperators": 0,
+    "endedDelegations": 0,
+    "operatorsOnTokensNeverHeld": 0,
+    "transfersWithAmountsUnknownToTheAcl": 0,
+    "transfersTheHolderCannotRead": 0
+  },
+  "summary": {
+    "needReview": 11,
+    "canMove": 0,
+    "canRead": 11,
+    "expectedAccounts": 7,
+    "publicValues": 0,
+    "conclusion": "11 accounts need review: 11 can read your amounts."
+  },
+  "hashes": {
+    "report": "0x7aaebcb1881cfe54bb439036070be217e7195bf1b04929cb91b132db6a7a58c1"
+  }
+}
