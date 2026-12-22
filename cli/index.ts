@@ -14,6 +14,7 @@ import { loadDotEnv, redact, rpcUrlFromEnv, UsageError } from "./lib/env.js";
 import { writeJson } from "./lib/files.js";
 import { HistoryError } from "./lib/history.js";
 import { errorMessage, log } from "./lib/log.js";
+import { isMissingHistory } from "./lib/logs.js";
 import { makeRpc } from "./lib/rpc.js";
 import { sources } from "./lib/sources.js";
 import { conclude, NO, OK } from "./lib/summary.js";
@@ -25,8 +26,10 @@ async function run(fn: () => Promise<number>): Promise<void> {
   try {
     process.exitCode = await fn();
   } catch (e) {
-    log("error", { message: errorMessage(e) });
-    process.exitCode = e instanceof UsageError ? ExitCode.USAGE : e instanceof HistoryError ? ExitCode.RPC_CAPABILITY : ExitCode.FAILED;
+    const message = errorMessage(e);
+    log("error", { message });
+    // An RPC that refuses old blocks says nothing about the holder, so it must not look like a failed verification.
+    process.exitCode = e instanceof UsageError ? ExitCode.USAGE : e instanceof HistoryError || isMissingHistory(message) ? ExitCode.RPC_CAPABILITY : ExitCode.FAILED;
   }
 }
 

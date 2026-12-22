@@ -27,11 +27,11 @@ Sources: the project brief and `docs/research/DECISION.MD` (which calls the proj
 Wording rules: an operator with a limit is never described as able to take everything. An ex-delegate is not reported as leftover access: the live test showed that access ends at the revoke's block (`docs/reports/GATE1.md`). A seeded example is always labelled as seeded (ADR-007).
 
 ## Pipeline
-1. **Fetch.** Every ACL event since deployment (ADR-005) and every ERC-7984 transfer, operator and observer event from any contract, with no gaps and the history guard (ADR-003). Saved as a hashed tape pinned to a finalized block.
+1. **Fetch.** Every ACL event since deployment (ADR-005) and every ERC-7984 transfer, operator and observer event from any contract, with no gaps and the history guard (ADR-003). Saved as a hashed tape pinned to a finalized block (ADR-008).
 2. **Reduce.** A pure function from ordered events to state.
 3. **Map.** The holder's handles, then the accounts allowed on them, then the active delegates of those accounts (ADR-004).
-4. **Verify.** Compare with `persistAllowed`, `isAllowedForDecryption`, `getUserDecryptionDelegationExpirationDate`, `isHandleDelegatedForUserDecryption`, `isAccountDenied` and the token's `isOperator`.
-5. **Report.** Each entry is EXPECTED or REVIEW with a one-line reason. EXPECTED covers the holder, the token contract and the other side of each transfer; everything else is REVIEW. JSON bound to a canonical hash.
+4. **Verify.** Compare with `persistAllowed`, `isAllowedForDecryption`, `getUserDecryptionDelegationExpirationDate`, `isHandleDelegatedForUserDecryption`, `isAccountDenied` and the token's `isOperator`, `confidentialBalanceOf` and `observer`. Then compare the event list with a provider that did not build the tape (ADR-010). Verdicts: PASS, FAIL, or INCOMPLETE when no second provider can answer.
+5. **Report.** Each entry is EXPECTED or REVIEW with a one-line reason. EXPECTED covers the holder, the token contract, the other side of each transfer, and the app that created a value, each for that value only (ADR-009); everything else is REVIEW. JSON bound to a canonical hash.
 6. **Fix.** Revoke an operator, revoke a delegation, or replace broad access with one FHE-computed total.
 
 ## ScopedDisclosure

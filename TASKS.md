@@ -23,10 +23,10 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 `forge test`: `12 tests passed, 0 failed`. **GATE 1: GO.**
 
 ## P2 Reducer, map, verify
-- [ ] P2-T1 Tape
-- [ ] P2-T2 Reducer
-- [ ] P2-T3 Exposure map
-- [ ] P2-T4 Classification
+- [x] P2-T1 Tape: 184,378 events up to block 149,947,527, 5.1 MB, sha256 `be24977e…`; `cli/test/tape.test.ts`; same hash in one step or in updates
+- [x] P2-T2 Reducer: 0 problems on the real tape; `cli/test/reducer.test.ts`
+- [x] P2-T3 Exposure map: `cli/test/exposure.test.ts`; all 19 self-grants shown
+- [x] P2-T4 Classification (ADR-009): fake-token fixture in `cli/test/exposure.test.ts`
 - [ ] P2-T5 `verify`
 - [ ] P2-T6 Second RPC and receipts
 - [ ] P2-T7 Tamper tests

@@ -78,6 +78,24 @@ From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the
 | Native `FHE.sum` | 60 |
 | Balanced tree of adds | 124 |
 
+## The tape (P2)
+
+`heimdall tape check`; the figures are in `data/tape/manifest.json`.
+
+| Fact | Value |
+|---|---|
+| Pinned block | 149,947,527, `0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be` |
+| Events | 184,378: 169,380 from the ACL and 14,998 from token contracts |
+| ACL events | 152,933 `Allowed`, 16,228 `AllowedForDecryption`, 156 delegations, 53 revocations, the rest administrative |
+| Same ACL events from the second provider | 169,380 of 169,380, 0 different |
+| Recent token events from a third provider | 10,917 of 10,917 over 1,493,753 blocks, 0 different (`reports/p2-public-compare.json`) |
+| Handles and accounts | 74,774 and 3,391 |
+
+- One token emits the older transfer event with the amount in the data instead of the topics (245 transfers, `0xe1591c22…`).
+- Four contracts emit about 4,078 transfers whose amounts the ACL has never seen. Heimdall counts them separately, because nobody can read them through the ACL.
+- Two unrelated tokens can get the same handle: both minted the same amount in one block (`0x3c2b057e…`, tx `0xf2ce9afe…`). Ownership therefore depends on who gave the access, not on the handle alone (ADR-009).
+- `RPC_BSC_TESTNET` keeps state for about 10,000 blocks and often refuses older logs. `RPC_BSC_TESTNET_2` serves both, but takes about 9 s for 8,000 access checks, against 0.4 s.
+
 ## Not verified
 
 - The deployed ACL, HCULimit and executor implementations have no verified source on Sourcify, and `github.com/zama-ai/fhevm` is not public. Their versions (ACL v0.5.0, HCULimit v0.5.0, FHEVMExecutor v0.6.0) match the ones bundled in `@fhevm-forge` 0.14.1.

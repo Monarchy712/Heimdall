@@ -7,10 +7,9 @@ import { TOPIC } from "../lib/abi.js";
 import { canonicalHash } from "../lib/canonical.js";
 import { chainView } from "../lib/chainview.js";
 import { CHAIN } from "../lib/chains.js";
-import { HistoryError } from "../lib/history.js";
 import { errorMessage, log } from "../lib/log.js";
 import type { Hex, Rpc } from "../lib/rpc.js";
-import { checkSources, type Source } from "../lib/sources.js";
+import { archiveOf, checkSources, type Source } from "../lib/sources.js";
 import { slim, type SlimLog } from "../lib/windows.js";
 import { VERSION } from "../version.js";
 import { basis, requireAddress, type Basis } from "./scan.js";
@@ -97,9 +96,7 @@ export async function verify(address: string, all: Source[], o: VerifyOptions = 
   const holder = low(address);
   const from = tape.manifest.fromBlock;
   const to = tape.manifest.pinned.block;
-  const checked = await checkSources(all);
-  const archive = checked.find((c) => c.history.ok)?.source;
-  if (!archive) throw new HistoryError("no configured RPC holds the chain state that verify needs");
+  const archive = archiveOf(await checkSources(all), tape.manifest.builtFrom);
   // The provider that did not build the tape is the independent one. It answers whatever it can.
   const second = all.find((s) => s.name !== tape.manifest.builtFrom);
   const head = Number(await (second ?? archive).rpc.blockNumber("latest"));

@@ -44,3 +44,12 @@ export function healthy(checked: Checked[], openLogs = false): Source {
   if (!c) throw new HistoryError(`no configured RPC holds chain history back to block ${CHAIN.aclDeployBlock}${openLogs ? " and serves open log queries" : ""}: ${checked.map((x) => `${x.source.name}: ${x.history.checks.find((k) => !k.ok)?.detail ?? "no open log queries"}`).join("; ")}`);
   return c.source;
 }
+
+/**
+ * The source to ask about old state. The one that built the tape has served the whole history before, so it goes first:
+ * a gateway in front of mixed nodes can pass the history guard once and refuse the next request.
+ */
+export function archiveOf(checked: Checked[], builtFrom: string): Source {
+  const first = checked.find((x) => x.source.name === builtFrom && x.history.ok);
+  return first?.source ?? healthy(checked);
+}
