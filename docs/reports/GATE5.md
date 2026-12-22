@@ -9,8 +9,8 @@
 | The live flow works in a real browser engine | **Yes,** in Chrome 159 and Firefox: the delegate reads, the holder ends the access, the delegate is refused, the overview changes without a reload |
 | A total is disclosed and read through the auditor's page, and a single payment is refused | **Yes,** in both browsers. For all 14 disclosures on the chain, the page and the command line give the same verdict |
 | Every error in C1 and D1 has a passing test and a clear message | **Yes.** 53 browser tests in each browser |
-| The data job runs from start to finish locally, and refuses tampered data | **Yes.** @JOB@ |
-| No secret in the build or in the full git history | **Yes.** @SECRETS@ |
+| The data job runs from start to finish locally, and refuses tampered data | **Yes.** Three full runs, two of them without thirdweb. A copy with one event removed, and all hashes made to fit, was refused, and nothing was written |
+| No secret in the build or in the full git history | **Yes.** 883 stored files in 48 commits, 131,361 numbers that could be a key, 29 secrets looked for: nothing. The build: 4,019 files, nothing |
 | No screen claims more than was checked | **Yes, after five corrections in this phase.** See "Where the page said too much" |
 
 ## NOT YET PROVEN: needs you
@@ -106,20 +106,30 @@ Every hour, GitHub starts a computer that does five things:
 
 If any step fails, the old site stays online. The job needs no key and no secret.
 
-@JOBRUNS@
+| Run on 22 Dec 2026 | New events | Time | Result |
+|---|---|---|---|
+| From the repository, as GitHub does it first | 1,359 | 151 s | published |
+| From the repository, while thirdweb refused us | 4,896 | 108 s | published. Same fingerprint as our archive node for all 214,599 events |
+| From its own published copy, still without thirdweb | 279 | 61 s | published |
+| From a copy with one event removed | | | refused, exit 2, 0 files written |
+
+**Found by these runs, and fixed:**
+- thirdweb allows only so many requests a day. When ours were used up, it said "come back in 22,891 seconds", and the library waited: the job stood still, without a word. Now a provider that asks for more than 15 seconds counts as unavailable, on the page too.
+- Without thirdweb the job could not collect anything. Now Sentio collects and PublicNode confirms (ADR-011, with the one case that this cannot see).
+- The first run had to read the list of disclosures from the contract's first block. Now `tape update` saves that list, and two providers must agree on it.
 
 ## Test results
 
 ```
 npm run lint                                   exit 0
-npm test                                       @UNIT@
-browser tests, Chrome                          @CHROME@
-browser tests, Firefox                         @FIREFOX@
-pictures and their checks                      @SHOTS@
+npm test                                       Tests  376 passed (376), 32 files
+browser tests, Chrome                          Tests  53 passed (53)
+browser tests, Firefox                         Tests  53 passed (53)
+pictures and their checks                      Tests  72 passed (72)
 forge test                                     91 tests passed, 0 failed, 0 skipped (91 total tests)
 ```
 
-Fresh clone: @CLONE@
+Fresh clone: `npm ci`, lint, tests (371 passed, 5 skipped because they need the Foundry build), the web build, the data without an update, and the same scan hashes for SHOWCASE and `0x45f1445C…`.
 
 **Verify,** at block 149,997,019: PASS with 0 mismatches for 5 of 5 real holders, 12 of 12 checkpoints independent each. The largest, `0x143be82d…`, compared 835,486 pairs. The reports of SHOWCASE, RECORDING_1 and RECORDING_2 are from GATE 4.
 
@@ -141,12 +151,12 @@ The statistics moved a little with the longer history: 397 of 1,509 wallets (26.
 
 ## What you must do now
 
-1. **Bring the saved history up to date.** Skip this if it is less than a day old. Otherwise the first run on GitHub takes much longer:
+1. **Bring the saved history up to date.** Skip this if you push within a day. Otherwise the first run on GitHub takes much longer:
    ```bash
    npm run heimdall -- tape update
    ```
    ```bash
-   git commit -am "History update"
+   git commit -m "History update" data
    ```
 2. **GitHub, in the browser:** open the repository, then Settings, Pages, "Build and deployment", Source: **GitHub Actions**. No secret is needed.
 3. **Push:**
@@ -168,7 +178,8 @@ The statistics moved a little with the longer history: 397 of 1,509 wallets (26.
 
 - An operator or observer on a token contract that never had a single event appears only after the next hourly job.
 - Events since the last job come from one provider. The page says so.
-- PublicNode sometimes serves only the last 2.5 to 3.5 hours. If the job was silent for longer, the page falls back to thirdweb, which can take a minute.
+- PublicNode sometimes serves only the last 2.5 to 3.5 hours. If the job was silent for longer, the page falls back to thirdweb, which can take a minute. If thirdweb has no free requests left either, the page says that it is not up to date, and switches the fixes off.
+- GitHub's computers share their addresses with other people, so thirdweb and PublicNode may refuse them more often than us. Only your first runs can show that.
 - GitHub can start scheduled jobs late, and stops them after 60 days without activity in the repository.
 - Three contracts with more than 15,000 events have no file. The page names the command instead.
 - The page puts at most 100 payments into one total.
