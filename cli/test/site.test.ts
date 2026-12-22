@@ -294,6 +294,20 @@ describe("the size of the published files (P6-A1)", () => {
     expect(fromOwn(files.get(ownFile(loud!)) as OwnFile, asOf).logs).toHaveLength(3_300);
     expect(files.has(ownFile(huge!))).toBe(false);
   });
+  it("does not go through everybody's permissions again for each address (found by the simulation of 31 January)", () => {
+    const w = new World();
+    for (let i = 0; i < 30; i++) w.operator("T", `holder ${i}`, "app", 9_999_999).delegate(`holder ${i}`, "app", "T", 9_999_999n);
+    const ls = w.events.map(encode);
+    const at = indexHistory(reduce(w.events), ls, w.events, meta(["T", "app"]));
+    const passes = { operators: 0, delegations: 0 };
+    for (const k of ["operators", "delegations"] as const) {
+      const real = at.s[k].values.bind(at.s[k]) as () => never;
+      at.s[k].values = () => (passes[k]++, real());
+    }
+    expect([...siteFiles(at, { ...asOf, block: w.block, events: ls.length }, {})].length).toBeGreaterThan(BUCKETS);
+    expect(passes.operators).toBeLessThan(3);
+    expect(passes.delegations).toBeLessThan(5);
+  });
   it("there is a file for every first three digits, so that a missing one is never taken for an empty one", () => {
     expect([...files.keys()].filter((p) => p.startsWith("b/"))).toHaveLength(BUCKETS);
   });

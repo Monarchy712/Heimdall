@@ -1,6 +1,6 @@
 import { low, type Addr, type Ev, type Pos } from "./events.js";
 import type { Basis } from "./report.js";
-import { firstReader, giversOf, ownValues, tokensNamed } from "./exposure.js";
+import { contractsChosen, firstReader, giversOf, ownValues, tokensNamed } from "./exposure.js";
 import { givenBy, type Grant, type State } from "./reducer.js";
 import type { Meta } from "./tape.js";
 import type { Labels } from "../lib/labels.js";
@@ -35,6 +35,8 @@ export interface HistoryIndex {
   permissions: Map<Addr, number[]>;
   /** `token|account|who`: the first event that made `who` the operator, or the observer, of the account */
   chosen: Map<string, number[]>;
+  /** the contracts that each account named when it let somebody move or read */
+  named: Map<Addr, Set<Addr>>;
   /** the first event of each token that cannot be read, and the first in the second layout */
   special: Map<string, number>;
   /** `token|to`, then the sender: the first payment that it sent there */
@@ -49,7 +51,7 @@ const push = <K>(m: Map<K, number[]>, k: K, i: number) => {
 
 /** `logs[i]` must be the raw form of `events[i]`, and `s` the state after all of them. */
 export function indexHistory(s: State, logs: SlimLog[], events: Iterable<Ev>, meta: Meta): HistoryIndex {
-  const x: HistoryIndex = { s, logs, meta, contracts: new Set(meta.contracts), byHandle: new Map(), transfers: new Map(), permissions: new Map(), chosen: new Map(), special: new Map(), firstSent: new Map(), delegations: [] };
+  const x: HistoryIndex = { s, logs, meta, contracts: new Set(meta.contracts), byHandle: new Map(), transfers: new Map(), permissions: new Map(), chosen: new Map(), named: contractsChosen(s), special: new Map(), firstSent: new Map(), delegations: [] };
   let i = -1;
   const choose = (key: string, at: number) => void (x.chosen.has(key) || x.chosen.set(key, [at]));
   const special = (key: string, at: number) => void (x.special.has(key) || x.special.set(key, at));
@@ -141,7 +143,7 @@ export function holderRows(x: HistoryIndex, holderInput: string): number[] {
     }
   }
   take(x.permissions.get(holder));
-  for (const t of tokensNamed(s, holder, own))
+  for (const t of tokensNamed(s, holder, own, x.named))
     for (const kind of ["malformed", "layout"]) {
       const i = x.special.get(`${kind}|${t}`);
       if (i !== undefined) at.add(i);

@@ -193,16 +193,19 @@
 
   | | Today | 31 January, last day's growth | 31 January, double |
   |---|---|---|---|
-  | Events | 218,518 | 2,592,759 | 4,961,079 |
-  | Data on the site | 21.5 MB | 122.5 MB | 260 MB |
-  | Files | 4,133 | 4,377 | 4,978 |
-  | Segments of the history | 8 (3 after merging) | 11 | 21 |
-  | Job, without the providers | 8 s | 93 s | 177 s |
-  | Search for keys in the result | 3 s | 16 s | 33 s |
-  | Memory | 0.9 GB | 4.0 GB | 5.4 GB |
-  | Addresses with too many events for a page | 1 | 15 | 212 |
-  | Page load, fast 4G, slowest of 4 addresses | | 1.9 s | 1.9 s |
-  | Page load, slow 4G, slowest of 4 addresses | | 7.4 s | 8.0 s |
+  | Events | 224,758 | 2,712,402 | 5,193,842 |
+  | Data on the site | 10.7 MB | 101 MB | 188 MB |
+  | Whole site, with the page's own 11 MB | 21.7 MB | 112 MB | 199 MB |
+  | Data files | 4,110 | 4,308 | 4,654 |
+  | Segments of the history | 1 | 12 | 22 |
+  | Job, without the providers | 11 s | 97 s | 178 s |
+  | Search for keys in the result | 3 s | 15 s | 29 s |
+  | Memory | 0.8 GB | 4.3 GB | 5.5 GB |
+  | Addresses with too many events for a page | 1 | 14 | 24 |
+  | Page load, fast 4G, slowest of 4 addresses | | 1.9 s | 2.2 s |
+  | Page load, slow 4G, slowest of 4 addresses | | 7.6 s | 8.7 s |
+
+  This is the second measurement, made after the audit had changed the files (ADR-020, 021, 023). It found a mistake of ours: since the audit, the program went through all permissions of the chain again for each address, so writing the files took 349 s in the double case, and the job then ran out of memory with a limit of 5.2 GB. Now it looks them up once, and writing takes 57 s (`cli/test/site.test.ts`, "does not go through everybody's permissions again"). The 8 scan reports stayed the same, byte for byte.
 
 - **Limits:** The simulation repeats the last day's events under new addresses. A single account that grows much faster than all others would lose its file earlier. The numbers are from this computer; GitHub's machine has 4 processors and 16 GB.
 

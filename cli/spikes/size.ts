@@ -178,6 +178,7 @@ if (what === "job") {
     const start = startFrom(readTape(), old);
     done("compare it with the repository");
     const now = await extend(start, p);
+    older = []; // a real provider does not live in our memory
     done("add an hour (providers answer at once here)");
     const x = whole(now.tape);
     done("rebuild every permission");

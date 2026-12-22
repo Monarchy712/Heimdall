@@ -4,7 +4,7 @@
 
 | GO condition | Result |
 |---|---|
-| A1 to A5 are fixed with tests, and the simulated history of 31 January stays inside the limits | SIZELINE |
+| A1 to A5 are fixed with tests, and the simulated history of 31 January stays inside the limits | **Yes.** 112 MB and 97 s at the last day's growth, 199 MB and 178 s at double that. Limits: 300 MB and 20 minutes |
 | A hidden payment and a fake token can no longer give a green COMPLETE | **Yes.** `cli/test/total.test.ts`, `cli/test/audit-page.test.ts`, and both on the page in Chrome and Firefox (`web/test/pay.web.ts`, `web/test/audit-page.web.ts`) |
 | No open audit finding that could leak an amount, send a wrong call, or show a false "ended" or "complete" | **Yes, with one exception that you should know:** if a payment is paid on, two totals can share a number and be subtracted (C1-3). The contract cannot see it, and Heimdall documents it but does not detect it. Of 88 findings, 82 are fixed, 5 are accepted, and 1 was only something to check |
 | Every README command works in a clean clone | CLONELINE |
@@ -28,7 +28,19 @@
 | A4 Wording | "Refused by the chain" when it was our page's SDK | Every sentence names who refused or confirmed: the SDK's check, Zama's relayer, or a provider by name | `pay.web.ts`, `disclosure.test.ts` |
 | A5 Demo label | A direct link into SHOWCASE did not say that it is a demo | A line at the top of every one of its screens | `pay.web.ts` opens 6 screens by direct link |
 
-SIZETABLE
+**Site size.** The simulation repeats the last day's events until 31 January 2027, and then runs the hourly job once (`reports/p6-size.json`, ADR-017):
+
+| | Limit | Today | 31 January, last day's growth | 31 January, double |
+|---|---|---|---|---|
+| Events | | 224,758 | 2,712,402 | 5,193,842 |
+| Whole site | 300 MB | 21.7 MB | 112 MB | 199 MB |
+| Job, without the providers | 20 min | 11 s | 97 s | 178 s |
+| Memory of the job | 16 GB at GitHub | 0.8 GB | 4.3 GB | 5.5 GB |
+| Page load, slow 4G, slowest of 4 addresses | | | 7.6 s | 8.7 s |
+
+The real job also waits 1 to 2 minutes for the providers, and runs the tests first. Before phase 6 the site had 171 MB for a tenth of the January events.
+
+**The simulation found a mistake that we had made while fixing the audit's findings.** The program went through all permissions of the chain again for each address. With double growth the job ran out of memory here (limit 5.2 GB; GitHub's job has 12 GB). It is fixed and has a test (`site.test.ts`). The 8 scan reports stayed the same, byte for byte.
 
 ## The public site
 
@@ -184,7 +196,27 @@ Six agents looked for problems. They had not written the code and had not read t
 - **Source of the contract:** verified on Sourcify without a key, [here](https://repo.sourcify.dev/97/0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88). The build of this repository is byte for byte the code on the chain.
 - **Statistics,** testnet, 1,573 wallets: an account that needs review can read a transfer or balance of 240 (15.3%), **excluding likely payers**. 416 (26.4%) have an active operator, 119 (7.6%) one with no end date, 12 (0.8%) an active delegate.
 
-VERIFYTABLE
+### `verify` and scan hashes, history up to block 150,032,891
+
+The same scan hash from the command line, the page in Chrome, the page in Firefox and the clean clone.
+
+| Address | Scan hash | `verify` | Pairs | Never granted | Independent checkpoints | Access events compared |
+|---|---|---|---|---|---|---|
+| SHOWCASE (seeded demo) | `0x325e2cff7487ac1752f73a305a68f31b4520ea38faaa71ee4f1aab31304e23a6` | PASS, 0 mismatches | 1,550 | 1,480 | 13 of 13 | 207,525 |
+| RECORDING_1 (seeded demo) | `0xa0bcac5e3a9064a233ab7ca97616e29b028bf8a31154c9531c3bd1b54a0cee62` | PASS, 0 mismatches | 2,752 | 2,633 | 13 of 13 | 207,525 |
+| RECORDING_2 (seeded demo, untouched) | `0x08eefdc59bb1ad4abf19827f5cf8460ac1aaf5a4d2798f5e2c2f6660aed0b34a` | PASS, 0 mismatches | 1,922 | 1,837 | 13 of 13 | 207,525 |
+| `0x143be82d…` | `0x5697de8887d24fb31dd97eb3f8727881d4ca50464446cec67396fc75b1f53f01` | PASS, 0 mismatches | 835,486 | 829,507 | 5 of 13 | 207,525 |
+| `0x45f1445c…` | `0x3406df856fdee691d50e5c7d89040e68bcc9c1f7197379dcc87d3375c3353b79` | PASS, 0 mismatches | 18,612 | 17,949 | 13 of 13 | 207,525 |
+| `0xdcc2680d…` | `0x145773120cf879384c544e522b1ff54de8ca9d79ac3078617a5757aae33b3408` | PASS, 0 mismatches | 2,214 | 2,128 | 2 of 13 | 207,525 |
+| `0xe503ee57…` | `0x0defb55d0bc1b61f14498fdc4758ba59e10fbeb649867778845bf81df8533cb5` | PASS, 0 mismatches | 37,595 | 36,494 | 2 of 13 | 207,945 |
+| `0xf2fa17aa…` | `0xff545c3edb2bee5a75f6f69fb987d267212e2a1879a87667e46cafd2889dc9b5` | PASS, 0 mismatches | 60,844 | 59,334 | 13 of 13 | 207,525 |
+| Statistics, 1,573 wallets | `0xcdacad8b32b719fd8eec370c3cb97c590f5ecac2a4f8010a488f27634d71fea8` | | | | | |
+
+Three addresses had few independent checkpoints: the free requests of thirdweb and Sentio were used up. The rest of their checkpoints were answered by our own two endpoints, one of which built the history.
+
+**Tampering, live:** one event dropped, altered, doubled or moved in memory. 8 of 8 runs say FAIL and name the event (`reports/tamper-*.json`).
+
+**The whole history** (224,758 events) was compared with a provider that did not build it: 0 different (`data/confirmed.json`).
 
 ## Test results
 
@@ -211,7 +243,7 @@ The full lists are in `docs/SPEC.md` ("What it cannot do") and `docs/THREAT_MODE
 - Ending access does not make anyone forget.
 - An auditor who knows all payments but one learns the last one.
 - The size limits were tested with a simulated history. If traffic grows much faster than on the last day, the job warns 14 days ahead.
-- Free providers limit requests. While thirdweb or Sentio are used up, `verify` still says PASS with fewer independent checkpoints, and says how many.
+- Free providers limit requests. One page takes about 3 seconds. If you open several within 10 seconds, PublicNode makes the next ones wait 12 seconds, or up to 40 seconds while thirdweb is used up. Keep that in mind for the video. While thirdweb or Sentio are used up, `verify` still says PASS with fewer independent checkpoints, and says how many.
 
 ## Plan for P7
 

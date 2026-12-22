@@ -265,13 +265,20 @@ export function firstReader(grants: ReadonlyMap<Addr, Grant>, caller: Addr, hold
   return best?.a;
 }
 
+/** The contracts that each account named when it let somebody move or read. One pass for everybody: the site asks for each of 40,000 addresses. */
+export function contractsChosen(s: State): Map<Addr, Set<Addr>> {
+  const out = new Map<Addr, Set<Addr>>();
+  const add = (a: Addr, c: Addr) => void (out.get(a)?.add(c) ?? out.set(a, new Set([c])));
+  for (const o of s.operators.values()) add(o.holder, o.token);
+  for (const d of s.delegations.values()) add(d.delegator, d.contract);
+  return out;
+}
 /** Every token that the report says something about. */
-export const tokensNamed = (s: State, holder: Addr, own: ReadonlyMap<Hex, Own>): Set<Addr> =>
+export const tokensNamed = (s: State, holder: Addr, own: ReadonlyMap<Hex, Own>, chosen = contractsChosen(s)): Set<Addr> =>
   new Set([
     ...[...own.values()].filter((o) => o.type !== "appValues").flatMap(tokensOfValue),
-    ...[...s.operators.values()].filter((o) => o.holder === holder).map((o) => o.token),
+    ...(chosen.get(holder) ?? []),
     ...(s.observers.get(holder)?.keys() ?? []),
-    ...[...s.delegations.values()].filter((d) => d.delegator === holder).map((d) => d.contract),
   ]);
 
 /**
