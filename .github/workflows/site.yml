@@ -19,8 +19,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    # An hour of new events takes about a minute. The first run after days without one needs much longer.
-    timeout-minutes: 30
+    # A usual run takes a few minutes, and it warns from 15 minutes on (cli/core/limits.ts). After days without a run it
+    # needs longer, and it must be able to catch up.
+    timeout-minutes: 120
     permissions:
       contents: read
       pages: read
