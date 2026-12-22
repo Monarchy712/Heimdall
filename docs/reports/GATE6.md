@@ -262,6 +262,7 @@ All of it ran in the clean clone, except the last line. `npm run test:web` tests
 3. **MetaMask:** `docs/MANUAL_TEST.md`, 14 steps, after the push. Paste what you see.
 4. **BscScan:** open [the contract's page](https://testnet.bscscan.com/address/0x1aa5af7cf5b5f083d06fee35f062571f86f26b88#code) and look for a green check at "Contract". Without it, Sourcify is enough.
 5. **Tell me that you have pushed.** Then I test the real site in both browsers and follow three scheduled runs.
+6. **Only if you like: another endpoint for `RPC_BSC_TESTNET`.** On the night of 22 Dec it failed `rpc probe` three times ("pruned history unavailable", exit 3), because its company sometimes answers from a machine without old blocks. Nothing wrong came out of it: `verify` asked again and said PASS, but it took 400 s instead of 71 s, and `tape confirm` took about 12 minutes instead of 3. A different company would make the recording of the video safer.
 
 ## Known limits
 
