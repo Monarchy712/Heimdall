@@ -2,14 +2,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { receipts, tokenStreams, wholeBlocks } from "../commands/second.js";
+import { receipts, streamFrom, tokenStreams, wholeBlocks } from "../commands/second.js";
 import { compareLists } from "../core/verify.js";
-import { slim } from "../lib/windows.js";
-import type { Hex } from "../lib/rpc.js";
+import { TOPIC } from "../lib/abi.js";
+import { CHAIN } from "../lib/chains.js";
+import { ACL_STREAM, slim } from "../lib/windows.js";
+import type { Hex, RawLog } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
-import { mkLog } from "./mockchain.js";
+import { mkLog, mockChain } from "./mockchain.js";
 
-const real = [mkLog(5n), mkLog(6n), mkLog(7n)];
+const real: RawLog[] = [mkLog(5n), mkLog(6n), mkLog(7n)];
 const hashes = real.map((l) => l.transactionHash);
 const source = (badRounds: number): Source => {
   const asked = new Map<Hex, number>();
@@ -42,6 +44,20 @@ describe("second event path", () => {
     expect(await wholeBlocks({ rpc }, [5, 7])).toEqual([real[0]!, real[2]!].map(slim));
     const none = { getBlockReceipts: async () => Promise.reject(new Error("method not found")) } as unknown as Source["rpc"];
     await expect(wholeBlocks({ rpc: none }, [5], { tries: 2, waitMs: 1 })).rejects.toThrow(/not found/);
+  });
+  it("waits out a spell of pruned history when it lists events, and gives up on any other error at once", async () => {
+    const good = mockChain(real, { head: 20n });
+    let bad = 4;
+    const answer = (message: string) => ({ ...good, getLogs: async (...a: Parameters<typeof good.getLogs>) => (a[0].topics.length || bad-- <= 0 ? good.getLogs(...a) : Promise.reject(new Error(message))) });
+    const src = (message: string) => ({ name: "s", window: 10n, concurrency: 1, cache: mkdtempSync(join(tmpdir(), "heimdall-stream-")), rpc: answer(message) }) as unknown as Source;
+    const from = Number(CHAIN.aclDeployBlock);
+    const guard = mkLog(CHAIN.aclDeployBlock, [TOPIC.UPGRADED]);
+    real.push(guard);
+    const r = await streamFrom(src("pruned history unavailable"), ACL_STREAM, from, from + 5, { waitMs: 1, retries: 1 });
+    expect(r.logs).toEqual([slim(guard)]);
+    bad = 99;
+    await expect(streamFrom(src("boom"), ACL_STREAM, from, from + 5, { rounds: 2, waitMs: 1, retries: 1 })).rejects.toThrow(/boom/);
+    real.pop();
   });
   it("asks for at most 10 tokens at a time", () => {
     const tokens = Array.from({ length: 23 }, (_, i) => `0x${String(i).padStart(40, "0")}` as const);

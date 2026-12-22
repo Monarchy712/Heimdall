@@ -5,7 +5,9 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import type { Addr } from "../core/events.js";
 import { CHAIN } from "../lib/chains.js";
 import { writeAtomic } from "../lib/files.js";
-import { log } from "../lib/log.js";
+import { HistoryError } from "../lib/history.js";
+import { errorMessage, log } from "../lib/log.js";
+import { isMissingHistory } from "../lib/logs.js";
 import { pool } from "../lib/pool.js";
 import type { Hex, RawLog } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
@@ -24,9 +26,21 @@ const TOKEN = new Set<string>(TOKEN_TOPICS);
 const relevant = (l: SlimLog) => l[4] === ACL || TOKEN.has(l[5][0] ?? "");
 const byPosition = (a: SlimLog, b: SlimLog) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
-async function streamFrom(s: Source, stream: Stream, from: number, to: number): Promise<{ logs: SlimLog[]; calls: number }> {
-  const r = await downloadWindows(s.rpc, stream, BigInt(from), BigInt(to), { dir: s.cache, window: s.window, concurrency: s.concurrency, logsOnly: true });
-  return { logs: [...readWindows(s.cache, stream.name, BigInt(from), BigInt(to), s.window)], calls: r.calls };
+/**
+ * All windows of a stream. The free provider sometimes answers "pruned history" for a minute or two and then serves the
+ * same range again, so a failed pass is repeated. Windows that arrived are kept, so no pass starts over.
+ */
+export async function streamFrom(s: Source, stream: Stream, from: number, to: number, { rounds = 15, waitMs = 10_000, retries = 8 } = {}): Promise<{ logs: SlimLog[]; calls: number }> {
+  for (let round = 1; ; round++) {
+    try {
+      const r = await downloadWindows(s.rpc, stream, BigInt(from), BigInt(to), { dir: s.cache, window: s.window, concurrency: s.concurrency, logsOnly: true, retries });
+      return { logs: [...readWindows(s.cache, stream.name, BigInt(from), BigInt(to), s.window)], calls: r.calls };
+    } catch (e) {
+      if (round >= rounds || !(e instanceof HistoryError || isMissingHistory(errorMessage(e)))) throw e;
+      log("logs.round", { stream: stream.name, round });
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
 }
 
 export const aclEvents = (s: Source, from: number, to: number) => streamFrom(s, ACL_STREAM, from, to);

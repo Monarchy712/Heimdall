@@ -73,6 +73,8 @@ export interface ScanOptions {
   concurrency?: number;
   /** the source only supplies logs to compare: see HistoryOptions */
   logsOnly?: boolean;
+  /** how often one window is asked for before the pass fails */
+  retries?: number;
 }
 
 /**
@@ -97,7 +99,7 @@ export async function downloadWindows(rpc: Rpc, stream: Stream, from: bigint, to
       const p = file(o.dir, stream.name, f, t);
       if (existsSync(p)) cached++;
       else {
-        const r = await fetchLogsAdaptive(rpc, stream.filter, f, t, st, { maxRetries: o.logsOnly ? 16 : 8 });
+        const r = await fetchLogsAdaptive(rpc, stream.filter, f, t, st, { maxRetries: o.retries ?? 8 });
         const tmp = `${p}.${process.pid}.tmp`; // two runs at once must not share a half-written file
         writeFileSync(tmp, gzipSync(JSON.stringify(r.logs.map(slim))));
         renameSync(tmp, p); // a killed run never leaves a half-written window
