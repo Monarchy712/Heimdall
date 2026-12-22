@@ -71,7 +71,21 @@
   1. **State.** At 12 blocks (the default), the rebuilt state is compared with the chain's view functions, for pairs that were never granted and for made-up addresses as well.
   2. **Event list.** Every ACL event, the holder's operator events, and the receipts of every transaction that gave access to one of its values are fetched from the provider that did not build the tape, and compared field by field. Sampled whole blocks are compared through block receipts.
   If the second provider cannot answer, the verdict is INCOMPLETE with exit code 3, never PASS.
-- **Consequences:** Neither check is enough alone. A dropped grant to an account that appears nowhere else is invisible to the state check, and only the second list finds it (`cli/test/verify.test.ts`). **Known limit:** the free second provider keeps state for only about 10,000 blocks, so the older checkpoints are answered by the provider that built the tape. Those answers come from contract state and not from its log index, but it is the same company. `run.independentCheckpoints` in each report says how many blocks the second provider answered.
+- **Consequences:** Neither check is enough alone. A dropped grant to an account that appears nowhere else is invisible to the state check, and only the second list finds it (`cli/test/verify.test.ts`). **Known limit:** the free second provider keeps state for only about 10,000 blocks, so the older checkpoints are answered by the provider that built the tape (no longer true, see ADR-012). Those answers come from contract state and not from its log index, but it is the same company. `run.independentCheckpoints` in each report says how many blocks the second provider answered.
+
+## ADR-012 PASS needs an independent answer about the state, not only about the events
+- **Date:** 2026-12-22. **Status:** Accepted. Corrects ADR-010, which is otherwise still in force.
+- **Context:** An outside review found that ADR-010's promise was not kept. The sampled blocks were compared with the provider that built the tape, although the report credited the second provider. Only 1 of 12 checkpoints had an independent answer, and only while the tape's last block was recent: an hour later it would have been 0 of 12, still with PASS.
+- **Decision:**
+  1. A provider is independent if it did not build the tape. Every check asks independent providers first. The tape's builder only fills gaps, and the report names who answered what.
+  2. `verify` extends the event list in memory to a recent finalized block, compares the new events with the second provider as well, and adds a checkpoint there. The free second provider keeps that state.
+  3. Two keyless public endpoints of other companies keep state back to the ACL's first block: Sentio and thirdweb. They answer the older checkpoints, the receipts and the sampled blocks. They limit log queries to small ranges or refuse them, so they never supply the event list.
+  4. With no independent checkpoint the verdict is INCOMPLETE. The conclusion line says how many checkpoints were independent.
+  5. If only the builder can serve whole blocks, the verdict can still be PASS, but the conclusion line says so.
+- **Evidence for the endpoints (22 Dec 2026):** 31 public URLs were asked for the ACL's code at its deploy block and the block before, a contract run at blocks 142,000,000 and 149,000,000, and an old log. Two passed everything. The rest wanted a key, had pruned the state, or did not answer. dRPC served old state but timed out on some requests on its free plan. The history guard runs again on every use.
+- **Consequences:** A verify report includes a recent block, so its hash is different on every run. Scan hashes are the ones to reproduce. **Known limits:**
+  - Heimdall tells providers apart by name. Neither public endpoint says which nodes it runs, so it cannot be proven that they never forward a call to the tape's builder. One sign that they do not: the same 8,000 access checks take the builder about 9 seconds, and them about half a second.
+  - A missing operator or transfer event of a contract whose tokens the holder never held is not noticed (`cli/test/verdict.test.ts`). Such an operator can move nothing of the holder's. The scan only counts these events, under `notCounted`.
 
 ## ADR-011 The web app starts from a published snapshot (design for P5, not built)
 - **Date:** 2026-12-22. **Status:** Proposed

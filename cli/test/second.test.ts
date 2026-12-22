@@ -2,7 +2,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { compareReceipts, operatorStreams, receipts } from "../commands/second.js";
+import { receipts, tokenStreams, wholeBlocks } from "../commands/second.js";
+import { compareLists } from "../core/verify.js";
 import { slim } from "../lib/windows.js";
 import type { Hex } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
@@ -33,11 +34,17 @@ describe("second event path", () => {
     await expect(receipts(source(99), hashes, { rounds: 2, waitMs: 1 })).rejects.toThrow(/not found/);
   });
   it("finds an event that the tape lost", async () => {
-    const r = await compareReceipts(source(0), real.slice(1).map(slim), hashes);
-    expect(r.mismatches).toEqual([expect.objectContaining({ rebuilt: "missing", block: 5 })]);
+    const { logs } = await receipts(source(0), hashes);
+    expect(compareLists(real.slice(1).map(slim), logs, "receipts")).toEqual([expect.objectContaining({ rebuilt: "missing", block: 5 })]);
+  });
+  it("reads whole blocks through their receipts, and reports a provider that has none", async () => {
+    const rpc = { getBlockReceipts: async (b: bigint) => [{ transactionHash: "0x", status: "0x1", logs: real.filter((l) => BigInt(l.blockNumber) === b) }] } as unknown as Source["rpc"];
+    expect(await wholeBlocks({ rpc }, [5, 7])).toEqual([real[0]!, real[2]!].map(slim));
+    const none = { getBlockReceipts: async () => Promise.reject(new Error("method not found")) } as unknown as Source["rpc"];
+    await expect(wholeBlocks({ rpc: none }, [5], { tries: 2, waitMs: 1 })).rejects.toThrow(/not found/);
   });
   it("asks for at most 10 tokens at a time", () => {
     const tokens = Array.from({ length: 23 }, (_, i) => `0x${String(i).padStart(40, "0")}` as const);
-    expect(operatorStreams(`0x${"1".repeat(40)}`, tokens).map((x) => (x.filter.address as Hex[]).length)).toEqual([10, 10, 3]);
+    expect(tokenStreams(tokens).map((x) => (x.filter.address as Hex[]).length)).toEqual([10, 10, 3]);
   });
 });

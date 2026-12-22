@@ -98,8 +98,9 @@ export async function downloadWindows(rpc: Rpc, stream: Stream, from: bigint, to
       if (existsSync(p)) cached++;
       else {
         const r = await fetchLogsAdaptive(rpc, stream.filter, f, t, st, { maxRetries: o.logsOnly ? 16 : 8 });
-        writeFileSync(p + ".tmp", gzipSync(JSON.stringify(r.logs.map(slim))));
-        renameSync(p + ".tmp", p); // a killed run never leaves a half-written window
+        const tmp = `${p}.${process.pid}.tmp`; // two runs at once must not share a half-written file
+        writeFileSync(tmp, gzipSync(JSON.stringify(r.logs.map(slim))));
+        renameSync(tmp, p); // a killed run never leaves a half-written window
         logs += r.logs.length;
       }
       if (++done % 100 === 0) log("scan.progress", { stream: stream.name, done, of: windows.length, logs });

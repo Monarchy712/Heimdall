@@ -20,7 +20,7 @@ const world = () =>
 const m = meta(["T"]);
 const truth = world().events;
 const pinned = world().block + 3;
-const run = (tape: Ev[]) => verifyStates(tape, A("holder"), m, 1_001, pinned, mockView(truth, m.contracts), { everyAccount: true });
+const run = (tape: Ev[]) => verifyStates(tape, A("holder"), m, 1_001, pinned, [{ name: "other", independent: true, view: mockView(truth, m.contracts) }], { everyAccount: true });
 const at = (f: (e: Ev) => boolean) => {
   const i = truth.findIndex(f);
   if (i < 0) throw new Error("no such event in the test world");

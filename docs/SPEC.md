@@ -55,7 +55,7 @@ A holder shows an auditor the total of some payments, and none of the payments.
 
 ## Acceptance criteria
 1. 0 mismatches at 10+ checkpoints and 1,000+ distinct (handle, account) pairs, including pairs never granted, with at least 1 checkpoint answered by a provider that did not build the tape. The event list is cross-checked through a second, independent fetch path.
-2. Every planted exposure is found. Dropping, altering, duplicating or reordering any one event that concerns this holder makes `verify` FAIL.
+2. Every planted exposure is found. Dropping, altering, duplicating or reordering any one event that concerns this holder makes `verify` FAIL. Events of a contract whose tokens the holder never held do not count (ADR-012).
 3. A fresh clone reproduces the report hash.
 4. A delegate can decrypt before the revoke and cannot after.
 5. The auditor decrypts the period total, it equals the sum of the transfers, and the auditor cannot decrypt any single transfer.

@@ -36,6 +36,16 @@ export interface ChainView {
   isContract(block: number, accounts: Addr[]): Promise<boolean[]>;
 }
 
+/** A provider that can answer for the chain's state. Sources are tried in order; independent ones come first. */
+export interface StateSource {
+  name: string;
+  /** true if this provider had no part in building the event list */
+  independent: boolean;
+  /** oldest block it keeps state for, if it does not keep everything */
+  since?: number;
+  view: ChainView;
+}
+
 export interface Mismatch {
   check: "access" | "public" | "delegation" | "delegated-handle" | "denied" | "operator" | "balance" | "observer" | "contract" | "event list" | "history";
   block: number;
@@ -50,9 +60,11 @@ export interface Mismatch {
 export interface Checkpoint {
   block: number;
   timestamp: number;
+  /** answered by a provider that did not build the event list */
+  independent: boolean;
   handles: number;
   accounts: number;
-  /** (handle, account) pairs compared, and how many of them were never granted at any time */
+  /** (handle, account) pairs compared at this block, and how many of them were never granted at any time */
   pairs: number;
   neverGranted: number;
   delegations: number;
@@ -103,10 +115,34 @@ export interface StateOptions {
   checkpoints?: number;
   /** compare every value of the holder with every account the ACL has ever named, at the last checkpoint */
   everyAccount?: boolean;
+  /** the block at which `meta` was read, if that is not the last one */
+  metaBlock?: number;
+}
+/** Each pair counts once in `distinct`, however many blocks it was compared at. */
+export interface Pairs {
+  distinct: number;
+  granted: number;
+  neverGranted: number;
+  /** the same pairs compared again at other blocks */
+  repeats: number;
+}
+
+/** The first source that answers. A source that fails is skipped, and the next one is asked. */
+export async function firstAnswer<T>(sources: StateSource[], block: number, f: (s: StateSource) => Promise<T>): Promise<T> {
+  let failed: unknown = new Error(`no provider keeps state for block ${block}`);
+  for (const s of sources) {
+    if (s.since !== undefined && block < s.since) continue;
+    try {
+      return await f(s);
+    } catch (e) {
+      failed = e;
+    }
+  }
+  throw failed;
 }
 
 /** Rebuild the state at each checkpoint and compare it with the chain's view functions. No tolerances. */
-export async function verifyStates(events: Ev[], holderInput: string, meta: Meta, first: number, pinned: number, view: ChainView, o: StateOptions = {}) {
+export async function verifyStates(events: Ev[], holderInput: string, meta: Meta, first: number, pinned: number, sources: StateSource[], o: StateOptions = {}) {
   const holder = low(holderInput);
   const final = reduce(events, pinned);
   const sc = scope(final, holder);
@@ -139,8 +175,12 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
   for (const t of tokens) for (const g of guesses) if (g !== holder && !ops.has(`${t}|${g}`)) ops.set(`${t}|${g}`, { token: t, holder, operator: g, layout: layoutOf.get(t) ?? 1 });
   const observed = [...new Set(events.filter((e) => e.kind === "observer").map((e) => e.token))].filter((t) => tokens.includes(t));
 
-  const blocks = pickCheckpoints(sc.blocks, first, pinned, o.checkpoints ?? 12);
-  const check = async (block: number) => {
+  const metaBlock = o.metaBlock ?? pinned;
+  const metaAccounts = metaBlock === pinned ? final.accounts : reduce(events, metaBlock).accounts;
+  // The tape's own range gets the usual checkpoints, and a block after it gets one more.
+  const blocks = [...new Set([...pickCheckpoints(sc.blocks.filter((b) => b <= metaBlock), first, metaBlock, o.checkpoints ?? 12), pinned])].sort((a, b) => a - b);
+  const answeredBy = new Map<number, string>();
+  const check = async (block: number, { view, independent, name }: StateSource) => {
     const s = block === pinned ? final : reduce(events, block);
     const last = block === pinned;
     const accounts = last && o.everyAccount ? everyone : nearby;
@@ -216,20 +256,27 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
       sc.accounts.forEach((a, i) => {
         if (s.denied.has(a) !== den[i]) found.push({ check: "denied", block, subject: `account ${a}`, rebuilt: String(s.denied.has(a)), chain: String(den[i]), event: null });
       });
-      const code = await view.isContract(block, sc.accounts);
-      sc.accounts.forEach((a, i) => {
-        if (contracts.has(a) !== code[i]) found.push({ check: "contract", block, subject: `account ${a}`, rebuilt: contracts.has(a) ? "contract" : "wallet", chain: code[i] ? "contract" : "wallet", event: null });
-      });
-      other += unique.length + 2 * sc.accounts.length;
+      other += unique.length + sc.accounts.length;
     }
-    const checkpoint: Checkpoint = { block, timestamp, handles: sc.handles.length, accounts: accounts.length, pairs: sc.handles.length * accounts.length, neverGranted, delegations: keys.length, operators: qs.length, balances: held.length, other, mismatches: found.length };
+    // Whether an address is a contract can change later, so it is checked at the block where the tape recorded it.
+    const typed = sc.accounts.filter((a) => (block === metaBlock && metaAccounts.has(a)) || (last && !metaAccounts.has(a)));
+    const code = await view.isContract(block, typed);
+    typed.forEach((a, i) => {
+      if (contracts.has(a) !== code[i]) found.push({ check: "contract", block, subject: `account ${a}`, rebuilt: contracts.has(a) ? "contract" : "wallet", chain: code[i] ? "contract" : "wallet", event: null });
+    });
+    other += typed.length;
+    answeredBy.set(block, name);
+    const checkpoint: Checkpoint = { block, timestamp, independent, handles: sc.handles.length, accounts: accounts.length, pairs: sc.handles.length * accounts.length, neverGranted, delegations: keys.length, operators: qs.length, balances: held.length, other, mismatches: found.length };
     return { checkpoint, found };
   };
-  for (const r of await pool(blocks, 4, check)) {
+  for (const r of await pool(blocks, 4, (b) => firstAnswer(sources, b, (src) => check(b, src)))) {
     checkpoints.push(r.checkpoint);
     mismatches.push(...r.found);
   }
-  return { checkpoints, mismatches, handles: sc.handles.length, accountsEver: final.accounts.size, problems: final.problems };
+  const distinct = sc.handles.length * (o.everyAccount ? everyone : nearby).length;
+  const granted = sc.handles.reduce((n, h) => n + final.grants.get(h)!.size, 0);
+  const pairs: Pairs = { distinct, granted, neverGranted: distinct - granted, repeats: checkpoints.reduce((n, c) => n + c.pairs, 0) - distinct };
+  return { checkpoints, mismatches, pairs, answeredBy, handles: sc.handles.length, accountsEver: final.accounts.size, problems: final.problems };
 }
 
 const heldBy = (s: State, holder: Addr, token: Addr) => (s.transfers.get(holder) ?? []).some((t) => t.token === token && s.grants.get(t.amount)?.get(holder)?.caller === token);

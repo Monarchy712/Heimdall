@@ -37,10 +37,10 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 
 ## P3 Corrections, ScopedDisclosure, demo treasury
 - [x] P3-A1 A token is EXPECTED only on its own values: `cli/test/exposure.test.ts` (A1), failed before the fix. 49 of 1,380 real wallets change, 5 of them looked clean before
-- [ ] P3-A2 At least one checkpoint and all sampled blocks from the independent provider; ADR
+- [x] P3-A2 At least one checkpoint and all sampled blocks from the independent provider; ADR-012: `cli/test/verdict.test.ts` (A2), `cli/test/sources.test.ts`
 - [x] P3-A3 Headline separates transfers and balances, current balance, app values: `cli/test/exposure.test.ts` (A3)
-- [ ] P3-A4 Full verdict offline for every event type
-- [ ] P3-A5 Distinct pairs apart from repeats
+- [x] P3-A4 Full verdict offline for every event type: `cli/test/verdict.test.ts` (A4), 7 kinds of event, 4 changes each; one limit documented in ADR-012
+- [x] P3-A5 Distinct pairs apart from repeats: `cli/test/verdict.test.ts` (A5)
 - [ ] P3-A6 `heimdall stats`
 - [ ] P3-A7 LICENSE, rerun at the old block, corrections in GATE2.md
 - [ ] P3-B1 `ScopedDisclosure`: open, add, close

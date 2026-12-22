@@ -14,6 +14,8 @@ export interface Source {
   /** false if the provider refuses log queries that do not name a contract, which the token stream needs */
   openLogs: boolean;
   concurrency: number;
+  /** access checks per call, where the provider's gas limit for eth_call is lower than usual */
+  maxPairs?: number;
 }
 
 const CONFIGURED = [
@@ -46,10 +48,12 @@ export function healthy(checked: Checked[], openLogs = false): Source {
 }
 
 /**
- * The source to ask about old state. The one that built the tape has served the whole history before, so it goes first:
- * a gateway in front of mixed nodes can pass the history guard once and refuse the next request.
+ * Keyless public endpoints from other companies, which answered questions about blocks as old as the ACL itself on
+ * 22 Dec 2026 (ADR-012). They serve state and receipts, not long log ranges, so they never build a tape. These URLs are
+ * public and hold no key. Each must pass the history guard again before it is used.
  */
-export function archiveOf(checked: Checked[], builtFrom: string): Source {
-  const first = checked.find((x) => x.source.name === builtFrom && x.history.ok);
-  return first?.source ?? healthy(checked);
-}
+const PUBLIC = [
+  { name: "sentio", url: "https://bsc-testnet.rpc.sentio.xyz", maxPairs: 2_000, cache: ".cache/sentio" },
+  { name: "thirdweb", url: "https://97.rpc.thirdweb.com", maxPairs: 8_000, cache: ".cache/thirdweb" },
+];
+export const publicSources = (): Source[] => PUBLIC.map(({ url, ...k }) => ({ ...k, window: 1_000n, openLogs: false, concurrency: 4, rpc: makeRpc(url) }));

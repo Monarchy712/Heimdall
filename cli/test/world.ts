@@ -1,7 +1,10 @@
-import type { Addr, Ev } from "../core/events.js";
-import type { Meta } from "../core/tape.js";
-import { WILDCARD } from "../lib/chains.js";
+import { encodeAbiParameters } from "viem";
+import { low, type Addr, type Ev } from "../core/events.js";
+import type { Meta, Tape } from "../core/tape.js";
+import { TOPIC, UNLIMITED } from "../lib/abi.js";
+import { CHAIN, WILDCARD } from "../lib/chains.js";
 import type { Hex } from "../lib/rpc.js";
+import type { SlimLog } from "../lib/windows.js";
 
 /** Short names for test addresses and handles. */
 const byte = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0");
@@ -60,3 +63,39 @@ export class World {
 }
 
 export const meta = (contracts: string[], tokens: string[] = ["T"]): Meta => ({ contracts: contracts.map(A), tokens: Object.fromEntries(tokens.map((t) => [A(t), { symbol: t, decimals: 6 }])) });
+
+const word = (a: string): Hex => `0x${a.slice(2).padStart(64, "0")}`;
+const pack = (types: string[], v: unknown[]): Hex => encodeAbiParameters(types.map((type) => ({ type })), v as never);
+
+/** The raw log a real contract would have emitted, so that tests go through the real decoder. */
+export function encode(e: Ev): SlimLog {
+  const at = (emitter: string, topics: Hex[], data: Hex): SlimLog => [e.block, e.tx, e.log, e.hash, emitter as Hex, topics, data];
+  const acl = CHAIN.acl.toLowerCase();
+  switch (e.kind) {
+    case "allow":
+      return at(acl, [TOPIC.ALLOWED, word(e.caller), word(e.account)], e.handle);
+    case "public":
+      return at(acl, [TOPIC.ALLOWED_FOR_DECRYPTION, word(e.caller)], pack(["bytes32[]"], [e.handles]));
+    case "delegate":
+      return at(acl, [TOPIC.DELEGATED, word(e.delegator), word(e.delegate)], pack(["address", "uint64", "uint64", "uint64"], [e.contract, e.counter, e.oldExpiry, e.newExpiry]));
+    case "revoke":
+      return at(acl, [TOPIC.REVOKED, word(e.delegator), word(e.delegate)], pack(["address", "uint64", "uint64"], [e.contract, e.counter, e.oldExpiry]));
+    case "transfer":
+      return at(e.token, [TOPIC.TRANSFER_V1, word(e.from), word(e.to), e.amount], "0x");
+    case "operator":
+      return e.layout === 1
+        ? at(e.token, [TOPIC.OPERATOR_V1, word(e.holder), word(e.operator)], pack(["uint48"], [e.until]))
+        : at(e.token, [TOPIC.OPERATOR_V2, word(e.holder), word(e.operator)], pack(["uint48", "bytes32"], [e.until, e.limit ?? UNLIMITED]));
+    case "observer":
+      return at(e.token, [TOPIC.OBSERVER_SET], pack(["address", "address", "address"], [e.account, e.previous, e.current]));
+    default:
+      throw new Error(`no encoder for ${e.kind}`);
+  }
+}
+
+/** A tape object in memory, pinned at `block`. */
+export function tapeOf(logs: SlimLog[], block: number, m: Meta): Tape {
+  const mine = logs.filter((l) => l[0] <= block);
+  const pinned = { block, hash: `0x${block.toString(16).padStart(64, "0")}` as Hex, timestamp: 1_000_000 + block };
+  return { logs: mine, meta: m, manifest: { format: 1, chainId: 97, acl: low(CHAIN.acl), fromBlock: 1_001, pinned, events: mine.length, sha256: "x", meta: { file: "", sha256: "" }, segments: [], builtFrom: "builder" } };
+}

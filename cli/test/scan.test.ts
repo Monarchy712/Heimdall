@@ -33,6 +33,6 @@ describe("tamper option", () => {
   });
   it("refuses an unknown kind and an address without events", () => {
     expect(() => tamper(tape, HOLDER, "melt")).toThrow(/--tamper must be one of/);
-    expect(() => tamper(tape, `0x${"12".repeat(20)}`, "drop")).toThrow(/no event/);
+    expect(() => tamper(tape, `0x${"12".repeat(20)}`, "drop")).toThrow(/no allow event/);
   });
 });

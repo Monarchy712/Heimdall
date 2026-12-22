@@ -39,9 +39,9 @@ export function matrixBits(answer: Hex, bits: number): (k: number) => boolean {
 
 /**
  * The chain's own answers, all through view functions at a given block. Nothing here comes from the event list.
- * `pick` chooses the RPC for a block, because providers differ in how far back they keep state.
+ * `maxPairs` is how many access checks fit in one call before the provider's gas limit stops it.
  */
-export function chainView(pick: (block: number) => Rpc, concurrency = 8): ChainView & { calls: () => number } {
+export function chainView(rpc: Rpc, { concurrency = 8, maxPairs = MAX_PAIRS } = {}): ChainView & { calls: () => number } {
   let calls = 0;
   const many = async (block: number, qs: { to: Addr; abi: Abi | readonly unknown[]; functionName: string; args: readonly unknown[] }[]): Promise<unknown[]> => {
     const chunks: (typeof qs)[] = [];
@@ -49,7 +49,7 @@ export function chainView(pick: (block: number) => Rpc, concurrency = 8): ChainV
     const parts = await pool(chunks, concurrency, async (c) => {
       calls++;
       const data = encodeFunctionData({ abi: MULTICALL_ABI, functionName: "aggregate3", args: [c.map((q) => ({ target: q.to, allowFailure: true, callData: encodeFunctionData({ abi: q.abi as Abi, functionName: q.functionName, args: q.args as unknown[] }) }))] });
-      const r = decodeFunctionResult({ abi: MULTICALL_ABI, functionName: "aggregate3", data: await retry(() => pick(block).call(MULTICALL3, data, BigInt(block))) });
+      const r = decodeFunctionResult({ abi: MULTICALL_ABI, functionName: "aggregate3", data: await retry(() => rpc.call(MULTICALL3, data, BigInt(block))) });
       return r.map((x, i) => {
         const q = c[i]!;
         if (!x.success || x.returnData === "0x") throw new Error(`${q.functionName} failed on ${q.to} at block ${block}`);
@@ -63,21 +63,21 @@ export function chainView(pick: (block: number) => Rpc, concurrency = 8): ChainV
     calls: () => calls,
     async header(block) {
       calls++;
-      const h = await retry(() => pick(block).getBlockHeader(BigInt(block)));
+      const h = await retry(() => rpc.getBlockHeader(BigInt(block)));
       return { hash: h.hash, timestamp: Number(h.timestamp) };
     },
     async matrix(block, handles, accounts) {
       const open = new Uint8Array(handles.length);
       const allowed = new Uint8Array(handles.length * accounts.length);
-      const nh = Math.max(1, Math.min(handles.length, 200));
-      const na = Math.max(1, Math.min(accounts.length, Math.floor(MAX_PAIRS / nh), Math.floor(MAX_ARG_BYTES / 32) - nh));
+      const nh = Math.max(1, Math.min(handles.length, maxPairs >= MAX_PAIRS ? 200 : 50));
+      const na = Math.max(1, Math.min(accounts.length, Math.floor(maxPairs / nh), Math.floor(MAX_ARG_BYTES / 32) - nh));
       const jobs: [number, number][] = [];
       for (let i = 0; i < handles.length; i += nh) for (let j = 0; j < Math.max(accounts.length, 1); j += na) jobs.push([i, j]);
       await pool(jobs, concurrency, async ([i, j]) => {
         const hs = handles.slice(i, i + nh);
         const as = accounts.slice(j, j + na);
         calls++;
-        const bit = matrixBits(await retry(() => pick(block).run!(matrixCall(hs, as), BigInt(block))), hs.length * (as.length + 1));
+        const bit = matrixBits(await retry(() => rpc.run!(matrixCall(hs, as), BigInt(block))), hs.length * (as.length + 1));
         let k = 0;
         for (let x = 0; x < hs.length; x++) {
           open[i + x] = bit(k++) ? 1 : 0;
@@ -97,7 +97,7 @@ export function chainView(pick: (block: number) => Rpc, concurrency = 8): ChainV
     observer: async (block, qs) => ((await many(block, qs.map((q) => ({ to: q.token, abi: OBSERVER_ABI, functionName: "observer", args: [q.account] })))) as Hex[]).map(low),
     async isContract(block, accounts) {
       calls += accounts.length;
-      const code = await pool(accounts, 60, (a) => retry(() => pick(block).getCode(a, BigInt(block))));
+      const code = await pool(accounts, 60, (a) => retry(() => rpc.getCode(a, BigInt(block))));
       return code.map((c) => c !== "0x" && !c.startsWith("0xef0100"));
     },
   };
