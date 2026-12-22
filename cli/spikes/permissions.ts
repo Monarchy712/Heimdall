@@ -1,7 +1,7 @@
 /**
  * P1 permission spike, live on chain 97. Each step saves its evidence to reports/p1-permissions.json, so a failed run
  * continues where it stopped.
- *   npx tsx cli/spikes/permissions.ts preflight | setup | a | b | c | d | e | f
+ *   npx tsx cli/spikes/permissions.ts preflight | setup | a | b | c | d | e | inflight | etoken | f1 | f2
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, encodeFunctionData, formatEther, http, parseAbi, parseEther, parseEventLogs, type Abi, type Address } from "viem";
@@ -106,9 +106,9 @@ async function captured(r: Role, handle: Hex, contract: Address, o: { contracts?
       const input = [{ encryptedValue: handle, contractAddress: contract }];
       return (o.delegator ? await sdk.decryption.delegatedDecryptValues(input, o.delegator) : await sdk.decryption.decryptValues(input))[handle];
     });
-    const swap = (h: Hex, c: Address) => {
+    const swap = (h: Hex, c: Address, polls?: number) => {
       if (!req) throw new Error("no relayer request was recorded");
-      return relay(req, JSON.stringify({ ...JSON.parse(String(req.init.body)), handleContractPairs: [{ handle: h, contractAddress: c }] }));
+      return relay(req, JSON.stringify({ ...JSON.parse(String(req.init.body)), handleContractPairs: [{ handle: h, contractAddress: c }] }), polls);
     };
     return { result, swap, endpoint: req ? new URL(req.url).pathname : null, fields: req ? Object.keys(JSON.parse(String(req.init.body))) : [] };
   } finally {
@@ -116,6 +116,16 @@ async function captured(r: Role, handle: Hex, contract: Address, o: { contracts?
   }
 }
 const allowed = (h: Hex, a: Address) => pub.readContract({ ...ACL, functionName: "persistAllowed", args: [h, a] });
+/** RPC nodes can lag behind each other, so wait until a write shows in 6 reads in a row. Returns the wait in ms. */
+async function settled(read: () => Promise<boolean>, want: boolean) {
+  const t = Date.now();
+  for (let same = 0; same < 6; ) {
+    same = (await read()) === want ? same + 1 : 0;
+    if (Date.now() - t > 60_000) throw new Error(`the RPC did not show the change (${want}) within 60 s`);
+    if (same < 6) await sleep(150);
+  }
+  return Date.now() - t;
+}
 const need = (step: string) => {
   if (!evidence[step]) throw new Error(`run step "${step}" first`);
   return evidence[step];
@@ -267,89 +277,223 @@ const steps: Record<string, () => Promise<void>> = {
     save("d", { makeTxs, allowTxs, results, safeBatch: { size: SAFE, strategy: "balanced tree", tx: safe.transactionHash, gas: safe.gasUsed } });
   },
 
-  /** (e) Delegate, decrypt, revoke, then try again: through the SDK, and by sending the old permit to the relayer. */
+  /**
+   * (e) Delegate, decrypt, revoke, and measure when access ends. PAYER delegates over the 130 amounts from (d), which
+   * nobody has decrypted, so every probe asks for a new amount and no cache can answer it.
+   */
   async e() {
-    const { payments } = need("setup");
-    const delegator = addr("TREASURY");
+    const { makeTxs } = need("d");
+    const { sum } = need("setup");
+    const m = artifact("HandleMaker").abi;
+    const receipts = await Promise.all(makeTxs.map((hash: Hex) => pub.getTransactionReceipt({ hash })));
+    const fresh = receipts.flatMap((r) => (parseEventLogs({ abi: m, logs: r.logs, eventName: "Made" })[0] as unknown as { args: { amounts: Hex[] } }).args.amounts);
+    const value = (h: Hex) => 1_000 + fresh.indexOf(h);
+    const used = new Set<Hex>(evidence.eUsed ?? []);
+    const next = () => {
+      const h = fresh.find((x) => !used.has(x));
+      if (!h) throw new Error("no undecrypted amounts left; run d again");
+      used.add(h);
+      return h;
+    };
     const runs = [];
-    for (const [label, contract, before, fresh] of [["one contract", TOKEN, payments[0], payments[1]], ["wildcard", WILDCARD, payments[2], payments[3]]] as [string, Address, any, any][]) {
-      const expiry = BigInt(Math.floor(Date.now() / 1000) + 86_400);
-      const view = () => pub.readContract({ ...ACL, functionName: "isHandleDelegatedForUserDecryption", args: [delegator, addr("DELEGATE"), TOKEN, before.handle] });
-      const g = await send("TREASURY", CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "delegateForUserDecryption", args: [addr("DELEGATE"), contract, expiry] }));
-
-      // Record the signed relayer request of the successful decrypt, to send it again after the revoke.
-      const realFetch = globalThis.fetch;
-      let captured: { url: string; init: RequestInit } | undefined;
-      globalThis.fetch = (async (u: any, init?: RequestInit) => {
-        if (init?.method === "POST" && String(u?.url ?? u).includes("delegated-user-decrypt")) captured = { url: String(u?.url ?? u), init: { ...init } };
-        return realFetch(u, init);
-      }) as typeof fetch;
-      const t0 = Date.now();
-      const works = await decryptAs("DELEGATE", delegator, before.handle, TOKEN);
-      globalThis.fetch = realFetch;
-      const viewBefore = await view();
-
-      const rv = await send("TREASURY", CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "revokeDelegationForUserDecryption", args: [addr("DELEGATE"), contract] }));
-      const revokedAt = Date.now();
-      const sdkAfter = await decryptAs("DELEGATE", delegator, before.handle, TOKEN);
-
-      // The permit does not name the amounts, so the old signature is sent with an amount never decrypted before.
-      const attempts = [];
-      if (captured) {
-        const body = JSON.parse(String(captured.init.body));
-        body.handleContractPairs = [{ handle: fresh.handle, contractAddress: TOKEN }];
-        for (const wait of [0, 5_000, 10_000, 15_000, 30_000]) {
-          await sleep(wait);
-          attempts.push({ secondsAfterRevoke: Math.round((Date.now() - revokedAt) / 1000), ...(await relay(captured, JSON.stringify(body))) });
-          if (attempts.slice(-2).filter((x) => x.outcome === "refused").length === 2) break;
-        }
-      }
-      runs.push({ label, delegateTx: g.transactionHash, works, expected: before.amount, delegateToDecryptMs: Date.now() - t0, viewBefore, revokeTx: rv.transactionHash, viewAfter: await view(), sdkAfter, oldPermitAfterRevoke: attempts });
-      save("e", { runs });
+    const dense = Array.from({ length: 16 }, (_, k) => k * 500); // twice a second for 8 s
+    for (const [label, scope, tail] of [["one contract", sum.address, [12, 20, 30, 45]], ["one contract, repeated", sum.address, [12]], ["wildcard", WILDCARD, [12, 20]]] as [string, Address, number[]][]) {
+      runs.push(await revokeRun(label, "PAYER", scope, sum.address, next, value, [...dense, ...tail.map((x) => x * 1000)]));
+      save("eUsed", [...used]);
     }
-    save("e", { runs, pass: runs.every((r) => r.works.ok && String(r.works.value) === String(r.expected) && !r.sdkAfter.ok && r.oldPermitAfterRevoke.at(-1)?.outcome === "refused") });
+    save("e", { documentedDelay: "about 10 blocks (a few seconds), SDK retry budget about 30 s: docs.zama.org/protocol/sdk/guides/delegated-decryption", runs, pass: runs.every((r) => r.pass) });
   },
 
-  /** (f) A direct allow() to an outsider, then everything a holder can do to undo it. */
-  async f() {
-    need("e");
-    const p = need("setup").payments[4];
-    const out = addr("OUTSIDER");
-    const before = await decrypt("OUTSIDER", p.handle, TOKEN);
+  /** What happens to requests that are in flight when the revoke lands: follow each for up to 100 s. */
+  async inflight() {
+    const { sum } = need("setup");
+    const { makeTxs } = need("d");
+    const m = artifact("HandleMaker").abi;
+    const receipts = await Promise.all(makeTxs.map((hash: Hex) => pub.getTransactionReceipt({ hash })));
+    const all = receipts.flatMap((r) => (parseEventLogs({ abi: m, logs: r.logs, eventName: "Made" })[0] as unknown as { args: { amounts: Hex[] } }).args.amounts);
+    const used = new Set<Hex>(evidence.eUsed ?? []);
+    const next = () => {
+      const h = all.find((x) => !used.has(x))!;
+      used.add(h);
+      return h;
+    };
+    const delegator = addr("PAYER");
+    const delegate = addr("DELEGATE");
+    const first = next();
+    const view = () => pub.readContract({ ...ACL, functionName: "isHandleDelegatedForUserDecryption", args: [delegator, delegate, sum.address, first] });
+    const g = await send("PAYER", CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "delegateForUserDecryption", args: [delegate, sum.address, BigInt(Math.floor(Date.now() / 1000) + 86_400)] }));
+    await settled(view, true);
+    const c = await captured("DELEGATE", first, sum.address, { delegator });
+    const offsets = [0, 1_000, 2_000, 3_000, 3_500, 4_000]; // the revoke is broadcast at 4 s
+    const pending = offsets.map(async (wait) => {
+      const handle = next();
+      await sleep(wait);
+      const sent = Date.now();
+      const r = await c.swap(handle, sum.address, 100);
+      return { sent, answeredAfterMs: Date.now() - sent, handle, ...r };
+    });
+    await sleep(4_000);
+    const rv = await send("PAYER", CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "revokeDelegationForUserDecryption", args: [delegate, sum.address] }));
+    const raw = await Promise.all(pending);
+    const block = await pub.getBlock({ blockNumber: rv.blockNumber });
+    const minedMs = Number(block.timestamp) * 1000 + Number(BigInt(block.mixHash ?? "0x0") % 1000n);
+    save("eUsed", [...used]);
+    save("inflight", { delegateTx: g.transactionHash, revokeTx: rv.transactionHash, probes: raw.map(({ sent, ...r }) => ({ sentSecondsBeforeRevokeBlock: (minedMs - sent) / 1000, answeredSecondsAfterRevokeBlock: (sent + r.answeredAfterMs - minedMs) / 1000, ...r })) });
+    const runs = evidence.e.runs.map((r: any) => ({ ...r, pass: judge(r) }));
+    save("e", { ...evidence.e, runs, pass: runs.every((r: any) => r.pass) });
+  },
+
+  /** (e) again on the real token: a fresh payment is requested right after the revoke, another one later. */
+  async etoken() {
+    const { payments } = need("setup");
+    const queue = [payments[0], payments[1], payments[2], payments[3]].map((p: { handle: Hex }) => p.handle);
+    const value = (h: Hex) => Number(payments.find((p: { handle: Hex }) => p.handle === h).amount);
+    const run = await revokeRun("cUSDCMock, one contract", "TREASURY", TOKEN, TOKEN, () => queue.shift()!, value, [3_000, 20_000]);
+    save("etoken", run);
+  },
+
+  /** (f1) A direct allow() to the auditor, then everything a holder can do to undo it. */
+  async f1() {
+    const out = addr("AUDITOR");
+    const pay = async (amount: bigint) => {
+      const e = await sdkFor("TREASURY").encrypt({ values: [{ value: amount, type: "euint64" }], contractAddress: TOKEN, userAddress: addr("TREASURY") });
+      const r = await send("TREASURY", TOKEN, encodeFunctionData({ abi: WRAPPER, functionName: "confidentialTransfer", args: [addr("PAYER"), e.encryptedValues[0] as Hex, e.inputProof] }));
+      const t = r.logs.filter((l) => l.address.toLowerCase() === TOKEN.toLowerCase()).map((l) => decodeTokenLog(l as never)).find((x) => x?.kind === "transfer");
+      if (t?.kind !== "transfer") throw new Error("no transfer event");
+      return { tx: r.transactionHash, handle: t.amount as Hex, amount };
+    };
+    const p = await pay(7_000_000n);
+    await settled(() => allowed(p.handle, addr("TREASURY")), true);
+    const before = await decrypt("AUDITOR", p.handle, TOKEN);
     const grant = await send("TREASURY", CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "allow", args: [p.handle, out] }));
-    const after = await decrypt("OUTSIDER", p.handle, TOKEN);
+    const grantVisibleMs = await settled(() => allowed(p.handle, out), true);
+    const after = await decrypt("AUDITOR", p.handle, TOKEN);
     const revoke = await timed(() => pub.simulateContract({ ...ACL, functionName: "revokeDelegationForUserDecryption", args: [out, TOKEN], account: addr("TREASURY") }));
     const now = (await pub.getBlock()).timestamp;
     const inv = parseAbi(["function invalidateDecryptionSignaturesBefore(uint256 timestamp)"]);
     const invalidate = await send("TREASURY", CHAIN.acl, encodeFunctionData({ abi: inv, functionName: "invalidateDecryptionSignaturesBefore", args: [now - 1n] }));
-    // Spend the balance so the token replaces its balance handle.
-    const e = await sdkFor("TREASURY").encrypt({ values: [{ value: 5_000_000n, type: "euint64" }], contractAddress: TOKEN, userAddress: addr("TREASURY") });
-    const spend = await send("TREASURY", TOKEN, encodeFunctionData({ abi: WRAPPER, functionName: "confidentialTransfer", args: [addr("PAYER"), e.encryptedValues[0] as Hex, e.inputProof] }));
-    const still = await decrypt("OUTSIDER", p.handle, TOKEN);
+    const spend = await pay(5_000_000n); // the token replaces the balance handle
+    const still = await decrypt("AUDITOR", p.handle, TOKEN);
     const balance = (await pub.readContract({ address: TOKEN, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [addr("TREASURY")] })) as Hex;
-    save("f", {
-      transferTx: p.tx, before, grantTx: grant.transactionHash, after, revokeAsDelegation: revoke.ok ? "accepted" : revoke.error,
-      invalidateSignaturesTx: invalidate.transactionHash, spendTx: spend.transactionHash, persistAllowedAtEnd: await allowed(p.handle, out), decryptAtEnd: still,
-      outsiderOnCurrentBalance: await allowed(balance, out),
-      pass: !before.ok && after.ok && still.ok && String(still.value) === String(p.amount),
+    const auditorOnBalance = await allowed(balance, out);
+    save("f1", {
+      transferTx: p.tx, before, grantTx: grant.transactionHash, grantVisibleMs, after, revokeAsDelegation: revoke.ok ? "accepted" : revoke.error,
+      invalidateSignaturesTx: invalidate.transactionHash, spendTx: spend.tx, persistAllowedAtEnd: await allowed(p.handle, out), decryptAtEnd: still,
+      auditorOnCurrentBalance: auditorOnBalance,
+      pass: !before.ok && after.ok && !revoke.ok && still.ok && String(still.value) === String(p.amount) && !auditorOnBalance,
+    });
+  },
+
+  /** (f2) An observer on an OpenZeppelin ObserverAccess token, removed by the holder. OUTSIDER is the observer. */
+  async f2() {
+    const token = await deploy("ObserverToken");
+    const abi = artifact("ObserverToken").abi;
+    const t = token.address as Address;
+    const holder = addr("TREASURY");
+    const obs = addr("OUTSIDER");
+    const call = (functionName: string, args: unknown[]) => send("TREASURY", t, encodeFunctionData({ abi, functionName, args }));
+    const mint = async (n: bigint) => {
+      const r = await call("mint", [holder, n]);
+      const l = r.logs.filter((x) => x.address.toLowerCase() === t.toLowerCase()).map((x) => decodeTokenLog(x as never)).find((x) => x?.kind === "transfer");
+      if (l?.kind !== "transfer") throw new Error("no transfer event");
+      return { tx: r.transactionHash, handle: l.amount as Hex };
+    };
+    const balance = () => pub.readContract({ address: t, abi, functionName: "confidentialBalanceOf", args: [holder] }) as Promise<Hex>;
+    const first = await mint(1_000n);
+    const set = await call("setObserver", [holder, obs]);
+    const during = await mint(500n);
+    const balanceDuring = await balance();
+    const removed = await call("setObserver", [holder, "0x0000000000000000000000000000000000000000"]);
+    const later = await mint(250n);
+    const balanceLater = await balance();
+    const observerNow = await pub.readContract({ address: t, abi, functionName: "observer", args: [holder] });
+    const [beforeObserver, amount, oldBalance, laterAmount, laterBalance] = await Promise.all([first.handle, during.handle, balanceDuring, later.handle, balanceLater].map((h) => decrypt("OUTSIDER", h, t)));
+    save("f2", {
+      token, mintBeforeTx: first.tx, setObserverTx: set.transactionHash, mintWhileObserverTx: during.tx, removeObserverTx: removed.transactionHash, mintAfterTx: later.tx, observerNow,
+      exObserver: { amountBeforeObserver: beforeObserver, amountWhileObserver: amount, balanceWhileObserver: oldBalance, amountAfterRemoval: laterAmount, balanceAfterRemoval: laterBalance },
+      pass: !beforeObserver!.ok && amount!.ok && String(amount!.value) === "500" && oldBalance!.ok && String(oldBalance!.value) === "1500" && !laterAmount!.ok && !laterBalance!.ok,
     });
   },
 };
 
-/** Post a relayer job and poll it. "refused" is an explicit failure; "decrypted" means shares came back. */
-async function relay(c: { url: string; init: RequestInit }, body: string) {
+/**
+ * Revoking works if the delegate could decrypt before, and every request sent after the revoke's block was refused.
+ * Requests sent before that block were still in flight; they are reported (step "inflight"), not judged here.
+ */
+const judge = (r: any) => {
+  const after = r.probes.filter((p: any) => p.sentSecondsAfterRevokeBlock >= 0);
+  return r.beforeRevoke.sdk.ok && String(r.beforeRevoke.sdk.value) === String(r.beforeRevoke.expected) && r.beforeRevoke.oldRequestWithNewAmount.outcome === "decrypted" && !r.sdkAfter.ok && !r.viewAfter && after.length > 0 && after.every((p: any) => p.outcome === "refused");
+};
+
+/** One delegate, decrypt, revoke cycle. Probes use a request signed before the revoke. Times are from the revoke's block. */
+async function revokeRun(label: string, owner: Role, scope: Address, contract: Address, next: () => Hex, value: (h: Hex) => number, schedule: number[]) {
+  const delegator = addr(owner);
+  const delegate = addr("DELEGATE");
+  const first = next();
+  const view = () => pub.readContract({ ...ACL, functionName: "isHandleDelegatedForUserDecryption", args: [delegator, delegate, contract, first] });
+  const revokeData = encodeFunctionData({ abi: ACL_ABI, functionName: "revokeDelegationForUserDecryption", args: [delegate, scope] });
+  if (await view()) {
+    await send(owner, CHAIN.acl, revokeData); // left over from an interrupted run
+    await settled(view, false);
+  }
+  const viewUnset = await view();
+  const g = await send(owner, CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "delegateForUserDecryption", args: [delegate, scope, BigInt(Math.floor(Date.now() / 1000) + 86_400)] }));
+  const grantVisibleMs = await settled(view, true);
+  const c = await captured("DELEGATE", first, contract, { delegator });
+  if (!c.endpoint) throw new Error(`the delegate could not decrypt: ${JSON.stringify(c.result, (_k, x) => (typeof x === "bigint" ? String(x) : x))}`);
+  const viewActive = await view();
+  const controlProbe = await c.swap(next(), contract); // the reused request does work while the delegation is active
+
+  // Probes start when the revoke is broadcast, so the first ones land before its block and the rest after it.
+  if ((await pub.getChainId()) !== CHAIN.id) throw new Error("refusing to send: wrong chain");
+  const hash = await wallet(owner).sendTransaction({ to: CHAIN.acl, data: revokeData } as never);
+  const raw = await Promise.all(
+    schedule.map(async (wait) => {
+      const handle = next();
+      await sleep(wait);
+      const sent = Date.now();
+      const r = await c.swap(handle, contract);
+      return { sent, answeredAfterMs: Date.now() - sent, handle, ...r };
+    }),
+  );
+  const rv = await pub.waitForTransactionReceipt({ hash, timeout: 90_000 });
+  if (rv.status !== "success") throw new Error(`revoke reverted: ${hash}`);
+  const block = await pub.getBlock({ blockNumber: rv.blockNumber });
+  // BEP-520 puts the millisecond part of the block time in mixHash; whole seconds if it is not a value below 1000.
+  const extra = Number(BigInt(block.mixHash ?? "0x0"));
+  const minedMs = Number(block.timestamp) * 1000 + (extra < 1000 ? extra : 0);
+  const probes = raw.map(({ sent, ...r }) => ({ sentSecondsAfterRevokeBlock: (sent - minedMs) / 1000, ...r }));
+  await settled(view, false);
+  const sdkAfter = await decryptAs("DELEGATE", delegator, first, contract);
+  const viewAfter = await view();
+  const accepted = probes.filter((p) => p.outcome === "decrypted").map((p) => p.sentSecondsAfterRevokeBlock);
+  const refused = probes.filter((p) => p.outcome === "refused").map((p) => p.sentSecondsAfterRevokeBlock);
+  const out = {
+    label, delegateTx: g.transactionHash, revokeTx: rv.transactionHash, endpoint: c.endpoint, viewUnset, viewActive, viewAfter,
+    beforeRevoke: { sdk: c.result, expected: value(first), oldRequestWithNewAmount: controlProbe }, grantVisibleMs, revokeBlock: rv.blockNumber, revokeBlockMs: minedMs, sdkAfter,
+    lastAccepted: accepted.length ? Math.max(...accepted) : null, firstRefused: refused.length ? Math.min(...refused) : null, probes,
+  };
+  return { ...out, pass: judge(out) };
+}
+
+/**
+ * Post a relayer job and poll it. "refused" is an explicit access refusal and "decrypted" means shares came back. A rate
+ * limit, server error or timeout is "unclear", so it can never pass for a refusal.
+ */
+async function relay(c: { url: string; init: RequestInit }, body: string, polls = 40) {
   const post = await fetch(c.url, { ...c.init, body, signal: AbortSignal.timeout(30_000) });
   let j: any = await post.json().catch(() => ({}));
   const job = j?.result?.jobId ?? j?.jobId;
   let status = post.status;
-  for (let i = 0; job && i < 20 && (j?.status === "queued" || status === 202); i++) {
-    await sleep(2_000);
+  for (let i = 0; job && i < polls && (j?.status === "queued" || status === 202); i++) {
+    await sleep(1_000);
     const g = await fetch(`${c.url}/${job}`, { headers: c.init.headers as never, signal: AbortSignal.timeout(30_000) });
     status = g.status;
     j = await g.json().catch(() => ({}));
   }
   const text = JSON.stringify(j).slice(0, 260);
-  const outcome = status >= 400 || j?.status === "failed" ? "refused" : j?.status === "succeeded" ? "decrypted" : "unclear";
+  const denied = /not_allowed|not_delegated|not allowed|not delegated|delegation/i.test(text);
+  const outcome = denied && (j?.status === "failed" || (status >= 400 && status < 500 && status !== 429)) ? "refused" : j?.status === "succeeded" ? "decrypted" : "unclear";
   return { outcome, httpStatus: status, detail: outcome === "decrypted" ? "shares returned" : redact(text) };
 }
 

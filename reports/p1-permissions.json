@@ -249,5 +249,802 @@
       "tx": "0x231f04841261f4c26edc8074dad9656ed100f0d407ce760535108b21ed5efadc",
       "gas": "2769994"
     }
+  },
+  "etoken": {
+    "label": "cUSDCMock, one contract",
+    "delegateTx": "0x415b5557d18bcb4db3181520f617488136247bb185a0a7c685fc2a9d8952b2d6",
+    "revokeTx": "0x523ec370d51817814286606cb1d6a758860e59df1b002a422667a9d9ec1e3d07",
+    "endpoint": "/v2/delegated-user-decrypt",
+    "viewUnset": false,
+    "viewActive": true,
+    "viewAfter": false,
+    "beforeRevoke": {
+      "sdk": {
+        "ok": true,
+        "value": "1250000000",
+        "ms": 5698
+      },
+      "expected": 1250000000,
+      "oldRequestWithNewAmount": {
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      }
+    },
+    "receiptSeenAfterMs": 4489,
+    "sdkAfter": {
+      "ok": false,
+      "error": "DelegationNotFoundError: No active delegation from 0x603f97c527394229058fa69A9cd4d2C82E069CA6 to 0x73ABbFE9E6289554769F138eDa632AF6487507a7 for 0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "ms": 1230
+    },
+    "lastAccepted": null,
+    "firstRefused": 4.648,
+    "probes": [
+      {
+        "sentSecondsAfterRevokeBlock": 4.648,
+        "answeredAfterMs": 1441,
+        "handle": "0x54743f09a9923e3d16f5c11cd1a442febdcbf33eb3ff00000000000000610500",
+        "outcome": "refused",
+        "httpStatus": 400,
+        "detail": "{\"status\":\"failed\",\"requestId\":\"0ef5042a-e115-48df-a507-e3d96d03b829\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x54743f09a9923e3d16f5c11cd1a442febdcbf33eb3ff00000000000000610500 che"
+      },
+      {
+        "sentSecondsAfterRevokeBlock": 24.66,
+        "answeredAfterMs": 2049,
+        "handle": "0x7711e36ebb51717e80025320aa8c8d3ce6c3fdb586ff00000000000000610500",
+        "outcome": "refused",
+        "httpStatus": 400,
+        "detail": "{\"status\":\"failed\",\"requestId\":\"a4371558-fe2e-4348-b95a-fdfc5dfac1d5\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x7711e36ebb51717e80025320aa8c8d3ce6c3fdb586ff00000000000000610500 che"
+      }
+    ],
+    "pass": true
+  },
+  "f1": {
+    "transferTx": "0xa3b29f3aeb8d3e60b5ddbac82d8d9e0610bdf5a3648b801472809333debdf6c4",
+    "before": {
+      "ok": false,
+      "error": "NotEntitledError: Account 0xB9d3c992961B6242B9504303ccbC79a286230904 is not entitled to decrypt encrypted value 0x7852df9dcf961cca18f73c3850bc6d5357d88fbaa7ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi",
+      "ms": 722
+    },
+    "grantTx": "0xc2a74a0a01ab37a3dc59f9b25ae171852bc8c93626c8cefbf7b5f163283edfb7",
+    "grantVisibleMs": 1495,
+    "after": {
+      "ok": true,
+      "value": "7000000",
+      "ms": 3396
+    },
+    "revokeAsDelegation": "ContractFunctionExecutionError: The contract function \"revokeDelegationForUserDecryption\" reverted with the following signature:\n0xc227e905 | execution reverted: 0xc227e905000000000000000000000000603f97c527394229058fa69a9cd4d2c82e069ca60000000000000000",
+    "invalidateSignaturesTx": "0xba91df4450593ce263a633ad586d54a13229274036ea87c18ffd4846914b8bcd",
+    "spendTx": "0xdd02af0b696fb6b02873dbf6d97ddb640b6981460a5b38262ba3e83a45b9c5ba",
+    "persistAllowedAtEnd": true,
+    "decryptAtEnd": {
+      "ok": true,
+      "value": "7000000",
+      "ms": 2957
+    },
+    "auditorOnCurrentBalance": false,
+    "pass": true
+  },
+  "f2": {
+    "token": {
+      "address": "0x4ab1bee5cb3f6f2c3ce8065254dce1ceb6022e89",
+      "tx": "0x3255824b1963ce5f47322fe5d0a2961684c76f79de96c3582a597f4b5fc3c4e0",
+      "gas": "2020959"
+    },
+    "mintBeforeTx": "0xc785470a7b7e59d05d30bf1601fb9d54f0c5d1f8570431e5a975af8f1cafea04",
+    "setObserverTx": "0xeeec6362e9fe149963b405dc4c6438ca53f4151d46effba69ab3c6c83959d71d",
+    "mintWhileObserverTx": "0x49e0e98ab322041312ca334f841950225c4db96763d195511c6ba3cbb5caae17",
+    "removeObserverTx": "0xedb09ff8831806e2b9b5b047a3fa6c91b92198797f5748c8ac186d3e12729bed",
+    "mintAfterTx": "0x24da4337dd4cd10d6147e92e079c242c9adae62d9c56b118b4f0b72761005a73",
+    "observerNow": "0x0000000000000000000000000000000000000000",
+    "exObserver": {
+      "amountBeforeObserver": {
+        "ok": false,
+        "error": "NotEntitledError: Account 0x14454f31F38184f869284D049F7AaeeB0A810B32 is not entitled to decrypt encrypted value 0x0dbff11e0785ca66ae0de7133283a3880c4a644f09ff00000000000000610500 on contract 0x4Ab1bEE5cB3f6F2c3Ce8065254dce1cEb6022E89. Thi",
+        "ms": 1875
+      },
+      "amountWhileObserver": {
+        "ok": true,
+        "value": "500",
+        "ms": 4583
+      },
+      "balanceWhileObserver": {
+        "ok": true,
+        "value": "1500",
+        "ms": 4611
+      },
+      "amountAfterRemoval": {
+        "ok": false,
+        "error": "NotEntitledError: Account 0x14454f31F38184f869284D049F7AaeeB0A810B32 is not entitled to decrypt encrypted value 0x3181912dd2bc86db5470700529d8dcd7dde08e88f9ff00000000000000610500 on contract 0x4Ab1bEE5cB3f6F2c3Ce8065254dce1cEb6022E89. Thi",
+        "ms": 1850
+      },
+      "balanceAfterRemoval": {
+        "ok": false,
+        "error": "NotEntitledError: Account 0x14454f31F38184f869284D049F7AaeeB0A810B32 is not entitled to decrypt encrypted value 0x5f0b0a2284827dae1d82c38036d461bd4c25da6804ff00000000000000610500 on contract 0x4Ab1bEE5cB3f6F2c3Ce8065254dce1cEb6022E89. Thi",
+        "ms": 1848
+      }
+    },
+    "pass": true
+  },
+  "eUsed": [
+    "0xaf12ac0ce67c84506c5eab40b2f3120f8117464e42ff00000000000000610500",
+    "0x03b60eeba910d6be1ae39c71455d244adc299b9f2aff00000000000000610500",
+    "0xff1be348fb0b30b563f9e5436f62d4d591257f041eff00000000000000610500",
+    "0x0766ee8563a30b1910b5d194cd26592972e37aeedbff00000000000000610500",
+    "0x7efc7bc4f426a039c39fd03dac7cf676ac07c97ab4ff00000000000000610500",
+    "0xb64580bdb42fcdf2c6e2e43ae6cfd61eeba0d83b81ff00000000000000610500",
+    "0x2664d86d61e579edbb3cc764d4b2d65324bfd947adff00000000000000610500",
+    "0x7f87871d20f0c292ef6b81d34e515982bfb6910927ff00000000000000610500",
+    "0x1436d76442ad1d39d4ebcbd76ca6047b97f0e4c5a3ff00000000000000610500",
+    "0x3fe7838c9bc90d1ce412db1f6100646c444d87f0dbff00000000000000610500",
+    "0x8345ed456ce7497e1751ea3b3450f2c1d479e39239ff00000000000000610500",
+    "0x17d2ff78614838db7de8e1b016123ae81d53b6b7c4ff00000000000000610500",
+    "0xa4f9d64afceaf7883d0b8660c17b4a447eb622161dff00000000000000610500",
+    "0x618e9605110acc8b9562fce8873fe8fe85cf63e047ff00000000000000610500",
+    "0x5704ee568fc26a731b4ca7a15547738198e6f5ada0ff00000000000000610500",
+    "0x526c69d872934338d41a2b29d338da99e8500f8169ff00000000000000610500",
+    "0x4ad9b5caaaac0b1a2c622ce2dc4b4e20664d4c3314ff00000000000000610500",
+    "0xde3df711b633eac639062a3f608a22ae2831a51660ff00000000000000610500",
+    "0xf918d8e64daabfa97fc06bb85ebc273dfa933d843aff00000000000000610500",
+    "0x3ea213a8372210974f5dce9b9a3f29b98131de876fff00000000000000610500",
+    "0xeec756a40a95d1c379ca0ba9032210b7171e1a471fff00000000000000610500",
+    "0x7e34fdaf92c52e313d766e5518a537d0fc5cb47324ff00000000000000610500",
+    "0x58c460d80dd581ea58dddf23ac9cf5ea3c117ad9c2ff00000000000000610500",
+    "0xeff03eea61a849e7150c455e74301a716cd4bb8d76ff00000000000000610500",
+    "0xb73cb77d8c8576eda93bab436a2dd9970a6e626407ff00000000000000610500",
+    "0x0e7b595308f3815302cc99ea05f943fd75ff2f97b1ff00000000000000610500",
+    "0x439f453d590df197711bd15c4c379a15e20c29a16cff00000000000000610500",
+    "0x977835a941dbb5262aa91aa842926042c4558e90e8ff00000000000000610500",
+    "0x66265bd055fb31a61b08d4fe5ee431d7e64d9da37cff00000000000000610500",
+    "0x195575b2e252c6beff5e1904d2e7478ee221791f60ff00000000000000610500",
+    "0xb35963e01a4bc7a0e3e6d928ca250c34aea997808dff00000000000000610500",
+    "0x07fad8713922474c46ef3fae1f9c23e3856db15e3dff00000000000000610500",
+    "0xa91a4619c2e3856746f3ff92933071f75c477e9abeff00000000000000610500",
+    "0x8d75f6ce2cbeccd9780ceb51e96bf4f2d11b7a03a4ff00000000000000610500",
+    "0x85862be04f434acf1414fef98e68805c6e4fa47995ff00000000000000610500",
+    "0x84cf69e8839306b0b380b9aab8ec6b98873b246772ff00000000000000610500",
+    "0x284aca38d9934b61caab5ad3f3a60260a73d0c3a79ff00000000000000610500",
+    "0x152faab6115e4fbcb22dcfc18eda38b4124b1c4beeff00000000000000610500",
+    "0xfea1c6644796eaf197d9b8bb5781a0e5c9898f7d02ff00000000000000610500",
+    "0xb5739b06e238d5364f27fbdbc5d211b2da27bf8682ff00000000000000610500",
+    "0xe379020ce37d480d24630a0cfb8f2ae28e9797fad2ff00000000000000610500",
+    "0x658a24d6da925d31e58960bc83718ecf48ea6273cbff00000000000000610500",
+    "0x26ecdaa9e0ebf8ca7be7e63606dde6b0fa2e0c75ddff00000000000000610500",
+    "0x86cc841df312e726dc713b2a9563ea3d4f5d0916f4ff00000000000000610500",
+    "0xc9a33f8760201bb909c3f45a7704f95da2c1f2fd7cff00000000000000610500",
+    "0x827b783bff3d97978876df277b9ecac93129f7f3b2ff00000000000000610500",
+    "0x3a4de17990618013703ae34dea596475ddc00d29ebff00000000000000610500",
+    "0x74a58994521481fbc4ec09d7fb77d5f88601308174ff00000000000000610500",
+    "0xb341ac997bbdcf512789d1334438c565ca4d945fd8ff00000000000000610500",
+    "0xfd57f5809cad55ef81fa31c227976510094d8df8c2ff00000000000000610500",
+    "0xa51e8efab5691ea1911442494d4304581346f7bc6dff00000000000000610500",
+    "0x3e9da2a43d58b1c9fad18074051b75ca3427cf7624ff00000000000000610500",
+    "0x2197746ec24151bfc4c11f5382af1edcf58c2c4726ff00000000000000610500",
+    "0x907db6749281f6e89be196a6bb0ba8a6e3ea31950cff00000000000000610500",
+    "0x6540f05489bcb6f406c9522c9bf39311ec6562f667ff00000000000000610500",
+    "0xb266390c1872c0880716b81189fe9c5da1025fb19fff00000000000000610500",
+    "0x34bde24c6c0f758490081af66e1727841be0e6cf46ff00000000000000610500",
+    "0x6ca982fa424af140fad52bfd6a9001f74bd5f4fc80ff00000000000000610500",
+    "0x7131a6d49dbb17554908f9e934a3136a0f809e84e8ff00000000000000610500",
+    "0x353fbf13dea2cc61c18aa70c30a0a6df12240a4893ff00000000000000610500",
+    "0x993e372ea6b0a7fd38966ccd53b00fe14dbaa95829ff00000000000000610500",
+    "0xf14341d5b1ae7c5200bd6ce09780654b1159621940ff00000000000000610500",
+    "0x12ad2d6433043cd31c53282aaeed75fcdc31355408ff00000000000000610500",
+    "0x9d0e543fb41ed53caf91696fcd3d23954d989df1d1ff00000000000000610500",
+    "0x91dbb223f3dd330927952b0a57bf11838279c58bb9ff00000000000000610500",
+    "0x7143af3b9f6f6f640b1ba151190ca3b2c66970bb64ff00000000000000610500",
+    "0xd3c3ac46814a5ef6a929985cc66da7b0dbe64441d7ff00000000000000610500",
+    "0x3b369ef6db60eb76ee05137982ee66db0341d97228ff00000000000000610500"
+  ],
+  "e": {
+    "documentedDelay": "about 10 blocks (a few seconds), SDK retry budget about 30 s: docs.zama.org/protocol/sdk/guides/delegated-decryption",
+    "runs": [
+      {
+        "label": "one contract",
+        "delegateTx": "0x9bd9f46c3bf8b3bebb74c1c48a753f5934877e266a194b475e786d160ff915ef",
+        "revokeTx": "0x5d794222379d65ee9f77760e9fbe915497c62ea61fff9cf5fea7d0b72375c13f",
+        "endpoint": "/v2/delegated-user-decrypt",
+        "viewUnset": false,
+        "viewActive": true,
+        "viewAfter": false,
+        "beforeRevoke": {
+          "sdk": {
+            "ok": true,
+            "value": "1000",
+            "ms": 5422
+          },
+          "expected": 1000,
+          "oldRequestWithNewAmount": {
+            "outcome": "decrypted",
+            "httpStatus": 200,
+            "detail": "shares returned"
+          }
+        },
+        "grantVisibleMs": 1684,
+        "revokeBlock": "149946675",
+        "revokeBlockMs": 1797936428400,
+        "sdkAfter": {
+          "ok": false,
+          "error": "DelegationNotFoundError: No active delegation from 0x4B1c511485AE210B9a983af80f5D527928a9CE37 to 0x73ABbFE9E6289554769F138eDa632AF6487507a7 for 0x8C69d868974055D73fBf8a717c3ACfA71d28385c",
+          "ms": 763
+        },
+        "lastAccepted": null,
+        "firstRefused": 0.072,
+        "probes": [
+          {
+            "sentSecondsAfterRevokeBlock": -0.426,
+            "answeredAfterMs": 49957,
+            "handle": "0xff1be348fb0b30b563f9e5436f62d4d591257f041eff00000000000000610500",
+            "outcome": "unclear",
+            "httpStatus": 202,
+            "detail": "{\"status\":\"queued\",\"requestId\":\"5788ac25-4610-454c-9e3e-a40f3b1cf654\"}"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 0.072,
+            "answeredAfterMs": 1398,
+            "handle": "0x0766ee8563a30b1910b5d194cd26592972e37aeedbff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"c8bd1913-a087-4c6d-9f2b-593835279fae\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x0766ee8563a30b1910b5d194cd26592972e37aeedbff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 0.573,
+            "answeredAfterMs": 1399,
+            "handle": "0x7efc7bc4f426a039c39fd03dac7cf676ac07c97ab4ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"e14fc897-f6ab-4689-97e3-84e354a284b0\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x7efc7bc4f426a039c39fd03dac7cf676ac07c97ab4ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 1.073,
+            "answeredAfterMs": 1383,
+            "handle": "0xb64580bdb42fcdf2c6e2e43ae6cfd61eeba0d83b81ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"2c05bda4-58ae-4ea6-9d88-33159f515306\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xb64580bdb42fcdf2c6e2e43ae6cfd61eeba0d83b81ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 1.573,
+            "answeredAfterMs": 1470,
+            "handle": "0x2664d86d61e579edbb3cc764d4b2d65324bfd947adff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"daf591ab-eed2-430d-9fdc-5db8f90df5e9\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x2664d86d61e579edbb3cc764d4b2d65324bfd947adff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 2.072,
+            "answeredAfterMs": 1394,
+            "handle": "0x7f87871d20f0c292ef6b81d34e515982bfb6910927ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"1602d120-3e17-4a86-84e3-3a93568f7132\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x7f87871d20f0c292ef6b81d34e515982bfb6910927ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 2.572,
+            "answeredAfterMs": 1390,
+            "handle": "0x1436d76442ad1d39d4ebcbd76ca6047b97f0e4c5a3ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"6fca49c4-ab67-4f7c-883e-1502808289ed\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x1436d76442ad1d39d4ebcbd76ca6047b97f0e4c5a3ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 3.072,
+            "answeredAfterMs": 1393,
+            "handle": "0x3fe7838c9bc90d1ce412db1f6100646c444d87f0dbff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"397eb3b2-e175-4e4e-9d61-79550c21e0ab\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x3fe7838c9bc90d1ce412db1f6100646c444d87f0dbff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 3.574,
+            "answeredAfterMs": 1379,
+            "handle": "0x8345ed456ce7497e1751ea3b3450f2c1d479e39239ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"0f695e26-d68b-4a27-8736-1cb253e28fc6\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x8345ed456ce7497e1751ea3b3450f2c1d479e39239ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 4.073,
+            "answeredAfterMs": 1368,
+            "handle": "0x17d2ff78614838db7de8e1b016123ae81d53b6b7c4ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"62829d32-7bfe-4d42-8646-5394b2ddb964\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x17d2ff78614838db7de8e1b016123ae81d53b6b7c4ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 4.572,
+            "answeredAfterMs": 1378,
+            "handle": "0xa4f9d64afceaf7883d0b8660c17b4a447eb622161dff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"8f4c6272-d992-4f27-a730-97026e0f2ac9\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xa4f9d64afceaf7883d0b8660c17b4a447eb622161dff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 5.072,
+            "answeredAfterMs": 1403,
+            "handle": "0x618e9605110acc8b9562fce8873fe8fe85cf63e047ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"e47c0332-33c4-4f6e-ab1a-f1b906973180\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x618e9605110acc8b9562fce8873fe8fe85cf63e047ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 5.573,
+            "answeredAfterMs": 1462,
+            "handle": "0x5704ee568fc26a731b4ca7a15547738198e6f5ada0ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"9cb5e756-ce1b-433f-9b8a-12419e4c3f78\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x5704ee568fc26a731b4ca7a15547738198e6f5ada0ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 6.072,
+            "answeredAfterMs": 1707,
+            "handle": "0x526c69d872934338d41a2b29d338da99e8500f8169ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"30a220d1-46ac-4449-944d-85071f161805\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x526c69d872934338d41a2b29d338da99e8500f8169ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 6.572,
+            "answeredAfterMs": 1385,
+            "handle": "0x4ad9b5caaaac0b1a2c622ce2dc4b4e20664d4c3314ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"91d2137e-efb6-42bd-bdee-dc6bc4b33647\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x4ad9b5caaaac0b1a2c622ce2dc4b4e20664d4c3314ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 7.072,
+            "answeredAfterMs": 1574,
+            "handle": "0xde3df711b633eac639062a3f608a22ae2831a51660ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"bc8ecfdd-7331-478c-9093-1fab5def510e\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xde3df711b633eac639062a3f608a22ae2831a51660ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 11.573,
+            "answeredAfterMs": 1571,
+            "handle": "0xf918d8e64daabfa97fc06bb85ebc273dfa933d843aff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"c8ad7cb0-1df7-4f0b-a514-d1cc4d365144\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xf918d8e64daabfa97fc06bb85ebc273dfa933d843aff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 19.573,
+            "answeredAfterMs": 1379,
+            "handle": "0x3ea213a8372210974f5dce9b9a3f29b98131de876fff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"cea6e2c8-f14d-470b-9333-451dd6153cca\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x3ea213a8372210974f5dce9b9a3f29b98131de876fff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 29.572,
+            "answeredAfterMs": 1424,
+            "handle": "0xeec756a40a95d1c379ca0ba9032210b7171e1a471fff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"c9deb03a-6ad0-4433-9bd3-d7cfb7662f6c\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xeec756a40a95d1c379ca0ba9032210b7171e1a471fff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 44.573,
+            "answeredAfterMs": 1886,
+            "handle": "0x7e34fdaf92c52e313d766e5518a537d0fc5cb47324ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"02a34fc1-e53e-4937-888d-30999e839a71\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x7e34fdaf92c52e313d766e5518a537d0fc5cb47324ff00000000000000610500 che"
+          }
+        ],
+        "pass": true
+      },
+      {
+        "label": "one contract, repeated",
+        "delegateTx": "0xc66f8ce951fcbdec5837ee4615016155231257e1b44a9fab324c13a30c6e0ed3",
+        "revokeTx": "0xbaca95282e2b366beeb1ebc79fe82d46600645cfcaf121ad420243f4268fc684",
+        "endpoint": "/v2/delegated-user-decrypt",
+        "viewUnset": false,
+        "viewActive": true,
+        "viewAfter": false,
+        "beforeRevoke": {
+          "sdk": {
+            "ok": true,
+            "value": "1022",
+            "ms": 3845
+          },
+          "expected": 1022,
+          "oldRequestWithNewAmount": {
+            "outcome": "decrypted",
+            "httpStatus": 200,
+            "detail": "shares returned"
+          }
+        },
+        "grantVisibleMs": 2630,
+        "revokeBlock": "149946819",
+        "revokeBlockMs": 1797936493200,
+        "sdkAfter": {
+          "ok": false,
+          "error": "DelegationNotFoundError: No active delegation from 0x4B1c511485AE210B9a983af80f5D527928a9CE37 to 0x73ABbFE9E6289554769F138eDa632AF6487507a7 for 0x8C69d868974055D73fBf8a717c3ACfA71d28385c",
+          "ms": 758
+        },
+        "lastAccepted": null,
+        "firstRefused": 0.288,
+        "probes": [
+          {
+            "sentSecondsAfterRevokeBlock": -0.211,
+            "answeredAfterMs": 50378,
+            "handle": "0xb73cb77d8c8576eda93bab436a2dd9970a6e626407ff00000000000000610500",
+            "outcome": "unclear",
+            "httpStatus": 202,
+            "detail": "{\"status\":\"queued\",\"requestId\":\"b2d80298-0e69-4fa6-9c2c-c25837d2fcbf\"}"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 0.288,
+            "answeredAfterMs": 1955,
+            "handle": "0x0e7b595308f3815302cc99ea05f943fd75ff2f97b1ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"be7f9c1a-d4ae-4c4f-81f9-b32db3e8de74\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x0e7b595308f3815302cc99ea05f943fd75ff2f97b1ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 0.787,
+            "answeredAfterMs": 1455,
+            "handle": "0x439f453d590df197711bd15c4c379a15e20c29a16cff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"c75c3785-3a1d-4236-819f-03e6044c6f05\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x439f453d590df197711bd15c4c379a15e20c29a16cff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 1.287,
+            "answeredAfterMs": 1816,
+            "handle": "0x977835a941dbb5262aa91aa842926042c4558e90e8ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"c3f05115-dca1-4378-b650-61884c64ff91\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x977835a941dbb5262aa91aa842926042c4558e90e8ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 1.788,
+            "answeredAfterMs": 1417,
+            "handle": "0x66265bd055fb31a61b08d4fe5ee431d7e64d9da37cff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"1da5338e-00f2-440b-aba2-b6a08e7e6218\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x66265bd055fb31a61b08d4fe5ee431d7e64d9da37cff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 2.287,
+            "answeredAfterMs": 1388,
+            "handle": "0x195575b2e252c6beff5e1904d2e7478ee221791f60ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"5ebfea4f-0c8a-4a0e-9f23-2d657859cf18\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x195575b2e252c6beff5e1904d2e7478ee221791f60ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 2.788,
+            "answeredAfterMs": 1400,
+            "handle": "0xb35963e01a4bc7a0e3e6d928ca250c34aea997808dff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"3ac78fba-9b86-480b-a701-433281c53b50\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xb35963e01a4bc7a0e3e6d928ca250c34aea997808dff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 3.287,
+            "answeredAfterMs": 1507,
+            "handle": "0x07fad8713922474c46ef3fae1f9c23e3856db15e3dff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"78f6c717-d8e0-4da8-b127-fc307af3cef1\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x07fad8713922474c46ef3fae1f9c23e3856db15e3dff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 3.788,
+            "answeredAfterMs": 1413,
+            "handle": "0xa91a4619c2e3856746f3ff92933071f75c477e9abeff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"276e641e-99cf-4ab0-bc9b-030f5cc185c4\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xa91a4619c2e3856746f3ff92933071f75c477e9abeff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 4.288,
+            "answeredAfterMs": 1398,
+            "handle": "0x8d75f6ce2cbeccd9780ceb51e96bf4f2d11b7a03a4ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"b92a3443-ccb2-4b6d-aaa6-313840699aa2\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x8d75f6ce2cbeccd9780ceb51e96bf4f2d11b7a03a4ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 4.787,
+            "answeredAfterMs": 2023,
+            "handle": "0x85862be04f434acf1414fef98e68805c6e4fa47995ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"34222429-6496-44f7-9063-4c20df919199\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x85862be04f434acf1414fef98e68805c6e4fa47995ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 5.287,
+            "answeredAfterMs": 1390,
+            "handle": "0x84cf69e8839306b0b380b9aab8ec6b98873b246772ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"1e9ab2e8-95f1-4048-9084-d5f1a3d7dc96\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x84cf69e8839306b0b380b9aab8ec6b98873b246772ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 5.788,
+            "answeredAfterMs": 1382,
+            "handle": "0x284aca38d9934b61caab5ad3f3a60260a73d0c3a79ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"b005bb7c-c073-415a-8863-b699e8bc91af\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x284aca38d9934b61caab5ad3f3a60260a73d0c3a79ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 6.288,
+            "answeredAfterMs": 1567,
+            "handle": "0x152faab6115e4fbcb22dcfc18eda38b4124b1c4beeff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"bd720149-25f8-4de1-95f3-2a1553c5e5ae\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x152faab6115e4fbcb22dcfc18eda38b4124b1c4beeff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 6.787,
+            "answeredAfterMs": 1599,
+            "handle": "0xfea1c6644796eaf197d9b8bb5781a0e5c9898f7d02ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"99c2d012-4d8b-4cb7-9512-0db959f86d19\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xfea1c6644796eaf197d9b8bb5781a0e5c9898f7d02ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 7.288,
+            "answeredAfterMs": 1547,
+            "handle": "0xb5739b06e238d5364f27fbdbc5d211b2da27bf8682ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"bd029319-9d30-4d93-9af2-f7938f16e245\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xb5739b06e238d5364f27fbdbc5d211b2da27bf8682ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 11.787,
+            "answeredAfterMs": 1411,
+            "handle": "0xe379020ce37d480d24630a0cfb8f2ae28e9797fad2ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"ef6d62be-088e-4ed6-893e-763b4e057db7\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xe379020ce37d480d24630a0cfb8f2ae28e9797fad2ff00000000000000610500 che"
+          }
+        ],
+        "pass": true
+      },
+      {
+        "label": "wildcard",
+        "delegateTx": "0x5fb88651e55e0aa5c73ee2ab351e2d1f9690114ddde02e509cc1a78c232ab5c4",
+        "revokeTx": "0x26393e422fcc4ae23b1930e9ddef758b7430abaa707320ca8b6090dc613e5941",
+        "endpoint": "/v2/delegated-user-decrypt",
+        "viewUnset": false,
+        "viewActive": true,
+        "viewAfter": false,
+        "beforeRevoke": {
+          "sdk": {
+            "ok": true,
+            "value": "1041",
+            "ms": 4429
+          },
+          "expected": 1041,
+          "oldRequestWithNewAmount": {
+            "outcome": "decrypted",
+            "httpStatus": 200,
+            "detail": "shares returned"
+          }
+        },
+        "grantVisibleMs": 2356,
+        "revokeBlock": "149946966",
+        "revokeBlockMs": 1797936559350,
+        "sdkAfter": {
+          "ok": false,
+          "error": "DelegationNotFoundError: No active delegation from 0x4B1c511485AE210B9a983af80f5D527928a9CE37 to 0x73ABbFE9E6289554769F138eDa632AF6487507a7 for 0x8C69d868974055D73fBf8a717c3ACfA71d28385c",
+          "ms": 717
+        },
+        "lastAccepted": null,
+        "firstRefused": -0.02,
+        "probes": [
+          {
+            "sentSecondsAfterRevokeBlock": -0.52,
+            "answeredAfterMs": 50275,
+            "handle": "0x86cc841df312e726dc713b2a9563ea3d4f5d0916f4ff00000000000000610500",
+            "outcome": "unclear",
+            "httpStatus": 202,
+            "detail": "{\"status\":\"queued\",\"requestId\":\"f648c3b2-7260-4fef-b122-4f06fe7820bb\"}"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": -0.02,
+            "answeredAfterMs": 1473,
+            "handle": "0xc9a33f8760201bb909c3f45a7704f95da2c1f2fd7cff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"bf6ded7a-3b7e-472a-bd83-f04395d878e1\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xc9a33f8760201bb909c3f45a7704f95da2c1f2fd7cff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 0.479,
+            "answeredAfterMs": 1412,
+            "handle": "0x827b783bff3d97978876df277b9ecac93129f7f3b2ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"7ac745f6-e949-4ec8-8356-a70b5d129d31\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x827b783bff3d97978876df277b9ecac93129f7f3b2ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 0.979,
+            "answeredAfterMs": 1473,
+            "handle": "0x3a4de17990618013703ae34dea596475ddc00d29ebff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"3780cfc8-ea04-4ee0-9545-7a2d16ef209c\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x3a4de17990618013703ae34dea596475ddc00d29ebff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 1.48,
+            "answeredAfterMs": 1822,
+            "handle": "0x74a58994521481fbc4ec09d7fb77d5f88601308174ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"c6e48dac-ab9d-42d4-853a-21d37d485d48\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x74a58994521481fbc4ec09d7fb77d5f88601308174ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 1.979,
+            "answeredAfterMs": 1382,
+            "handle": "0xb341ac997bbdcf512789d1334438c565ca4d945fd8ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"ce9049f0-6438-4087-be25-188636c6d7bf\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xb341ac997bbdcf512789d1334438c565ca4d945fd8ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 2.479,
+            "answeredAfterMs": 2008,
+            "handle": "0xfd57f5809cad55ef81fa31c227976510094d8df8c2ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"886a2129-5f92-492c-a7bf-5626a66827b7\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xfd57f5809cad55ef81fa31c227976510094d8df8c2ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 2.98,
+            "answeredAfterMs": 1507,
+            "handle": "0xa51e8efab5691ea1911442494d4304581346f7bc6dff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"b7105970-fcfe-46aa-a900-f4b2fb102188\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xa51e8efab5691ea1911442494d4304581346f7bc6dff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 3.48,
+            "answeredAfterMs": 1425,
+            "handle": "0x3e9da2a43d58b1c9fad18074051b75ca3427cf7624ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"872d12a1-cd22-420e-9c0b-3fca0bf64173\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x3e9da2a43d58b1c9fad18074051b75ca3427cf7624ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 3.98,
+            "answeredAfterMs": 1381,
+            "handle": "0x2197746ec24151bfc4c11f5382af1edcf58c2c4726ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"678c165b-0583-4a7f-a28e-eefe6d4d0921\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x2197746ec24151bfc4c11f5382af1edcf58c2c4726ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 4.48,
+            "answeredAfterMs": 1652,
+            "handle": "0x907db6749281f6e89be196a6bb0ba8a6e3ea31950cff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"f4b12991-901f-4c8f-85e8-a124c2bfb84c\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x907db6749281f6e89be196a6bb0ba8a6e3ea31950cff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 4.979,
+            "answeredAfterMs": 1342,
+            "handle": "0x6540f05489bcb6f406c9522c9bf39311ec6562f667ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"9a73c384-199a-4cc8-9f33-fa20f65308e6\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x6540f05489bcb6f406c9522c9bf39311ec6562f667ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 5.48,
+            "answeredAfterMs": 1472,
+            "handle": "0xb266390c1872c0880716b81189fe9c5da1025fb19fff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"6f7469f6-5b64-469b-859a-e00bc356d97b\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xb266390c1872c0880716b81189fe9c5da1025fb19fff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 5.979,
+            "answeredAfterMs": 1379,
+            "handle": "0x34bde24c6c0f758490081af66e1727841be0e6cf46ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"ae8a6c6d-4eb1-43c5-8d96-d57a07215196\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x34bde24c6c0f758490081af66e1727841be0e6cf46ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 6.479,
+            "answeredAfterMs": 1397,
+            "handle": "0x6ca982fa424af140fad52bfd6a9001f74bd5f4fc80ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"a96943ca-da4f-4ef5-9714-2736457a2f6e\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x6ca982fa424af140fad52bfd6a9001f74bd5f4fc80ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 6.979,
+            "answeredAfterMs": 1407,
+            "handle": "0x7131a6d49dbb17554908f9e934a3136a0f809e84e8ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"719b0362-f34e-4faa-9f8e-7c109a1c81a0\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x7131a6d49dbb17554908f9e934a3136a0f809e84e8ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 11.48,
+            "answeredAfterMs": 1413,
+            "handle": "0x353fbf13dea2cc61c18aa70c30a0a6df12240a4893ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"c532ff1e-32c4-4a44-9840-1e97c739ffa2\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x353fbf13dea2cc61c18aa70c30a0a6df12240a4893ff00000000000000610500 che"
+          },
+          {
+            "sentSecondsAfterRevokeBlock": 19.48,
+            "answeredAfterMs": 1350,
+            "handle": "0x993e372ea6b0a7fd38966ccd53b00fe14dbaa95829ff00000000000000610500",
+            "outcome": "refused",
+            "httpStatus": 400,
+            "detail": "{\"status\":\"failed\",\"requestId\":\"bf2d27be-ca4f-46cc-a42e-9c0371f35b6f\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x993e372ea6b0a7fd38966ccd53b00fe14dbaa95829ff00000000000000610500 che"
+          }
+        ],
+        "pass": true
+      }
+    ],
+    "pass": true
+  },
+  "inflight": {
+    "delegateTx": "0x3bc819147d3b085d5b3a16e1e7e49e555c92ad766ae62e94fcfcca75ca3dc567",
+    "revokeTx": "0x07d562f2177d82503baaf6dc2879d4ac5803fd00363163851da9587ddd2e984f",
+    "probes": [
+      {
+        "sentSecondsBeforeRevokeBlock": 6.303,
+        "answeredSecondsAfterRevokeBlock": -3.67,
+        "answeredAfterMs": 2633,
+        "handle": "0x12ad2d6433043cd31c53282aaeed75fcdc31355408ff00000000000000610500",
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      },
+      {
+        "sentSecondsBeforeRevokeBlock": 5.303,
+        "answeredSecondsAfterRevokeBlock": -3.548,
+        "answeredAfterMs": 1755,
+        "handle": "0x9d0e543fb41ed53caf91696fcd3d23954d989df1d1ff00000000000000610500",
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      },
+      {
+        "sentSecondsBeforeRevokeBlock": 4.303,
+        "answeredSecondsAfterRevokeBlock": -1.678,
+        "answeredAfterMs": 2625,
+        "handle": "0x91dbb223f3dd330927952b0a57bf11838279c58bb9ff00000000000000610500",
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      },
+      {
+        "sentSecondsBeforeRevokeBlock": 3.303,
+        "answeredSecondsAfterRevokeBlock": -0.426,
+        "answeredAfterMs": 2877,
+        "handle": "0x7143af3b9f6f6f640b1ba151190ca3b2c66970bb64ff00000000000000610500",
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      },
+      {
+        "sentSecondsBeforeRevokeBlock": 2.803,
+        "answeredSecondsAfterRevokeBlock": -0.103,
+        "answeredAfterMs": 2700,
+        "handle": "0xd3c3ac46814a5ef6a929985cc66da7b0dbe64441d7ff00000000000000610500",
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      },
+      {
+        "sentSecondsBeforeRevokeBlock": 2.303,
+        "answeredSecondsAfterRevokeBlock": 0.532,
+        "answeredAfterMs": 2835,
+        "handle": "0x3b369ef6db60eb76ee05137982ee66db0341d97228ff00000000000000610500",
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      }
+    ]
   }
 }
