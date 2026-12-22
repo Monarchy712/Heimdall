@@ -1,16 +1,21 @@
 #!/usr/bin/env node
 import { Command } from "commander";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkFacts } from "./commands/facts.js";
 import type { CreateOptions } from "./commands/disclosure.js";
 import { probeRpc } from "./commands/rpc-probe.js";
 import { scan } from "./commands/scan.js";
 import { TAMPER_EVENTS, TAMPER_KINDS, tamper } from "./commands/tamper.js";
+import { checkSite, extend, getFrom, published, startFrom, writeSite } from "./commands/site.js";
 import { stats } from "./commands/stats.js";
 import { updateTape } from "./commands/tape.js";
 import { verify } from "./commands/verify.js";
 import { initWallets } from "./commands/wallets.js";
 import { readTape } from "./core/tape.js";
+import { checkBuild } from "./lib/build-check.js";
 import { CHAIN } from "./lib/chains.js";
 import { loadDotEnv, redact, rpcUrlFromEnv, UsageError } from "./lib/env.js";
 import { writeJson } from "./lib/files.js";
@@ -18,7 +23,8 @@ import { HistoryError } from "./lib/history.js";
 import { errorMessage, log } from "./lib/log.js";
 import { isMissingHistory } from "./lib/logs.js";
 import { makeRpc } from "./lib/rpc.js";
-import { sources } from "./lib/sources.js";
+import { jobSources, sources } from "./lib/sources.js";
+import { readLabels } from "./lib/labels.js";
 import { conclude, NO, OK } from "./lib/summary.js";
 import { VERSION } from "./version.js";
 
@@ -101,6 +107,46 @@ export function buildProgram(): Command {
         print(t.manifest);
         conclude(`${OK} The tape is intact: ${t.manifest.events} events up to block ${t.manifest.pinned.block}.`);
         return ExitCode.OK;
+      }),
+    );
+
+  const site = program.command("site").description("The data of the web app");
+  site
+    .command("data")
+    .description("Extend the published history with new events, confirm them with two other providers, and write the page's data. Needs no key")
+    .requiredOption("--out <dir>", "the site's folder; its data folder is replaced")
+    .option("--published <url>", "the address of the published site, to continue from its history")
+    .option("--no-update", "use the saved history as it is, without any provider")
+    .option("--to <block>", "last block (default: the finalized head)")
+    .action((o: { out: string; published?: string; update: boolean; to?: string }) =>
+      run(async () => {
+        const work = mkdtempSync(join(tmpdir(), "heimdall-site-"));
+        try {
+          const old = o.published ? await published(getFrom(o.published), join(work, "published")) : null;
+          const start = startFrom(readTape(), old);
+          const now = o.update ? await extend(start, jobSources(join(work, "cache")), join(work, "tape"), o.to ? Number(o.to) : undefined) : start;
+          const dir = join(o.out, "data");
+          const written = writeSite(now, dir, readLabels(), process.env.GITHUB_SHA ?? null);
+          const checked = checkSite(dir, old?.tape ?? start.tape);
+          print({ asOf: now.tape.manifest.pinned, events: now.tape.manifest.events, added: now.tape.manifest.events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written, ...checked });
+          conclude(`${OK} ${now.tape.manifest.events - start.tape.manifest.events} new events, up to block ${now.tape.manifest.pinned.block}. ${written.holders} addresses have a file.`);
+          return ExitCode.OK;
+        } finally {
+          rmSync(work, { recursive: true, force: true });
+        }
+      }),
+    );
+  site
+    .command("check")
+    .description("Search a built site for keys and private RPC URLs")
+    .argument("<dir>")
+    .action((dir: string) =>
+      run(async () => {
+        loadDotEnv();
+        const r = checkBuild(dir, process.env, Object.keys(readLabels()));
+        print(r);
+        conclude(r.leaks.length ? `${NO} ${r.leaks.length} possible leaks. Do not publish.` : `${OK} No key and no private RPC URL in ${r.files} files.`);
+        return r.leaks.length ? ExitCode.FAILED : ExitCode.OK;
       }),
     );
 

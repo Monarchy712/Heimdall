@@ -15,7 +15,7 @@ import { eventsSince } from "../commands/tape.js";
 import { toEvent, type Ev } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
 import type { Basis } from "../core/report.js";
-import { holderFile } from "../core/slice.js";
+import { delegationsOf, holderFile, indexHistory, mergeLogs } from "../core/slice.js";
 import { hashLogs, readTape, type Meta } from "../core/tape.js";
 import { checkBuild } from "../lib/build-check.js";
 import { CHAIN } from "../lib/chains.js";
@@ -118,7 +118,9 @@ async function withPage<T>(f: (p: { page: Page; use: (wallet: string) => Promise
 /** The holder's file as the web app would get it: from the saved history, or up to now. */
 function fileFor(address: string, logs: SlimLog[], meta: Meta, asOf: Basis) {
   const events: Ev[] = logs.map(toEvent);
-  return holderFile(reduce(events, asOf.block), logs, events, address, asOf, meta, readLabels());
+  const x = indexHistory(reduce(events, asOf.block), logs, events, meta);
+  const f = holderFile(x, address, asOf, readLabels());
+  return { ...f, logs: mergeLogs(f.logs, delegationsOf(x)) };
 }
 const sizes = (dir: string) => {
   const all = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name));

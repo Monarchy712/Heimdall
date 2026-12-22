@@ -133,6 +133,8 @@ export interface Summary {
    * the access. Not counted for review, and never left out of the text. `apps` made the first kind.
    */
   sharedValues: { values: number; apps: Addr[]; selfGranted: number };
+  /** values that reached the holder after the saved history ends and may be older: their earlier readers are not known yet */
+  mayBeOlder: number;
   /** totals that the holder gave to auditors with ScopedDisclosure: access it chose, so not for review, but always shown */
   totalsDisclosed: { totals: number; auditors: Addr[] };
 }
@@ -215,7 +217,11 @@ export function ownValues(s: State, holder: Addr, contracts: ReadonlySet<Addr>) 
   return { own, shared, latestBalance, unknown, unreadable };
 }
 
-export function exposure(s: State, holderInput: string, timestamp: number, meta: Meta): Exposure {
+/**
+ * `unsure`: values that may be older than the saved history (core/fresh.ts). Only the web page has any. They are counted
+ * like all others, by what is known, and the summary says that earlier readers may be missing.
+ */
+export function exposure(s: State, holderInput: string, timestamp: number, meta: Meta, unsure: ReadonlySet<Hex> = new Set()): Exposure {
   const holder = low(holderInput);
   const contracts = new Set(meta.contracts);
   const { own, shared, latestBalance, unknown, unreadable } = ownValues(s, holder, contracts);
@@ -460,6 +466,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       apps: [...shared.keys()].filter((a) => a !== holder).sort((x, y) => shared.get(y)! - shared.get(x)! || (x < y ? -1 : 1)).map(show),
       selfGranted: shared.get(holder) ?? 0,
     },
+    mayBeOlder: unsure.size,
     totalsDisclosed: { totals: totals.size, auditors: permanentAccess.filter((r) => r.roles.includes("the auditor of a total you disclosed")).map((r) => r.account).sort() },
   };
   return {
@@ -496,7 +503,8 @@ function sharedText({ values: all, apps, selfGranted }: Summary["sharedValues"])
 export function conclusion(c: Summary, hasTokens: boolean): string {
   const p = c.publicValues;
   const kinds = [p.amounts ? plural(p.amounts, "transfer amount") : "", p.balances ? plural(p.balances, "balance") : "", p.appValues ? plural(p.appValues, "app value") : ""].filter(Boolean);
-  const others = sharedText(c.sharedValues);
+  const n = c.mayBeOlder;
+  const others = sharedText(c.sharedValues) + (n ? ` ${plural(n, "value")} reached you after the saved history ends and may be older than that. Whoever could read ${n === 1 ? "it" : "them"} before appears after the next refresh.` : "");
   const none = hasTokens || c.canMove || c.canReadPayments ? "" : "You hold no confidential token that we know of. ";
   if (!hasTokens && !c.needReview) return others ? `No transfer or balance on this chain is known to be yours.${others}` : "This address has no confidential token history on this chain.";
   const t = c.totalsDisclosed;

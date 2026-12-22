@@ -57,4 +57,11 @@ const PUBLIC = [
   { name: "sentio", url: PUBLIC_RPCS.sentio, maxPairs: 2_000, cache: ".cache/sentio" },
   { name: "thirdweb", url: PUBLIC_RPCS.thirdweb, maxPairs: 8_000, cache: ".cache/thirdweb" },
 ];
+/**
+ * The data job runs without a key (P5-B3). Measured on 22 Dec 2026: thirdweb serves 1,000 blocks from any contract,
+ * PublicNode 10,000 from named contracts, Sentio 100 from any contract. So one collects, and the other two check it.
+ */
+const keyless = (name: "thirdweb" | "publicnode" | "sentio", window: bigint, concurrency: number, cache: string): Source => ({ name, window, concurrency, cache, openLogs: name !== "publicnode", rpc: makeRpc(PUBLIC_RPCS[name]) });
+export const jobSources = (cache: string) => ({ builder: keyless("thirdweb", 1_000n, 4, `${cache}/thirdweb`), acl: keyless("publicnode", 10_000n, 4, `${cache}/publicnode`), tokens: keyless("sentio", 100n, 8, `${cache}/sentio`) });
+
 export const publicSources = (): Source[] => PUBLIC.map(({ url, ...k }) => ({ ...k, window: 1_000n, openLogs: false, concurrency: 4, rpc: makeRpc(url) }));

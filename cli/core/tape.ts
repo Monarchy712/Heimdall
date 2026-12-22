@@ -118,3 +118,26 @@ export function appendSegment(old: Tape | null, add: SlimLog[], pinned: Manifest
   if (old && old.manifest.meta.file !== metaFile) rmSync(join(dir, old.manifest.meta.file), { force: true });
   return { manifest, logs, meta };
 }
+
+/**
+ * Write a whole tape into an empty folder. Up to `KEEP` segments stay as they are, and all later ones become one, so that
+ * an hourly update does not leave thousands of files. The hash covers the lines only, so it stays the same.
+ */
+export function writeTape(t: Tape, dir: string): Tape {
+  const tape = mergeSegments(t);
+  mkdirSync(dir, { recursive: true });
+  let i = 0;
+  for (const s of tape.manifest.segments) writeFileSync(join(dir, s.file), gzipSync(tape.logs.slice(i, (i += s.events)).map(line).join(""), { level: 9 }));
+  writeFileSync(join(dir, tape.manifest.meta.file), JSON.stringify(tape.meta, null, 1) + "\n");
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify(tape.manifest, null, 2) + "\n");
+  return tape;
+}
+const KEEP = 6;
+export function mergeSegments(t: Tape): Tape {
+  const segments = t.manifest.segments;
+  if (segments.length <= KEEP) return t;
+  const [first, rest] = [segments.slice(0, KEEP - 1), segments.slice(KEEP - 1)];
+  const [from, to] = [rest[0]!.from, rest.at(-1)!.to];
+  const one: Segment = { file: `events-${from}-${to}.ndjson.gz`, from, to, events: rest.reduce((n, s) => n + s.events, 0) };
+  return { ...t, manifest: { ...t.manifest, segments: [...first, one] } };
+}

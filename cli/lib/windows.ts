@@ -73,6 +73,11 @@ export interface ScanOptions {
   concurrency?: number;
   /** the source only supplies logs to compare: see HistoryOptions */
   logsOnly?: boolean;
+  /**
+   * false: no history guard. Only for recent blocks whose events are then compared with another provider's list, where an
+   * empty answer from a node without these blocks shows up as a difference.
+   */
+  guard?: boolean;
   /** how often one window is asked for before the pass fails */
   retries?: number;
 }
@@ -85,7 +90,7 @@ export async function downloadWindows(rpc: Rpc, stream: Stream, from: bigint, to
   const t0 = Date.now();
   mkdirSync(o.dir, { recursive: true });
   const windows = windowsOf(from, to, o.window);
-  const missing = windows.some(([f, t]) => !existsSync(file(o.dir, stream.name, f, t)));
+  const missing = o.guard !== false && windows.some(([f, t]) => !existsSync(file(o.dir, stream.name, f, t)));
   if (missing) await requireHistory(rpc, CHAIN.acl, CHAIN.aclDeployBlock, { logsOnly: o.logsOnly });
   const st = newFetcherState();
   st.maxRange = o.window;

@@ -10,9 +10,11 @@ import type { SlimLog } from "../lib/windows.js";
 /**
  * One holder's part of the history: everything that the exposure map of this holder can depend on, and nothing else. The
  * web app loads this file instead of the whole history, and gets the same report with the same hash.
+ *
+ * Delegations are left out: they are the same for everyone, so they are one shared file (`delegationsOf`).
  */
 export interface HolderFile {
-  format: 1;
+  format: 2;
   holder: Addr;
   /** the whole saved history that this was cut from, not this file */
   asOf: Basis;
@@ -21,54 +23,101 @@ export interface HolderFile {
   logs: SlimLog[];
 }
 
+/** Where to find the events of one holder without reading the whole history again. Positions in `logs`, in chain order. */
+export interface HistoryIndex {
+  s: State;
+  logs: SlimLog[];
+  meta: Meta;
+  contracts: ReadonlySet<Addr>;
+  byHandle: Map<Hex, number[]>;
+  transfers: Map<Addr, number[]>;
+  /** operator events by holder, observer events by account */
+  permissions: Map<Addr, number[]>;
+  /** `token|to|from`: the first time an account sent a token to another one */
+  firstSent: Map<string, number>;
+  delegations: number[];
+}
+const push = <K>(m: Map<K, number[]>, k: K, i: number) => {
+  const a = m.get(k);
+  if (!a) m.set(k, [i]);
+  else if (a.at(-1) !== i) a.push(i);
+};
+
 /** `logs[i]` must be the raw form of `events[i]`, and `s` the state after all of them. */
-export function holderFile(s: State, logs: SlimLog[], events: Ev[], holderInput: string, asOf: Basis, meta: Meta, labels: Labels): HolderFile {
+export function indexHistory(s: State, logs: SlimLog[], events: Ev[], meta: Meta): HistoryIndex {
+  const x: HistoryIndex = { s, logs, meta, contracts: new Set(meta.contracts), byHandle: new Map(), transfers: new Map(), permissions: new Map(), firstSent: new Map(), delegations: [] };
+  events.forEach((e, i) => {
+    if (e.kind === "allow") push(x.byHandle, e.handle, i);
+    else if (e.kind === "public") for (const h of e.handles) push(x.byHandle, h, i);
+    else if (e.kind === "delegate" || e.kind === "revoke") x.delegations.push(i);
+    else if (e.kind === "operator") push(x.permissions, e.holder, i);
+    else if (e.kind === "observer") push(x.permissions, e.account, i);
+    else if (e.kind === "transfer") {
+      push(x.transfers, e.from, i);
+      push(x.transfers, e.to, i);
+      const key = `${e.token}|${e.to}|${e.from}`;
+      if (!x.firstSent.has(key)) x.firstSent.set(key, i);
+    }
+  });
+  return x;
+}
+
+export const delegationsOf = (x: HistoryIndex): SlimLog[] => x.delegations.map((i) => x.logs[i]!);
+
+/** Every address in some raw events: the emitters, and each topic or data word that starts with 12 zero bytes. */
+export function addressesNamed(logs: SlimLog[]): Set<Addr> {
+  const out = new Set<Addr>();
+  const word = (w: string) => void (w.startsWith("0".repeat(24)) && out.add(`0x${w.slice(24)}`));
+  for (const l of logs) {
+    out.add(l[4]);
+    for (const t of l[5]) word(low(t).slice(2));
+    const d = low(l[6]).slice(2);
+    for (let i = 0; i + 64 <= d.length; i += 64) word(d.slice(i, i + 64));
+  }
+  return out;
+}
+
+export function holderFile(x: HistoryIndex, holderInput: string, asOf: Basis, labels: Labels): HolderFile {
   const holder = low(holderInput);
-  const contracts = new Set(meta.contracts);
+  const { s, meta, contracts } = x;
   const mine = s.transfers.get(holder) ?? [];
   // Every handle the holder can read, plus the amounts of its transfers that it cannot read: those are counted.
   const handles = new Set<Hex>([...(s.handlesOf.get(holder) ?? []), ...mine.map((t) => t.amount)]);
   // Both sides of its transfers: their operators and observers explain why an account got access.
   const sides = new Set<Addr>([holder, ...mine.flatMap((t) => [t.from, t.to])]);
+  const at = new Set<number>();
+  const take = (is: number[] = []) => is.forEach((i) => at.add(i));
+  for (const h of handles) take(x.byHandle.get(h));
+  for (const a of sides) take(x.permissions.get(a));
+  take(x.transfers.get(holder));
   // Contracts that paid the holder, per token: whoever sent the token there first is probably the payer.
   const paidBy = new Set<string>();
   for (const o of ownValues(s, holder, contracts).own.values()) for (const t of o.transfers ?? []) if (t.to === holder && contracts.has(t.from)) paidBy.add(`${t.token}|${t.from}`);
-  const funded = new Set<string>();
-
-  const keep = (e: Ev): boolean => {
-    switch (e.kind) {
-      case "allow":
-        return handles.has(e.handle);
-      case "public":
-        return e.handles.some((h) => handles.has(h));
-      case "delegate":
-      case "revoke":
-        return true;
-      case "transfer": {
-        if (e.from === holder || e.to === holder) return true;
-        const key = `${e.token}|${e.to}`;
-        if (!paidBy.has(key) || funded.has(`${key}|${e.from}`)) return false;
-        funded.add(`${key}|${e.from}`); // only the first one matters
-        return true;
-      }
-      case "operator":
-        return sides.has(e.holder);
-      case "observer":
-        return sides.has(e.account);
-      default:
-        return false;
-    }
-  };
-  const kept = logs.filter((_, i) => keep(events[i]!));
-  const named = JSON.stringify(kept).toLowerCase();
-  // An address is a whole topic or data word, so it follows 24 zeros there. The emitter stands alone.
-  const isNamed = (a: string) => named.includes(a.slice(2));
+  for (const key of paidBy) {
+    const [token, to] = key.split("|") as [Addr, Addr];
+    for (const from of new Set((s.transfers.get(to) ?? []).filter((t) => t.token === token && t.to === to).map((t) => t.from))) at.add(x.firstSent.get(`${key}|${from}`)!);
+  }
+  const logs = [...at].sort((a, b) => a - b).map((i) => x.logs[i]!);
+  const named = addressesNamed([...logs, ...delegationsOf(x)]);
   return {
-    format: 1,
+    format: 2,
     holder,
     asOf,
-    meta: { contracts: meta.contracts.filter(isNamed), tokens: Object.fromEntries(Object.entries(meta.tokens).filter(([a]) => isNamed(a))) },
-    labels: Object.fromEntries(Object.entries(labels).filter(([a]) => a === holder || isNamed(a))),
-    logs: kept,
+    meta: { contracts: meta.contracts.filter((a) => named.has(a)), tokens: Object.fromEntries(Object.entries(meta.tokens).filter(([a]) => named.has(a as Addr))) },
+    labels: Object.fromEntries(Object.entries(labels).filter(([a]) => a === holder || named.has(a as Addr))),
+    logs,
   };
+}
+
+/** Every address that has something to show: a value, a payment, or a permission it gave. */
+export function holdersIn(x: HistoryIndex): Addr[] {
+  const out = new Set<Addr>([...x.s.handlesOf.keys(), ...x.s.transfers.keys(), ...x.permissions.keys(), ...[...x.s.delegations.values()].map((d) => d.delegator)]);
+  out.delete(`0x${"0".repeat(40)}`);
+  return [...out].sort();
+}
+
+/** Two lists in chain order into one. An event that is in both is kept once. */
+export function mergeLogs(a: SlimLog[], b: SlimLog[]): SlimLog[] {
+  const all = [...a, ...b].sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]);
+  return all.filter((l, i) => !i || l[0] !== all[i - 1]![0] || l[2] !== all[i - 1]![2]);
 }
