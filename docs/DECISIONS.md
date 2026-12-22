@@ -123,13 +123,22 @@
   | 1 hour (7,984 blocks) | 1 | 2,221 | 74 KB | 1.6 s |
   | 24 hours (191,617 blocks) | 20 | 39,191 | 1.3 MB | 3.5 s |
 
-- **How good is a snapshot plus new events?** `cli/spikes/delta.ts` cuts the history earlier and compares with a full scan. One hour old: 32 of 32 wallets identical. 24 hours old: 282 of 289 identical, and in the other 7 a reason is worded differently. No review count was wrong. The limit behind it: if a value from before the snapshot reaches the holder for the first time after it, the page does not know who had it first.
+- **How good is a snapshot plus new events?** `cli/spikes/delta.ts` cuts the history earlier and compares with a full scan. One hour old: 32 of 32 wallets identical. 24 hours old: 282 of 289 identical, and in the other 7 a reason is worded differently. No review count was wrong. **Correction (P5-A2):** one wallet was told that it had no history, although it could read 2 values that were older than the snapshot. A value that first reaches the holder after the snapshot now counts as new only with proof: the receipt of its first transaction must hold an event of Zama's executor that made it there (`cli/core/fresh.ts`). For every other value the page says that it may be older and that earlier readers appear after the next refresh. Repeated with real receipts on 290 wallets and 24 hours: 0 wrong counts, the one wallet now gets the warning, and 312 of 5,468 new values have no proof (mostly values that a user encrypted), so 71 wallets see it. With one hour of new events: 6 of 32.
 - **What the page says about its data:**
   - Always: the snapshot's block, time and hash, the last block it added, and who supplied it.
   - Snapshot older than 24 hours: "This snapshot is N hours old. New access is included up to block X. Some reasons may be less exact."
-  - New events cannot be loaded: "Showing the state at <time>. Anything after that is missing." Fix buttons then stay off until a view call confirms the finding.
+  - New events cannot be loaded: a warning, the time of the state that is shown, and no fixes (P5-C1). The same if the snapshot is more than about a day old (220,000 blocks). This replaces the line above.
 - **What the page did and did not check.** It says: "Checked in your browser: each finding on this page against the chain now, through <provider>. Not checked here: that no event is missing. `npm run heimdall -- verify <address>` checks that." The page never shows PASS.
 - **Sizes** (compressed): all 2,013 wallet files 11.0 MB, median 3.2 KB, 95% are under 10.5 KB, the largest 1004 KB, the shared delegations 15 KB. The page itself loads 250 KB, and 494 KB with the first decryption. GitHub allows 1 GB per site and a soft 100 GB of traffic per month (docs.github.com, 22 Dec 2026).
+- **The data job, as built (P5-B, `cli/commands/site.ts`, `.github/workflows/site.yml`):**
+  1. It downloads the published history, checks its hashes, and compares it with the one in the repository. Neither may lack an event of the other.
+  2. It adds the new events from thirdweb (1,000 blocks per request, any contract, no key).
+  3. PublicNode must return the same access events and Sentio the same token events, block by block and byte by byte. Both must have the same block hashes. thirdweb and Sentio must agree about which new addresses are contracts. If one provider cannot answer, the next one is asked. If one answers differently, nothing is published.
+  4. It cuts the files, reads them back from disk, and compares the reports of one wallet in 25 with the reports from the whole history.
+  5. If any step fails, the workflow stops before the deployment, and GitHub keeps serving the old site.
+  - No key is needed, so the workflow has no secret. Runs on 22 Dec 2026: 13,276 blocks and 6,304 events in 133 s, then 527 blocks from the published copy in 70 s. With one event removed from the published copy, and all hashes made to fit, it refused and wrote nothing.
+  - Addresses with more than 15,000 events get no file (3 of 3,619, a token and two contracts of apps). The page says so and names the command.
+- **The page's providers, as built:** events from PublicNode, then thirdweb. The check of each finding from BNB Chain's public node, then Sentio, then PublicNode, and never from one that supplied the saved history or the new events. A provider is used only if it returns the last 5 events before the snapshot, has the snapshot's block, and is less than 10 minutes behind. This replaces points 3 and 4 above.
 - **Risks:** PublicNode can change its limits, so the app has to try the fallback and say so. GitHub can delay a scheduled run when it is busy, and stops schedules in a public repository after 60 days without activity. Up to 24 hours of delay cost the visitor about 2 seconds.
 
 ## ADR-014 ScopedDisclosure version 2, and trust by address

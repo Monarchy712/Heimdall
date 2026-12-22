@@ -87,14 +87,14 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 
 ## P5 Web app
 - [x] P5-A1 Permissions given before the first payment: shown, endable, counted apart: `cli/test/exposure.test.ts`, `cli/test/fix.test.ts`, `cli/test/verdict.test.ts` (P5-A1). 55 of 2,011 real wallets see a hidden operator, 37 of them one that can move tokens today
-- [ ] P5-A2 Snapshot gap: a value that may be older than the snapshot is named
-- [ ] P5-B1 Data job: extend, cut, build, publish
-- [ ] P5-B2 The job refuses wrong hashes, a different second list, and missing events
-- [ ] P5-B3 Keyless RPCs only
-- [ ] P5-B4 Relative paths
-- [ ] P5-B5 Secret check over the full git history
+- [x] P5-A2 Snapshot gap: a value that may be older than the snapshot is named: `cli/test/fresh.test.ts`, `cli/spikes/delta.ts`. 290 wallets over 24 hours: 0 wrong counts, 1 wallet had 2 older values and is now warned
+- [x] P5-B1 Data job: extend, cut, build, publish: `cli/test/site.test.ts`; run for real twice, from the repository and from its own published copy (ADR-011)
+- [x] P5-B2 The job refuses wrong hashes, a different second list, and missing events: `cli/test/site.test.ts`: each new event left out, added or changed by any provider, changed files, removed events; tried for real with a tampered copy
+- [x] P5-B3 Keyless RPCs only: no key and no secret in `.github/workflows/site.yml`
+- [x] P5-B4 Relative paths: `web/vite.app.config.ts` (`base: "./"`); tested under `/Heimdall/`. The job takes the address of the site from GitHub
+- [x] P5-B5 Secret check over the full git history: `cli/spikes/history-secrets.ts`: 502 objects, 39 commits, 124,276 possible keys, 25 secrets looked for. No secret. 3 false alarms were npm file names, now excepted (`cli/test/build-check.test.ts`)
 - [ ] P5-B6 Minimal page on local main, PUSH NOW
-- [ ] P5-C1 Loader and its six hard cases
+- [x] P5-C1 Loader and its six hard cases: `cli/test/load.test.ts`
 - [ ] P5-C2 Start
 - [ ] P5-C3 Overview
 - [ ] P5-C4 Finding

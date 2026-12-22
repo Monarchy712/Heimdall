@@ -53,11 +53,13 @@ const toQ = (n: bigint) => `0x${n.toString(16)}` as Hex;
 const blk = (b: bigint | "latest") => (b === "latest" ? "latest" : toQ(b));
 
 /** Read-only JSON-RPC client over viem's HTTP transport. Never logs the URL. */
-export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
-  const options = { retryCount: 4, retryDelay: 400, timeout: 60_000, maxResponseBodySize: 128 * 1024 * 1024 };
+export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?: number; timeout?: number; batchLogs?: boolean } = {}): Rpc {
+  const { batchLogs, ...own } = o;
+  const options = { retryCount: 4, retryDelay: 400, timeout: 60_000, maxResponseBodySize: 128 * 1024 * 1024, ...own };
   const batched = createPublicClient({ chain, transport: http(url, { ...options, batch: { batchSize: 50 } }) });
   // Large answers (logs, receipts, matrices) are not batched: together they would exceed response limits.
   const single = createPublicClient({ chain, transport: http(url, options) });
+  const few = createPublicClient({ chain, transport: http(url, { ...options, batch: { batchSize: 25, wait: 5 } }) });
   const send = <T>(client: typeof single, method: string, params: unknown[]): Promise<T> =>
     client.request({ method: method as never, params: params as never }) as Promise<T>;
   const req = <T>(method: string, params: unknown[]): Promise<T> => send(batched, method, params);
@@ -76,7 +78,8 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
       return { number: BigInt(b.number), hash: b.hash, timestamp: BigInt(b.timestamp) };
     },
     async getLogs(filter, fromBlock, toBlock) {
-      return send<RawLog[]>(single, "eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
+      // The page asks many small questions about tokens. Together they are one request each 25, not 100 requests.
+      return send<RawLog[]>(batchLogs && filter.topics.length ? few : single, "eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
     },
     async call(to, data, block) {
       // A multicall is large already. Fifty of them in one request exceed the body limit of some providers.

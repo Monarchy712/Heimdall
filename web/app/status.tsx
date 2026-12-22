@@ -1,0 +1,75 @@
+import { useEffect, useState } from "preact/hooks";
+import type { View } from "../../cli/core/load.js";
+import { ago, Notice, plural, Spinner, utc } from "./parts.js";
+import { nameOf, to } from "./site.js";
+import { treasury, update, useCell } from "./store.js";
+
+/** One line about how fresh the result is, and a clear warning whenever it is not. Never the word PASS (ADR-010). */
+export function Status({ view }: { view: View }) {
+  const { progress, busy } = useCell(treasury);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 20_000);
+    return () => clearInterval(t);
+  }, []);
+  const saved = view.saved.index.asOf;
+  const more = <a href={to.data(view.map.holder)}>About this data</a>;
+  if (view.phase === "saved" || (busy && view.phase === "stale"))
+    return (
+      <Spinner>
+        Saved history up to {utc(saved.timestamp)}, {ago(saved.timestamp)}. Reading what happened since{progress && progress.of > 1 ? `: ${progress.done} of ${progress.of} requests` : ""}…
+      </Spinner>
+    );
+  if (view.phase === "stale")
+    return (
+      <Notice kind="bad" title="This is not up to date" live>
+        <p>
+          {view.stale!.text} You see the state of {utc(saved.timestamp)}, {ago(saved.timestamp)}. Someone may have more access by now, and fixes are switched off.
+        </p>
+        <p>
+          {view.stale!.failed.map((f) => `${nameOf(f.provider)}: ${f.why}.`).join(" ")} {more}
+        </p>
+        <button type="button" onClick={update}>
+          Try again
+        </button>
+      </Notice>
+    );
+  const c = view.check;
+  const doubts = c ? Object.values(c.findings).filter((x) => x === false).length : 0;
+  const silent = c ? Object.values(c.findings).filter((x) => x === null).length : 0;
+  const missing = c ? c.balances.filter((b) => b.same === false) : [];
+  const n = view.plan.findings.length;
+  return (
+    <>
+      <div class="status">
+        <p>
+          Up to block {view.asOf.block.toLocaleString("en-US")}, {ago(view.asOf.timestamp)}.{" "}
+          {c ? (n === 0 ? `${nameOf(c.by)} was asked too.` : doubts + silent === 0 ? `We asked ${nameOf(c.by)} about ${n === 1 ? "the finding" : `all ${n} findings`} below, and the chain agrees.` : "") : busy ? "Asking the chain about each finding…" : "No second provider could check the findings."} {more}
+        </p>
+        <button type="button" class="quiet" onClick={update} disabled={busy}>
+          {busy ? "Checking…" : "Check again"}
+        </button>
+      </div>
+      {!c && !busy && (
+        <Notice kind="warn" title="These findings were not checked with the chain" live>
+          <p>They come from the event history alone, because no second provider answered. Try again before you act on them.</p>
+        </Notice>
+      )}
+      {doubts > 0 && (
+        <Notice kind="bad" title={`The chain does not confirm ${plural(doubts, "finding")}`} live>
+          <p>{doubts === 1 ? "It is" : "They are"} marked below. The permission may have changed a moment ago. Check again, and do not rely on this page if it stays.</p>
+        </Notice>
+      )}
+      {silent > 0 && (
+        <Notice kind="warn" title={`${plural(silent, "finding")} could not be checked`}>
+          <p>The token's contract did not answer. {silent === 1 ? "It is" : "They are"} marked below.</p>
+        </Notice>
+      )}
+      {missing.length > 0 && (
+        <Notice kind="bad" title={`A payment is missing for ${missing.map((b) => b.symbol).join(", ")}`} live>
+          <p>The token has a newer balance than this history knows. Someone may be missing from this page. Check again in a minute.</p>
+        </Notice>
+      )}
+    </>
+  );
+}

@@ -12,17 +12,20 @@
     "heimdall": "tsx cli/index.ts",
     "test": "vitest run",
     "lint": "tsc --noEmit",
-    "test:sol": "forge test"
+    "test:sol": "forge test",
+    "build:web": "vite build --config web/vite.app.config.ts"
   },
   "dependencies": {
     "@zama-fhe/sdk": "3.10.0",
     "commander": "15.1.0",
+    "preact": "11.3.0",
     "viem": "2.58.15"
   },
   "devDependencies": {
     "@openzeppelin/confidential-contracts": "0.5.3",
     "@openzeppelin/contracts": "5.6.1",
     "@types/node": "22.20.7",
+    "puppeteer-core": "26.3.0",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vite": "8.4.5",
