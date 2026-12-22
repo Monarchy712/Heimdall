@@ -44,7 +44,7 @@ To see the web page on your own computer, with the history saved in this reposit
 npm run preview:web
 ```
 
-It prints the address to open. If this history is more than a day old, the page says so and shows the state of that time. The [live site](https://monarchy712.github.io/Heimdall/) gets new events every hour.
+It prints the address to open. If this history is more than a day old, the page says so and shows the state of that time. A job on GitHub brings the [live site](https://monarchy712.github.io/Heimdall/) up to date. It is planned for every hour.
 
 ## How it works
 
@@ -97,7 +97,7 @@ npm run heimdall -- disclosure check 10
 
 `disclosure check` compares a disclosed total with the chain. It says COMPLETE only if two providers name the same payments. Otherwise it says up to which block the payments are confirmed. If the token is not in Zama's list, the verdict says so and shows the address. Exit codes: 0 only for COMPLETE with a listed token, 3 if no second provider could answer, otherwise 2.
 
-`npm run heimdall -- tape update` brings the saved history up to date, and `npm run heimdall -- tape confirm` compares all of it with a provider that did not build it.
+`npm run heimdall -- tape update` brings the saved history up to date, and `npm run heimdall -- tape confirm` compares all of it with a provider that did not build it. That took 3 to 13 minutes, depending on the provider.
 
 ### With test wallets
 

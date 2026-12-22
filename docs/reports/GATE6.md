@@ -1,20 +1,20 @@
 # GATE 6 report
 
-23 Dec 2026, chain 97, saved history up to block 150,032,891. **Decision: DECISIONLINE**
+23 Dec 2026, chain 97, saved history up to block 150,032,891. **Decision: GO,** for everything that does not need your push. One known exception, C1-3, needs your judgment.
 
 | GO condition | Result |
 |---|---|
 | A1 to A5 are fixed with tests, and the simulated history of 31 January stays inside the limits | **Yes.** 112 MB and 97 s at the last day's growth, 199 MB and 178 s at double that. Limits: 300 MB and 20 minutes |
 | A hidden payment and a fake token can no longer give a green COMPLETE | **Yes.** `cli/test/total.test.ts`, `cli/test/audit-page.test.ts`, and both on the page in Chrome and Firefox (`web/test/pay.web.ts`, `web/test/audit-page.web.ts`) |
 | No open audit finding that could leak an amount, send a wrong call, or show a false "ended" or "complete" | **Yes, with one exception that you should know:** if a payment is paid on, two totals can share a number and be subtracted (C1-3). The contract cannot see it, and Heimdall documents it but does not detect it. Of 88 findings, 82 are fixed, 5 are accepted, and 1 was only something to check |
-| Every README command works in a clean clone | CLONELINE |
+| Every README command works in a clean clone | **Yes.** Every command was run in a new clone, in a folder whose name has a space. That found three mistakes, all fixed (Part E). `fix apply` and `disclosure create` sent real transactions from there, on the new test treasury RECORDING_7 |
 | Every acceptance criterion has current evidence | **Yes.** Table in `docs/SPEC.md` |
 | The real site passes B1, and 3 scheduled runs worked | **Not proven.** It needs your push |
 
 ## NOT YET PROVEN
 
 1. **Today's page on the real site.** The site shows the page of phase 5. Its hashes, load times over the internet and the live flow there are not measured.
-2. **Scheduled runs.** RUNSLINE
+2. **Scheduled runs.** GitHub has started none since your push on 22 Dec at 18:35 UTC, although the published schedule asks for one at minute 17 of every hour (last look: LASTLOOK). The schedule is written correctly, but GitHub does not guarantee the time. If none starts after your next push either, the smallest fix is a second time in the schedule, or a click on "Run workflow" now and then. An older history does no harm: the page reads newer events itself, and says when it cannot.
 3. **MetaMask.** No results yet. RECORDING_5 is ready.
 4. **BscScan.** Sourcify has verified the contract's source and passed it on. We could not read the result on BscScan.
 
@@ -49,7 +49,7 @@ The real job also waits 1 to 2 minutes for the providers, and runs the tests fir
 | Hashes | The page built today gives the command line's hash for 8 of 8 addresses, in Chrome and Firefox, **on this computer** |
 | Load over the internet | not measured, see above |
 | First publish | Your push of phase 5 ran on 22 Dec 2026, 18:35 UTC, and succeeded. The build took 3.5 minutes ([run 51137934894](https://github.com/Monarchy712/Heimdall/actions/runs/51137934894)) |
-| Scheduled runs | RUNSLINE |
+| Scheduled runs | none yet, see above |
 | Rehearsal of the next run | On this computer, from the published site, with the real providers and with thirdweb used up: 105 s, 5,989 new events, confirmed by a provider that did not collect them |
 
 ### The live flow
@@ -225,6 +225,14 @@ The clone was made on another path, in a folder whose name has a space. It found
 1. **The page could not be built in a folder with a space in its name.** Two settings used the address of a file instead of its path (`pure.test.ts`).
 2. **A new test treasury made `npm test` fail** until the history was brought up to date, and so did a permission that you end on it. Everybody who follows the README would have met this. Now `seed check` says what to do, and used treasuries are checked as they were made (`seed.test.ts`).
 3. **The search for keys raised a false alarm** for the link to our contract on Sourcify, and for two invented links in a test. The rule is now more exact, and still finds a token next to an address (`build-check.test.ts`). **No secret was found** in any version of any file.
+
+**Real transactions from the clean clone,** on RECORDING_7, `0x10EC3C01A1A874453d61B0612A0E07d0160D7fFb`, made there with `seed make recording` in 88 s:
+
+| Command | Transaction | Result |
+|---|---|---|
+| `fix apply` | `0x6e98a92066222c21c3e7b15735e1a05d22376aaf6b0c506129ae5674d2e18b4e` | Ended, confirmed by Sentio after 3.4 s |
+| `disclosure create`, 1 of 2 | `0xe1675a039f529c2e66963e532e6c4aa593f9af7da237a9d63c2b843a2cd2ccf0` | Access for the contract |
+| `disclosure create`, 2 of 2 | `0x4ae523f971a7fa5c8cb3dbdfde8aab70852d49a13febf5100a0edd3ef2e09cba` | Total number 17, 5 payments |
 
 ## Test results
 
