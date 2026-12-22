@@ -207,7 +207,7 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
       const unique = [...new Map(hq.map((q) => [`${q.delegator}|${q.delegate}|${q.contract}|${q.handle}`, q])).values()].filter((q) => q.contract !== ANY);
       const got = await view.handleDelegated(block, unique);
       unique.forEach((q, i) => {
-        const live = (c: Addr) => (s.delegations.get(`${q.delegator}|${q.delegate}|${c}`)?.expiry ?? 0n) >= BigInt(timestamp);
+        const live = (c: Addr) => (s.delegations.get(`${q.delegator}|${q.delegate}|${c}`)?.expiry ?? 0n) > BigInt(timestamp);
         const g = s.grants.get(q.handle);
         const mine = (live(q.contract) || live(ANY)) && !!g?.has(q.delegator) && !!g.has(q.contract);
         if (mine !== got[i]) found.push({ check: "delegated-handle", block, subject: `${q.delegate} for ${q.delegator} on ${q.contract}, handle ${q.handle}`, rebuilt: String(mine), chain: String(got[i]), event: null });

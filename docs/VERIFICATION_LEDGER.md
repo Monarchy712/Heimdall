@@ -91,6 +91,7 @@ From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the
 | Recent token events from a third provider | 10,917 of 10,917 over 1,493,753 blocks, 0 different (`reports/p2-public-compare.json`) |
 | Handles and accounts | 74,774 and 3,391 |
 
+- **The second of expiry differs.** A delegation is already over when the block time equals its expiry: `isHandleDelegatedForUserDecryption` is true one second before and false at that second (three expired delegations, blocks 142,672,775 to 142,672,776, 142,675,805 to 142,675,806 and 142,486,661 to 142,486,662). An operator is still active in that second (`ERC7984.sol:100`, `block.timestamp <= until`).
 - One token emits the older transfer event with the amount in the data instead of the topics (245 transfers, `0xe1591c22…`).
 - Four contracts emit about 4,078 transfers whose amounts the ACL has never seen. Heimdall counts them separately, because nobody can read them through the ACL.
 - Two unrelated tokens can get the same handle: both minted the same amount in one block (`0x3c2b057e…`, tx `0xf2ce9afe…`). Ownership therefore depends on who gave the access, not on the handle alone (ADR-009).

@@ -37,6 +37,8 @@ Wording rules: an operator with a limit is never described as able to take every
 ## ScopedDisclosure
 The holder allows a period's transfer handles to the contract. The contract adds them under FHE and allows only the total to the auditor. It has no function that re-shares a handle. The contract itself keeps permanent access to the handles it was given, and the scanner lists that access honestly.
 
+A disclosure needs at least two different amounts, and an amount can be in only one disclosure per auditor. Without the first rule the "total" is a single transfer's own handle. Without the second, subtracting two totals reveals a transfer.
+
 Sums use a balanced tree in batches of up to 100 amounts. The live limit is 124 per transaction.
 
 ## Acceptance criteria

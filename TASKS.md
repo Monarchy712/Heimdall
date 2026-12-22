@@ -32,3 +32,11 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [ ] P2-T7 Tamper tests
 - [ ] P2-T8 CLI, 5 real holders
 - [ ] P2-T9 Fresh clone gives the same hash
+
+## P3 ScopedDisclosure and demo treasury
+- [ ] P3-T1 `ScopedDisclosure`: open, add in batches, close
+- [ ] P3-T2 At least 2 different amounts, no repeats
+- [ ] P3-T3 No amount in two disclosures for the same auditor
+- [ ] P3-T4 No way to re-share, proven by listing every grant it causes
+- [ ] P3-T5 Live run on chain 97
+- [ ] P3-T6 Seeded treasury; `scan` finds every planted exposure

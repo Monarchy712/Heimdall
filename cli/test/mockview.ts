@@ -27,7 +27,7 @@ export function mockView(truth: Ev[], contracts: Addr[]): ChainView {
     handleDelegated: async (b, q) =>
       q.map((k) => {
         const es = upTo(b);
-        const live = [k.contract, A("*")].some((c) => expiry(es, k.delegator, k.delegate, c) >= BigInt(timeOf(b)));
+        const live = [k.contract, A("*")].some((c) => expiry(es, k.delegator, k.delegate, c) > BigInt(timeOf(b)));
         return live && allowed(es, k.handle, k.delegator) && allowed(es, k.handle, k.contract);
       }),
     denied: async (_b, accounts) => accounts.map(() => false),

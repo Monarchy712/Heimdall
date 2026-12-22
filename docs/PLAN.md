@@ -55,9 +55,14 @@ If late, cut in this order: Sepolia scan, Claude Code skill, claims-vs-chain mod
 ## P3 ScopedDisclosure and demo treasury
 | ID | Task | Test |
 |---|---|---|
-| P3-T1 | `ScopedDisclosure`: sum handles, allow the total to one auditor, no way to re-share | Foundry tests, including a check that no other `allow` path exists |
-| P3-T2 | Batching up to the limit found in P1-T6 | live transaction at the limit |
-| P3-T3 | Seed script that plants every exposure type, the wildcard delegation included, all labelled as seeded (ADR-007) | scanner finds all of them |
+| P3-T1 | `src/ScopedDisclosure.sol`: the holder opens a disclosure (auditor, label), adds amounts in batches of up to 100, then closes it. Closing allows the total to the auditor and the holder | Foundry: the total equals the sum; the auditor is allowed on the total and on nothing else |
+| P3-T2 | **At least 2 different amounts.** With one amount, the "total" is that transfer's own handle, so closing would share the transfer itself (true of `SumSpike`). Repeated handles are refused | Foundry: 0, 1 and repeated handles revert |
+| P3-T3 | **No overlap.** A handle can be in only one disclosure for the same auditor. Otherwise two totals that differ by one transfer reveal that transfer | Foundry: the second use reverts; fuzz over random splits |
+| P3-T4 | No way to re-share: no function takes a handle and an account, no owner, no upgrade, no delegatecall. The only `FHE.allow` to an outside account is on a closed total | a test that lists every `Allowed` event the contract causes, checked by the scanner as well |
+| P3-T5 | Deploy on chain 97 and run it live: 3 payments, then one disclosure of 2 batches | the auditor reads the total and is refused on each payment and on each running total |
+| P3-T6 | `seed` command: a demo treasury with every exposure type, labelled as seeded (ADR-007): operator without expiry, operator with a limit, one-contract delegate, wildcard delegate, token-level reader on our own token, ex-observer, direct grant to an auditor, re-share, app self-grant, public amount | `heimdall tape update`, then `scan` finds every planted item and nothing else; `verify` passes |
+
+**Said openly:** the contract keeps permanent access to every amount it was given, because `allow` cannot be undone, and the scanner lists it. An auditor who already knows some of the amounts can still subtract them from a total.
 
 **GATE 3:** the auditor decrypts the period total, it equals the sum of the transfers, and the auditor cannot decrypt any single transfer.
 

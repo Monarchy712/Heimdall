@@ -203,7 +203,8 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   for (const d of s.delegations.values()) {
     const mine = d.delegator === holder;
     if (d.delegate === holder) continue;
-    if (d.expiry < BigInt(timestamp)) {
+    // Already over in the second it expires, unlike an operator (seen live, see the ledger).
+    if (d.expiry <= BigInt(timestamp)) {
       if (mine) endedDelegations++;
       continue;
     }

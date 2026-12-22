@@ -51,6 +51,7 @@ describe("exposure map", () => {
         .tx((w) => w.delegate("holder", "all", "*", FOREVER))
         .tx((w) => w.delegate("holder", "gone", "T", BigInt(NOW + 9)))
         .tx((w) => w.delegate("holder", "gone", "T", 0n))
+        .tx((w) => w.delegate("holder", "exactly-now", "T", BigInt(NOW)))
         .tx((w) => w.delegate("T", "tokenwide", "*", FOREVER))
         .tx((w) => w.delegate("payer", "accountant", "T", FOREVER))
         .tx((w) => w.delegate("stranger", "nobody", "*", FOREVER)),
@@ -59,7 +60,7 @@ describe("exposure map", () => {
     expect(x.tokenLevelReaders[0]!.readers.map((d) => d.account)).toEqual([up("tokenwide")]);
     expect(x.tokenLevelReaders[0]!.readers[0]!.reason).toContain("Only the token's owner can end this");
     expect(x.delegatesOfOthers).toEqual([expect.objectContaining({ account: up("accountant"), count: { amounts: 1, balances: 0, appValues: 0 } })]);
-    expect(x.notCounted.endedDelegations).toBe(1);
+    expect(x.notCounted.endedDelegations).toBe(2); // the revoked one, and the one that expires this very second
     expect(x.summary).toMatchObject({ needReview: 4, canMove: 0, canRead: 4 });
   });
 
