@@ -117,7 +117,9 @@ describe("disclosure check", () => {
 const ARTIFACT = "out/ScopedDisclosure.sol/ScopedDisclosure.json";
 describe.skipIf(!existsSync(ARTIFACT))("the compiled contract", () => {
   type Item = { type: string; name: string; inputs?: { type: string }[]; stateMutability?: string };
-  const { abi, deployedBytecode } = JSON.parse(readFileSync(ARTIFACT, "utf8")) as { abi: Item[]; deployedBytecode: { object: Hex } };
+  // This body also runs when the tests are skipped, as in a clone without Foundry's build output.
+  const text = existsSync(ARTIFACT) ? readFileSync(ARTIFACT, "utf8") : '{"abi":[],"deployedBytecode":{"object":"0x"}}';
+  const { abi, deployedBytecode } = JSON.parse(text) as { abi: Item[]; deployedBytecode: { object: Hex } };
   const names = (type: string, list: readonly unknown[]) => (list as Item[]).filter((x) => x.type === type);
 
   it("has the same events, errors and functions as the CLI's copy of its interface", () => {
