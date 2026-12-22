@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Scope } from "../../../cli/core/calls.js";
-import { blocksAt, choose, disclosuresIn, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
+import { blocksAt, choose, disclosuresIn, MOVABLE, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
 import { confirmPayments, type Confirmation } from "../../../cli/core/confirm.js";
-import { expiriesToDate, tokenDoubt } from "../../../cli/core/disclosure.js";
+import { expiriesToDate, labelProblem, tokenDoubt } from "../../../cli/core/disclosure.js";
 import { low, type Addr } from "../../../cli/core/events.js";
 import { KEEP_EXPOSED } from "../../../cli/core/fix.js";
 import { LoadError, parseAddress, type View } from "../../../cli/core/load.js";
@@ -24,7 +24,6 @@ import { timeOf, When } from "../when.js";
 const DAY = 86_400;
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const start = (d: string) => Date.parse(`${d}T00:00:00Z`) / 1000;
-const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 interface Form {
   auditor: string;
@@ -90,7 +89,8 @@ export function Disclose({ view }: { view: View }) {
     try {
       const auditor = parseAddress(form.auditor);
       if (!form.from || !form.to) throw new Error("Choose the first and the last day.");
-      if (bytes(form.label) > 32) throw new Error("The label is too long. It can hold 32 letters or numbers.");
+      const wrong = labelProblem(form.label);
+      if (wrong) throw new Error(wrong);
       const [from, last] = await blocksOf(form, view);
       await pick(from, last, auditor);
     } catch (x) {
@@ -210,7 +210,7 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
             </button>
           </>
         ) : (
-          ["known", "used", "not readable", "repeated"].includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
+          MOVABLE.includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
         )}
       </Notice>
     );

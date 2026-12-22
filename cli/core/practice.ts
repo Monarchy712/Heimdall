@@ -4,7 +4,8 @@ import { CHAIN } from "../lib/chains.js";
 import type { Rpc } from "../lib/rpc.js";
 import type { Call } from "./calls.js";
 import type { Addr } from "./events.js";
-import { firstAnswer, send, type Step, type Tools } from "./send.js";
+import { askAll } from "./ask.js";
+import { firstAnswer, send, undecided, type Step, type Tools } from "./send.js";
 
 /**
  * Practice mode (P5-F): a visitor gives one harmless permission, sees that Heimdall finds it, and ends it. It is made of
@@ -36,5 +37,20 @@ export async function sendPractice(holder: Addr, t: Tools, on: (s: Step) => void
     on(s);
     return s;
   }
-  return send(practiceCall(now), holder, t, (rpc) => refusePractice(rpc, holder), { finding: null, ask: null }, on);
+  return afterPractice(await send(practiceCall(now), holder, t, (rpc) => refusePractice(rpc, holder), { finding: null, ask: null }, undecided(on)), holder, t, on);
+}
+/** If the wallet replaced the transaction, only the chain can say whether the permission was given. */
+export async function afterPractice(s: Step, holder: Addr, t: Pick<Tools, "read">, on: (s: Step) => void): Promise<Step> {
+  if (s.step !== "replaced") return s;
+  const given = await firstAnswer(t.read, async (rpc) => {
+    const block = Number(await rpc.blockNumber("latest"));
+    const { timestamp } = await rpc.getBlockHeader(BigInt(block));
+    const [active] = await askAll(rpc, [{ type: "operator", token: CHAIN.cUSDCMock.toLowerCase() as Addr, holder, operator: NOBODY.toLowerCase() as Addr, layout: 1 }], block, Number(timestamp));
+    if (active === null || active === undefined) throw new Error("the contract did not answer");
+    return active;
+  }).catch(() => null);
+  if (given === false) return on(s), s;
+  const now: Step = { step: "unclear", tx: s.tx, block: null, why: given ? "Another transaction with the same number took its place, and the permission is given: you probably sped it up in your wallet. Your overview lists it under \"Can move\"." : "Another transaction with the same number took its place, and no provider could tell us whether the permission was given. Your overview shows it." };
+  on(now);
+  return now;
 }

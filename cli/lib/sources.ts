@@ -65,11 +65,13 @@ const PUBLIC = [
  */
 /** The job itself asks again, up to 8 times. A provider that takes questions and never answers must not use up the run (P6-C5). */
 export const JOB_RPC = { timeout: 20_000, retryCount: 1 };
-const keyless = (name: "thirdweb" | "publicnode" | "sentio", window: bigint, concurrency: number, cache: string): Source => ({ name, window, concurrency, cache, openLogs: name !== "publicnode", rpc: makeRpc(PUBLIC_RPCS[name], undefined, JOB_RPC) });
+const keyless = (name: "thirdweb" | "publicnode" | "sentio", window: bigint, concurrency: number, cache: string, more: { logsPerSecond?: number } = {}): Source => ({ name, window, concurrency, cache, openLogs: name !== "publicnode", rpc: makeRpc(PUBLIC_RPCS[name], undefined, { ...JOB_RPC, ...more }) });
 export function jobSources(cache: string) {
   const sentio = keyless("sentio", 100n, 8, `${cache}/sentio`);
   const thirdweb = keyless("thirdweb", 1_000n, 4, `${cache}/thirdweb`);
-  const publicnode = keyless("publicnode", 10_000n, 4, `${cache}/publicnode`);
+  // It takes about 100 questions in 10 seconds, and 7 a second for 45 seconds without a refusal (measured on 23 Dec 2026).
+  // As the one who confirms the tokens it gets about a thousand, ten named contracts each.
+  const publicnode = keyless("publicnode", 10_000n, 4, `${cache}/publicnode`, { logsPerSecond: 7 });
   return [
     { builder: thirdweb, acl: [publicnode, sentio], tokens: sentio },
     { builder: sentio, acl: [publicnode, thirdweb], tokens: publicnode },

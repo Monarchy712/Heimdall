@@ -425,3 +425,18 @@ describe("7. the search for keys, as the workflow runs it: without an .env", () 
     expect(checkBuild(d, {}, []).leaks).toHaveLength(1);
   });
 });
+
+describe("the pace of the job", () => {
+  it("starts at most so many log questions a second, however many are asked at once", async () => {
+    const at: number[] = [];
+    vi.stubGlobal("fetch", async (_: unknown, i: RequestInit) => {
+      at.push(Date.now());
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: (JSON.parse(String(i.body)) as { id: number }).id, result: [] }), { headers: { "content-type": "application/json" } });
+    });
+    const rpc = makeRpc("http://rpc.invalid", undefined, { logsPerSecond: 50 });
+    await Promise.all(Array.from({ length: 11 }, () => rpc.getLogs({ topics: [[hashOf(1)]] }, 1n, 2n)));
+    vi.unstubAllGlobals();
+    expect(at).toHaveLength(11);
+    expect(at.at(-1)! - at[0]!).toBeGreaterThanOrEqual(190);
+  });
+});

@@ -2,7 +2,7 @@ import { isAddress, keccak256, parseEventLogs, toHex, type Address } from "viem"
 import { addCall, allowAll, cancelCall, closeCall, discloseCall, openCall, type Call } from "../core/calls.js";
 import { blocksAt, choose, disclosuresIn, usedFor } from "../core/choose.js";
 import { confirmPayments } from "../core/confirm.js";
-import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Disclosure, type DisclosureCheck, type Sure } from "../core/disclosure.js";
+import { checkDisclosure, expiriesToDate, labelProblem, readDisclosure, type Disclosure, type DisclosureCheck, type Sure } from "../core/disclosure.js";
 import { low, toEvent, type Addr } from "../core/events.js";
 import { REGISTRY_CALL, validTokens, type Provider } from "../core/load.js";
 import { reduce, type State } from "../core/reducer.js";
@@ -238,7 +238,8 @@ async function gotBefore(h: History, holder: Addr, auditor: Addr, resumed?: stri
 export async function create(o: CreateOptions, all: Source[]): Promise<Created> {
   for (const [name, a] of [["auditor", o.auditor], ["token", o.token]] as const) if (!isAddress(a, { strict: false })) throw new UsageError(`the ${name} must be an address`);
   if (!Number.isInteger(o.from) || !Number.isInteger(o.to) || o.from > o.to) throw new UsageError("--from and --to must be block numbers, in that order");
-  if (new TextEncoder().encode(o.label).length > 32) throw new UsageError("the label can be at most 32 bytes. It is public");
+  const wrong = labelProblem(o.label);
+  if (wrong) throw new UsageError(`${wrong} It is public`);
   const holder = low(live.addressOf(o.as)) as Addr;
   const h = await history(all);
   if (o.to > h.block) throw new UsageError(`block ${o.to} is not final yet (finalized: ${h.block})`);
@@ -246,9 +247,14 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
   const pick = choose(h.state, { holder, auditor, token: low(o.token), direction: o.direction, from: o.from, to: o.to }, h.timestamp, h.meta, await gotBefore(h, holder, auditor, o.resume), await expiryBlocks(h, auditor));
   // Payments that the auditor may know can be let through with a flag, and an unfinished disclosure holds some already.
   // Everything else would fail in the contract, or give a wrong total.
-  if (pick.problem && pick.problem.code !== "known") throw new UsageError(pick.problem.text);
   if (pick.since && !o.allowKnownPayments) log("disclosure.since", { text: `The auditor cannot know the ${pick.since.payments} payments since block ${pick.since.from}: --from ${pick.since.from} --to ${pick.since.to}` });
-  refuseKnown(pick.knows.warnings, pick.knows.known.length, !!o.allowKnownPayments);
+  if (pick.problem && pick.problem.code !== "known") throw new UsageError(pick.problem.text);
+  if (pick.problem && !o.allowKnownPayments) throw new UsageError(`${pick.problem.text} Choose a period without them, or pass --allow-known-payments to go on anyway.`);
+  // A total is for good. One provider that leaves a payment out would make it wrong, so a second one is asked (ADR-018).
+  const sure = await confirmPayments({ holder, token: low(o.token), direction: o.direction, firstBlock: o.from, lastBlock: o.to }, { checked: h.checked, logs: h.logs, from: h.source.name }, h.second);
+  const [d] = sure.differs;
+  if (d) throw new Error(`the providers disagree about the payments of this period, so nothing was sent: ${d.only} returned one in block ${d.block} that ${d.not} did not return, or not the same (${d.tx})`);
+  if (!sure.whole) throw new Error(`no second provider could confirm the payments after block ${sure.to}, so nothing was sent. Try again later, or choose --to ${sure.to} or earlier`);
   let { amounts } = pick;
   if (o.resume) {
     const c = contractInUse();

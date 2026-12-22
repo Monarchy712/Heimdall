@@ -16,7 +16,8 @@ export function messageOf(e: unknown): string {
 
 /** Errors that must never be retried. */
 export function isFatal(msg: string): boolean {
-  return /personal token|no free requests left/i.test(msg);
+  // PublicNode recommends a personal token in its message about too many questions, too. That one passes by itself.
+  return /no free requests left/i.test(msg) || (/personal token/i.test(msg) && !isRateLimit(msg));
 }
 
 /**

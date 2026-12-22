@@ -20,7 +20,7 @@ describe("fix plan: what can be ended (C2)", () => {
   it("ends an operator with an expiry of 0, in the token's own layout", () => {
     const w = paid().transfer("L", "payer", "holder", "l1").tx((x) => x.operator("T", "holder", "op", NEVER)).tx((x) => x.operator("L", "holder", "bot", NEVER, "limit"));
     const [op] = of(w, "op");
-    expect(op).toMatchObject({ group: "you can end this", call: { chainId: 97, to: up("T"), text: `End the right of ${up("op")} to move your T.` } });
+    expect(op).toMatchObject({ group: "you can end this", call: { chainId: 97, to: up("T"), text: `End the right of ${up("op")} to move your T (${up("T")}).` } });
     expect(decodeFunctionData({ abi: TOKEN_ABI_V1, data: op!.call!.data })).toEqual({ functionName: "setOperator", args: [up("op"), 0] });
     const [bot] = of(w, "bot");
     expect(bot!.what).toContain("up to an encrypted limit");

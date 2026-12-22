@@ -34,7 +34,7 @@ export const sending = (j: Job | null, resumed = false) => !!j && j.step.part !=
 export const afterReload = new Cell(false);
 
 function finish(holder: string, s: TotalStep): void {
-  if (s.part !== "done") return;
+  if (s.part !== "done") return void (s.step.step === "unclear" && loadTotals(true));
   const { list } = totals.value;
   if (list) totals.set({ ...totals.value, list: { ...list, logs: mergeLogs(list.logs, s.logs.filter((l) => low(l[4]) === s.contract)) } });
   const { view } = treasury.value;

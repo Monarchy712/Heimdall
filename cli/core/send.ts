@@ -1,6 +1,6 @@
 import { CHAIN } from "../lib/chains.js";
 import { messageOf } from "../lib/errors.js";
-import type { Hex, Rpc } from "../lib/rpc.js";
+import type { Followed, Hex, Rpc } from "../lib/rpc.js";
 import { slim, type SlimLog } from "../lib/slim.js";
 import { confirmEnded, knownChange, lookNow, type Ask, type Confirmation } from "./ask.js";
 import type { Call, Scope } from "./calls.js";
@@ -32,6 +32,10 @@ export interface Pending {
   /** for a disclosure: what the holder chose, so that the form can be shown again. All of it becomes public anyway */
   total?: Scope;
   ask: Ask | null;
+  /** for a fix: who collected or supplied the history. They never confirm that it worked (ADR-012) */
+  notAsked?: string[];
+  /** for a disclosure: the newest block when it was sent. Whatever became of it can only be in a later one */
+  since?: number;
 }
 export type Step =
   | { step: "checking" }
@@ -39,8 +43,10 @@ export type Step =
   | { step: "asking the wallet" }
   | { step: "rejected"; why: string }
   | { step: "waiting"; tx: Hex; slow: boolean }
-  /** its number was used by another transaction: sped up, or cancelled, in the wallet */
-  | { step: "replaced"; tx: Hex }
+  /** its number was used by another transaction: sped up, or cancelled, in the wallet. Only the chain knows which */
+  | { step: "replaced"; tx: Hex; since?: number }
+  /** nobody may say that it worked, or that it did not */
+  | { step: "unclear"; tx: Hex; block: number | null; why: string }
   | { step: "dropped"; tx: Hex }
   | { step: "reverted"; tx: Hex; block: number }
   | { step: "in a block"; tx: Hex; block: number; timestamp: number; logs: SlimLog[]; seconds: number };
@@ -48,7 +54,7 @@ export type FixStep =
   | Step
   | { step: "confirming"; tx: Hex; block: number }
   | { step: "ended"; tx: Hex; by: string; block: number; timestamp: number; logs: SlimLog[]; seconds: { block: number; confirmed: number }; replaced: boolean }
-  | { step: "not confirmed"; tx: Hex; block: number; why: string }
+  | { step: "not confirmed"; tx: Hex; block: number | null; why: string; replaced: boolean }
   | { step: "still there"; tx: Hex; by: string; block: number };
 
 export interface Tools {
@@ -87,18 +93,20 @@ const because = (n: Pick<Now, "chainId" | "signer">, holder: Addr) => (n.chainId
  * Check, ask the wallet, and follow. `refuse` sees the chain as it is right now and gives a reason not to send. The
  * wallet is looked at twice, because a person can change the account or the chain while the checks run.
  */
-export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc, signer: Addr, chainId: number) => Promise<string | null>, note: Pick<Pending, "finding" | "ask" | "total">, on: (s: Step) => void): Promise<Step> {
+export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc, signer: Addr, chainId: number) => Promise<string | null>, note: Pick<Pending, "finding" | "ask" | "total" | "notAsked">, on: (s: Step) => void): Promise<Step> {
   const end = (s: Step) => (on(s), s);
   on({ step: "checking" });
   if (KEEP_EXPOSED.includes(low(holder))) return end({ step: "refused", because: "other", why: "This is the demo treasury that stays exposed on purpose. Nothing is sent for it." });
   const wallet = async () => ({ signer: (await t.signer.account()) ?? ("0x" as Addr), chainId: await t.signer.chainId() });
   let nonce: number;
+  let since: number | undefined;
   try {
     const w = await wallet();
     if (w.signer === "0x") return end({ step: "refused", because: "account", why: "No wallet is connected." });
     const why = w.chainId === CHAIN.id && low(w.signer) === low(holder) ? await firstAnswer(t.read, (rpc) => refuse(rpc, w.signer, w.chainId)) : refuseWallet(w, holder);
     if (why) return end({ step: "refused", because: because(w, holder), why });
     nonce = Math.max(await firstAnswer(t.read, (rpc) => rpc.nonce!(w.signer, "latest")), t.used?.get(low(holder)) ?? 0);
+    if (note.total) since = Number(await firstAnswer(t.read, (rpc) => rpc.blockNumber("latest")));
     const again = refuseWallet(await wallet(), holder);
     if (again) return end({ step: "refused", because: "account", why: `The wallet changed while we checked. ${again}` });
   } catch (e) {
@@ -111,7 +119,7 @@ export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc
   } catch (e) {
     return end({ step: "rejected", why: t.problem(e).text });
   }
-  const pending: Pending = { holder: low(holder), tx, nonce, at: (t.now ?? Date.now)(), call, ...note };
+  const pending: Pending = { holder: low(holder), tx, nonce, at: (t.now ?? Date.now)(), call, ...note, ...(since === undefined ? {} : { since }) };
   t.keep(pending);
   return follow(pending, t, on);
 }
@@ -120,6 +128,25 @@ export function refuseWallet(w: Pick<Now, "chainId" | "signer">, holder: Addr): 
   if (low(w.signer) !== low(holder)) return `The wallet is ${w.signer}, but only ${holder} can do this.`;
   return null;
 }
+
+/** The first provider that knows the transaction. `all`: every one of them answered, so "not seen" means something. */
+async function find(read: Source[], tx: Hex): Promise<{ f: Followed; rpc: Rpc; all: boolean }> {
+  let last: { f: Followed; rpc: Rpc } | null = null;
+  let all = true;
+  for (const { rpc } of read) {
+    try {
+      last = { f: await rpc.follow!(tx), rpc };
+      if (last.f.receipt || last.f.seen) break;
+    } catch {
+      all = false;
+    }
+  }
+  if (!last) throw new Error("no provider answered");
+  return { ...last, all };
+}
+
+/** "Replaced" is no answer yet: the chain still has to say what the other transaction did. Until then nobody knows. */
+export const undecided = (on: (s: Step) => void) => (s: Step) => on(s.step === "replaced" ? { step: "waiting", tx: s.tx, slow: true } : s);
 
 const SLOW = 30_000;
 /** A transaction that no provider has seen for this long was dropped. */
@@ -131,19 +158,18 @@ export async function follow(p: Pending, t: Omit<Tools, "signer" | "problem">, o
   const started = now();
   let lastSeen = started;
   let gone = 0;
+  // The number that we expected. The person may have sent something else while the wallet's window was open.
+  let { nonce } = p;
   let slow: boolean | null = null;
   for (;;) {
     const isSlow = now() - p.at > SLOW;
     if (isSlow !== slow) on({ step: "waiting", tx: p.tx, slow: (slow = isSlow) });
     try {
-      const f = await firstAnswer(t.read, async (rpc) => {
-        const r = await rpc.follow!(p.tx);
-        if (!r.seen && t.read.length > 1 && rpc !== t.read.at(-1)!.rpc) throw new Error("it does not know this transaction");
-        return r;
-      });
+      const { f, rpc, all } = await find(t.read, p.tx);
+      nonce = f.nonce ?? nonce;
       if (f.receipt) {
         const { ok, block, logs } = f.receipt;
-        t.used?.set(p.holder, Math.max(p.nonce + 1, t.used.get(p.holder) ?? 0));
+        t.used?.set(p.holder, Math.max(nonce + 1, t.used.get(p.holder) ?? 0));
         if (!ok) return end({ step: "reverted", tx: p.tx, block });
         const header = await firstAnswer(t.read, (rpc) => rpc.getBlockHeader(BigInt(block)));
         if (!p.ask) t.keep(null); // a fix is over only after somebody independent says so
@@ -151,11 +177,11 @@ export async function follow(p: Pending, t: Omit<Tools, "signer" | "problem">, o
         on(s);
         return s;
       }
-      if (f.seen) lastSeen = now();
-      // Its number is taken, and it is not in a block: another transaction went through instead. A provider may be a
-      // moment behind with the receipt, so ask five times.
-      gone = (await firstAnswer(t.read, (rpc) => rpc.nonce!(p.holder, "latest"))) > p.nonce ? gone + 1 : 0;
-      if (gone >= 5) return end({ step: "replaced", tx: p.tx });
+      if (f.seen || !all) lastSeen = now();
+      // Nobody knows it, and its number is taken: another transaction went through instead. A provider may be a moment
+      // behind with the receipt, so ask five times.
+      gone = !f.seen && (await rpc.nonce!(p.holder, "latest")) > nonce ? gone + 1 : 0;
+      if (gone >= 5) return end({ step: "replaced", tx: p.tx, ...(p.since === undefined ? {} : { since: p.since }) });
       if (now() - lastSeen > LOST) return end({ step: "dropped", tx: p.tx });
     } catch {
       // nobody answered this time: the transaction goes on without us, so keep asking
@@ -174,29 +200,36 @@ export async function sendFix(view: View, f: Finding, t: Tools, on: (s: FixStep)
   }
   const known = { known: knownChange(view.state, holder, f), upTo: view.asOf.block };
   const refuse = async (rpc: Rpc, signer: Addr, chainId: number) => refuseFix(f, holder, await lookNow(rpc, f, signer, chainId, known));
-  const s = await send(f.call, holder, t, refuse, { finding: { id: f.id, account: f.account, what: f.what, short: f.short }, ask: f.ask[0]! }, on);
-  return after(s, { holder, tx: "tx" in s ? s.tx : "0x", nonce: 0, at: 0, call: f.call, finding: f, ask: f.ask[0]! }, view.saved.index.builtFrom, t, on);
+  const ask = f.ask[0]!;
+  const notAsked = [...view.saved.index.builtFrom, ...(view.fresh ? [view.fresh.by] : [])];
+  const s = await send(f.call, holder, t, refuse, { finding: { id: f.id, account: f.account, what: f.what, short: f.short }, ask, notAsked }, undecided(on));
+  return after(s, { ask, notAsked }, t, on);
 }
 /** Go on with a fix that was sent before a reload. */
-export async function resumeFix(p: Pending, builtFrom: string[], t: Omit<Tools, "signer" | "problem">, on: (s: FixStep) => void): Promise<FixStep> {
-  return after(await follow(p, t, on), p, builtFrom, t, on);
+export async function resumeFix(p: Pending, t: Omit<Tools, "signer" | "problem">, on: (s: FixStep) => void): Promise<FixStep> {
+  return after(await follow(p, t, undecided(on)), p, t, on);
 }
-async function after(s: Step, p: Pending, builtFrom: string[], t: Omit<Tools, "signer" | "problem">, on: (s: FixStep) => void): Promise<FixStep> {
+async function after(s: Step, p: Pick<Pending, "ask" | "notAsked">, t: Omit<Tools, "signer" | "problem">, on: (s: FixStep) => void): Promise<FixStep> {
   if ((s.step !== "in a block" && s.step !== "replaced") || !p.ask) return s;
   const now = t.now ?? Date.now;
   const began = now();
-  const block = s.step === "in a block" ? s.block : Number(await firstAnswer(t.read, (rpc) => rpc.blockNumber("latest")).catch(() => 0n));
-  on({ step: "confirming", tx: s.tx, block });
-  const c: Confirmation = await confirmEnded(p.ask, t.confirm, builtFrom, block);
-  t.keep(null);
-  // A replaced transaction that did not end it changed nothing: say that it was replaced.
-  if (s.step === "replaced" && !c.ended) return on(s), s;
   const inBlock = s.step === "in a block" ? s : null;
+  const block = inBlock?.block ?? (await firstAnswer(t.read, (rpc) => rpc.blockNumber("latest")).then(Number, () => null));
+  if (block === null) {
+    // An answer from an unknown block may be older than the permission, and then it says that there is none.
+    const none: FixStep = { step: "not confirmed", tx: s.tx, block, why: "no provider could say which block is the newest", replaced: true };
+    return t.keep(null), on(none), none;
+  }
+  on({ step: "confirming", tx: s.tx, block });
+  const c: Confirmation = await confirmEnded(p.ask, t.confirm, p.notAsked ?? [], block);
+  t.keep(null);
+  // The one that took its place did not end the permission: it was cancelled.
+  if (s.step === "replaced" && c.ended === false) return on(s), s;
   const out: FixStep = c.ended
     ? { step: "ended", tx: s.tx, by: c.by!, block: inBlock?.block ?? c.block!, timestamp: inBlock?.timestamp ?? Math.floor(now() / 1000), logs: inBlock?.logs ?? [], seconds: { block: inBlock?.seconds ?? 0, confirmed: (inBlock?.seconds ?? 0) + (now() - began) / 1000 }, replaced: !inBlock }
     : c.ended === false
       ? { step: "still there", tx: s.tx, by: c.by!, block: c.block! }
-      : { step: "not confirmed", tx: s.tx, block, why: c.failed.map((f) => `${f.source}: ${f.error}`).join("; ") || "no independent provider is known" };
+      : { step: "not confirmed", tx: s.tx, block, why: c.failed.map((f) => `${f.source}: ${f.error}`).join("; ") || "no independent provider is known", replaced: !inBlock };
   on(out);
   return out;
 }

@@ -1,7 +1,6 @@
 import { decodeEventLog, hexToString } from "viem";
 import { DISCLOSURE_ABI } from "../lib/abi.js";
 import { CHAIN, WILDCARD } from "../lib/chains.js";
-import { UsageError } from "../lib/errors.js";
 import type { Hex } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/windows.js";
 import type { Confirmation } from "./confirm.js";
@@ -31,6 +30,11 @@ export interface Disclosure {
   cancelled: At | null;
 }
 
+/** The contract stores 32 bytes, and the auditor's page shows plain letters only. Nothing may be lost without a word. */
+export function labelProblem(label: string): string | null {
+  if (/[^\x20-\x7e]/.test(label)) return "The label can hold the letters A to Z, numbers and common signs only.";
+  return label.length > 32 ? "The label is too long. It can hold 32 letters or numbers." : null;
+}
 const cleanLabel = (b: Hex) => hexToString(b, { size: 32 }).replace(/[^\x20-\x7e]/g, "");
 
 export function readDisclosure(logs: SlimLog[], contract: string, id: bigint): Disclosure | null {
@@ -272,12 +276,17 @@ export function auditorKnows(s: State, d: Pick<Disclosure, "holder" | "auditor" 
   // the total then gives away the rest.
   const inTx = (x: Pos, y: Pos) => x.block - y.block || x.tx - y.tx;
   const given = (h: Hex) => s.grants.get(h)!.get(d.holder)!.pos;
-  const balances = mine.filter((h) => own.get(h)!.type === "balances" && readable.has(h)).map(given).sort(before);
-  const payments = mine.filter((h) => included.has(h));
+  const seen = (h: Hex) => readable.has(h) || s.public.has(h);
+  const balances = mine.filter((h) => own.get(h)!.type === "balances" && seen(h)).map(given).sort(before);
+  // Payments that the auditor can read anyway change nothing: it can take them out of the difference by itself.
+  const payments = mine.filter((h) => own.get(h)!.type === "amounts" && (included.has(h) || !seen(h)));
   const between = balances.slice(1).flatMap((to, k) => {
     // The balance made in a payment's own transaction already contains it.
-    const inside = payments.filter((h) => inTx(given(h), balances[k]!) > 0 && inTx(given(h), to) <= 0);
-    return inside.length < included.size ? inside : [];
+    const all = payments.filter((h) => inTx(given(h), balances[k]!) > 0 && inTx(given(h), to) <= 0);
+    const inside = all.filter((h) => included.has(h));
+    // Exactly the payments of the total: the difference is the total. With fewer, the total gives away the rest. With
+    // others among them, the total gives away the others.
+    return inside.length < included.size || inside.length < all.length ? inside : [];
   });
   const fresh = between.filter((h) => !known.has(h));
   if (fresh.length) warnings.push(`The auditor can read balances from before and after ${fresh.length} of the ${ofTotal}, and the difference shows what came in or went out between them.`);
@@ -286,9 +295,4 @@ export function auditorKnows(s: State, d: Pick<Disclosure, "holder" | "auditor" 
   if (open.length) warnings.push(`${plural(open.length, "payment")} in this total ${open.length === 1 ? "is" : "are"} public.`);
   for (const h of open) known.add(h);
   return { warnings: [...new Set(warnings)], known: d.amounts.filter((h) => known.has(h)), elsewhere: [...new Set(elsewhere)] };
-}
-
-/** The contract sees only today's delegations that it can name, so `create` has to look at the rest itself. */
-export function refuseKnown(warnings: string[], known: number, allow: boolean): void {
-  if (known && !allow) throw new UsageError(`${warnings.join(" ")} The contract cannot see this, and whoever knows some of the payments can subtract them from the total. Choose a period without them, or pass --allow-known-payments to go on anyway.`);
 }

@@ -1,7 +1,7 @@
 import { low, type Addr } from "../../cli/core/events.js";
 import { covers } from "../../cli/core/load.js";
-import { sendPractice } from "../../cli/core/practice.js";
-import { follow, type Pending, type Step } from "../../cli/core/send.js";
+import { afterPractice, sendPractice } from "../../cli/core/practice.js";
+import { follow, undecided, type Pending, type Step } from "../../cli/core/send.js";
 import { tools } from "./fix.js";
 import { addEvents, Cell, open, treasury } from "./store.js";
 
@@ -19,9 +19,12 @@ practice.watch(apply);
 
 const show = (holder: Addr) => (step: Step) => {
   practice.set({ holder, step });
-  if (step.step === "in a block") void open(holder, true);
+  if (step.step === "in a block" || step.step === "unclear") void open(holder, true);
 };
 export async function startPractice(holder: string): Promise<void> {
-  if (!practising()) await sendPractice(low(holder), tools(), show(low(holder)));
+  if (practising()) return;
+  // At once, so that a second click finds that something is on its way.
+  practice.set({ holder: low(holder), step: { step: "checking" } });
+  await sendPractice(low(holder), tools(), show(low(holder)));
 }
-export const resumePractice = (p: Pending) => void follow(p, tools(), show(p.holder));
+export const resumePractice = (p: Pending) => void follow(p, tools(), undecided(show(low(p.holder)))).then((s) => afterPractice(s, low(p.holder), tools(), show(low(p.holder))));

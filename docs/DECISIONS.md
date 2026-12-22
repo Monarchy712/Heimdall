@@ -175,7 +175,7 @@
   5. If such events do not fit to the history, the page reads the history again.
 - **A permission can run out while it is being checked.** The check answers for a later block than the page's. The page then judges all permissions at that later time, so an expiry is not shown as a contradiction (found with Firefox and a real treasury).
 - **Reading amounts** (`web/app/read.ts`): the SDK stores decrypted values under keys that begin with `zama:decrypt`. The page gives it a store that refuses these keys. The SDK is loaded only at the first read, so the start page stays small.
-- **Totals:** the choice of payments moved from the command line to `cli/core/choose.ts`, and both use it. The page sends at most 100 payments in one total. It waits for 2 confirmations before the total, because the contract must see the access given just before.
+- **Totals:** the choice of payments moved from the command line to `cli/core/choose.ts`, and both use it. The page sends at most 100 payments in one total. The contract must see the access given just before, so the trial call is repeated for up to 10 seconds. (Corrected 2026-12-23: this said "2 confirmations", which the code never did.)
 - **The auditor's page gives no verdict without a whole history.** If the history ends before the period does, or if the token knows a newer balance of the holder than the history, it says NOT CHECKED.
 - **Practice mode** gives the permission to the last 20 bytes of the hash of a sentence. An address is the end of the hash of a public key, so nobody has a key for it. It ends by itself after one hour.
 
@@ -261,3 +261,20 @@ An auditor wrote 29 failing tests about a bad provider, a bad published copy, ch
 6. **Many small addresses with the same first digits** go into further parts of their bucket, not into a file each.
 
 Accepted: if thirdweb has no free requests left and Sentio leaves out the first event ever of a contract that gave nobody access, no provider notices it in that hour. The next turn of point 2 with thirdweb or Sentio as the open source stops the job, and the repository repairs the history. Token names and contract flags that were first seen after the repository's last block come from the published copy; two providers agreed on them at the time.
+
+## ADR-022: What the audit of fixes, totals and wallets changed (2026-12-23)
+
+An auditor wrote 27 failing tests about wrong accounts, wrong calls and false endings (`cli/test/audit-fixes.test.ts`, `audit-create.test.ts`, `web/test/audit-fixes.web.ts`). Rules that hold from now on:
+
+1. **"We found no other way in" comes from a new reading of the chain,** made after the fix. The page adds the events of the fix at once, and says what the account can still do only when it has read every event up to that block.
+2. **A replaced transaction is an open question.** The wallet sends a sped-up transaction under another hash. The page asks the chain what the other one did before it says anything. For a total it looks for the contract's events. If it finds none, it says so and sends the holder to the list of earlier totals. It never says "nothing was disclosed" from the hash alone.
+3. **A total is done only if the events show exactly what was asked for:** same auditor, token, direction, period and payments.
+4. **Who may confirm an end:** nobody who collected the saved history or supplied its newest part. The list is kept with the waiting transaction, so it survives a reload. The command line follows the same rule.
+5. **What waits in the browser's storage is not trusted.** Every page of the same address shares that storage. A kept question must belong to the finding that it is kept for, otherwise it is thrown away.
+6. **The number of a finding has 128 bits.** With 32, two token addresses with the same number were found in 3 seconds. Links to findings from before 23 December no longer work.
+7. **A total contains only amounts that the token itself opened to the holder** (ADR-009, point 1). In the saved history this leaves out 54 of 10,566 payments of wallets. All 54 were sent by app contracts, in two tokens that are not in Zama's list.
+8. **Public balances count as known to the auditor,** and so does a difference between two balances that holds a payment outside the total.
+9. **The command line asks a second provider** whether a payment is missing before it makes a total, as the page does. `--allow-known-payments` lets known payments through and nothing else.
+10. **A wallet is identified by its own number for this page view,** not by its `rdns`, which another extension can copy.
+
+Not solved: if the chain reorganises after the receipt, the page does not look again. The independent answer comes from a later block, which makes this unlikely. Two tabs share one place for a waiting transaction, so the second one can overwrite the first. The transaction itself is not affected.

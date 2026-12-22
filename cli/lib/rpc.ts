@@ -35,6 +35,8 @@ export interface BlockHeader {
 export interface Followed {
   seen: boolean;
   receipt: { ok: boolean; block: number; from: Hex; to: Hex | null; logs: RawLog[] } | null;
+  /** its number among the sender's transactions */
+  nonce?: number;
 }
 
 /** The read-only RPC surface Heimdall uses. Tests supply a mock. */
@@ -79,8 +81,16 @@ async function fetchOrGiveUp(input: string | URL | Request, init?: RequestInit):
 }
 
 /** Read-only JSON-RPC client over viem's HTTP transport. Never logs the URL. */
-export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?: number; timeout?: number; batchLogs?: boolean } = {}): Rpc {
-  const { batchLogs, ...own } = o;
+export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?: number; timeout?: number; batchLogs?: boolean; logsPerSecond?: number } = {}): Rpc {
+  const { batchLogs, logsPerSecond, ...own } = o;
+  let next = 0;
+  /** Each question waits for its own moment, so that many at once do not run into the provider's limit. */
+  const turn = async () => {
+    if (!logsPerSecond) return;
+    const at = Math.max(Date.now(), next);
+    next = at + 1_000 / logsPerSecond;
+    if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
+  };
   const options = { retryCount: 4, retryDelay: 400, timeout: 60_000, maxResponseBodySize: 128 * 1024 * 1024, fetchFn: fetchOrGiveUp, ...own };
   const batched = createPublicClient({ chain, transport: http(url, { ...options, batch: { batchSize: 50 } }) });
   // Large answers (logs, receipts, matrices) are not batched: together they would exceed response limits.
@@ -104,6 +114,7 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?
       return { number: BigInt(b.number), hash: b.hash, timestamp: BigInt(b.timestamp) };
     },
     async getLogs(filter, fromBlock, toBlock) {
+      await turn();
       // The page asks many small questions about tokens. Together they are one request each 25, not 100 requests.
       return send<RawLog[]>(batchLogs && filter.topics.length ? few : single, "eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
     },
@@ -125,9 +136,9 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?
     async follow(hash) {
       const [r, t] = await Promise.all([
         req<{ status: Hex; blockNumber: Hex; from: Hex; to: Hex | null; logs: RawLog[] } | null>("eth_getTransactionReceipt", [hash]),
-        req<object | null>("eth_getTransactionByHash", [hash]),
+        req<{ nonce?: Hex } | null>("eth_getTransactionByHash", [hash]),
       ]);
-      return { seen: !!r || !!t, receipt: r && { ok: r.status === "0x1", block: Number(r.blockNumber), from: r.from, to: r.to, logs: r.logs } };
+      return { seen: !!r || !!t, receipt: r && { ok: r.status === "0x1", block: Number(r.blockNumber), from: r.from, to: r.to, logs: r.logs }, ...(t?.nonce ? { nonce: Number(t.nonce) } : {}) };
     },
     async simulate(from, to, data) {
       try {

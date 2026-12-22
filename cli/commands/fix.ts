@@ -69,7 +69,7 @@ export async function apply(address: string, id: string, as: string, all: Source
   onReceipt?.(since);
   log("fix.sent", { tx: r.transactionHash, block: String(r.blockNumber) });
   const block = Number(r.blockNumber);
-  const confirmation = await confirmEnded(f!.ask[0]!, [...publicSources(), ...all], builders(readTape().manifest), block);
+  const confirmation = await confirmEnded(f!.ask[0]!, [...publicSources(), ...all], [...builders(readTape().manifest), h.source.name], block);
   const report = { tool: `heimdall-fhe ${VERSION}`, holder, finding: f!, tx: r.transactionHash, block, gas: r.gasUsed, seconds: { receipt, confirmed: since() }, confirmation };
   if (confirmation.ended === false) throw new Error(`${confirmation.by} says at block ${confirmation.block} that the permission is still there, although ${r.transactionHash} was accepted`);
   if (!confirmation.by) return { ...report, result: "NOT CONFIRMED", after: null, conclusion: `NOT CONFIRMED: the transaction is in block ${block}, but no provider other than the one that built the history answered. Run the scan again later.` };

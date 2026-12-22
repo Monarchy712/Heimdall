@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { rmSync } from "node:fs";
 import { checkSite, extend, extendWith, published, requireContains, savedDisclosures, startFrom, updateDisclosures, writeSite, type Get, type JobSources, type Published } from "../commands/site.js";
 import { toEvent } from "../core/events.js";
@@ -172,13 +172,17 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
     expect(() => startFrom(saved(), site([]), repo)).toThrow(/Events never disappear/);
   });
   it("asks the next provider if one cannot answer, and never the one that supplied the events", async () => {
+    // The job waits half a minute for a gateway that has lost its history. Here a second takes 5 ms.
+    const real = globalThis.setTimeout;
+    vi.stubGlobal("setTimeout", (f: () => void, ms = 0) => real(f, ms / 200));
     const broken = source("publicnode", truth, MIDDLE, { getLogs: async () => Promise.reject(new Error("pruned history unavailable")) });
     const p = { ...sources(MIDDLE), acl: [broken, source("sentio", truth, MIDDLE)] };
     const r = await extend(startFrom(saved(), null), p);
     expect(r.checked).toMatchObject([{ acl: "sentio", tokens: "sentio" }]);
     await expect(extend(startFrom(saved(), null), { ...p, acl: [broken] })).rejects.toThrow(/no provider could confirm/);
     await expect(extend(startFrom(saved(), null), { ...p, acl: [p.builder] })).rejects.toThrow(/cannot confirm its own events/);
-  }, 60_000);
+    vi.unstubAllGlobals();
+  });
 
   it("without its collector, the next one collects, and a provider that wants names confirms every contract", async () => {
     const used = new Error("it has no free requests left for 382 minutes");

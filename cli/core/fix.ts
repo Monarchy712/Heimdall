@@ -1,5 +1,5 @@
 import { keccak256, stringToHex } from "viem";
-import type { Addr } from "./events.js";
+import { low, type Addr } from "./events.js";
 import type { Ask } from "./ask.js";
 import { endDelegation, endObserver, endOperator, type Call } from "./calls.js";
 import { CHAIN } from "../lib/chains.js";
@@ -60,13 +60,21 @@ const NOT_UNDONE = "This access cannot be taken back, by you or by anyone. Only 
 
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const when = (u: string) => (u === "no expiry" ? "with no expiry" : `until ${u}`);
-const idOf = (key: string) => keccak256(stringToHex(key.toLowerCase())).slice(2, 10);
+/** 128 bits: with 32, anybody could look for a token address whose finding has the same number as another one (P6-C3). */
+const idOf = (key: string) => keccak256(stringToHex(key.toLowerCase())).slice(2, 34);
 const some = (c: Reader["review"]) => c.amounts + c.balances + c.appValues > 0;
 
 const operatorKey = (token: Addr, account: Addr) => `operator|${token}|${account}`;
 const delegationKey = (d: Pick<Delegate, "delegator" | "account" | "contract">) => `delegation|${d.delegator}|${d.account}|${d.contract}`;
 const observerKey = (token: Addr, account: Addr) => `observer|${token}|${account}`;
 const grantKey = (account: Addr) => `permanent|${account}`;
+/** The number of the finding that a question to the chain belongs to. */
+export function idOfAsk(holder: Addr, a: Ask): string | null {
+  const key = a.type === "operator" && low(a.holder) === low(holder) ? operatorKey(a.token, a.operator) : a.type === "delegation" && low(a.delegator) === low(holder) ? delegationKey({ delegator: a.delegator, account: a.delegate, contract: a.contract }) : a.type === "observer" && low(a.account) === low(holder) ? observerKey(a.token, a.observer) : null;
+  return key && idOf(`${holder}|${key}`);
+}
+/** The account that this question is about. */
+export const accountOfAsk = (a: Ask): Addr | null => (a.type === "operator" ? a.operator : a.type === "delegation" ? a.delegate : a.type === "observer" ? a.observer : null);
 
 const ROLE: Record<Reader["roles"][number], string> = {
   token: "the token they belong to",

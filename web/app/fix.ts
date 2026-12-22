@@ -1,4 +1,4 @@
-import { afterText, type Finding } from "../../cli/core/fix.js";
+import { accountOfAsk, afterText, idOfAsk, type Finding } from "../../cli/core/fix.js";
 import { low } from "../../cli/core/events.js";
 import { covers, type View } from "../../cli/core/load.js";
 import { resumeFix, sendFix, type FixStep, type Pending, type Signer, type Tools } from "../../cli/core/send.js";
@@ -50,13 +50,25 @@ const used: Tools["used"] = new Map();
 export const tools = (): Tools => ({ signer, read: [PROVIDERS.events[0]!, ...PROVIDERS.views.slice(0, 2)], confirm: PROVIDERS.views, keep, problem: walletProblem, used });
 
 const same = (a: string, b: string) => low(a) === low(b);
-/** A fix that is over and not yet part of the result on screen: add its events, so that every screen changes at once. */
+/** Has the page read everything up to this block? Only then may it say what an account can still do. */
+export const readUpTo = (view: View, block: number): boolean => view.phase === "current" && view.asOf.block >= block;
+/** How often the newest events were read for one fix. The first time the block may not be final yet. */
+const reads = { tx: "", n: 0 };
+const READS = 4;
+/**
+ * A fix that is over: add its own events, so that every screen changes at once. Then read the chain again, because the
+ * account may have got another way in since this page was loaded (ADR-015, P6-C3).
+ */
 function apply(): void {
   const [f, t] = [fix.value, treasury.value];
   if (f?.step.step !== "ended" || !t.view || t.view.phase !== "current" || !same(t.view.map.holder, f.holder)) return;
-  if (!t.view.plan.findings.some((x) => x.id === f.finding.id) || covers(t.view, f.step.block)) return;
-  if (f.step.logs.length) addEvents({ logs: f.step.logs, block: f.step.block, timestamp: f.step.timestamp });
-  else if (!t.busy) void update();
+  const s = f.step;
+  if (s.logs.length && !covers(t.view, s.block)) return addEvents({ logs: s.logs, block: s.block, timestamp: s.timestamp });
+  if (t.busy || readUpTo(t.view, s.block)) return;
+  if (reads.tx !== s.tx) Object.assign(reads, { tx: s.tx, n: 0 });
+  if (reads.n >= READS) return;
+  // At once, and then after 3, 6 and 9 seconds. Each of them asks about a hundred questions, so not for ever.
+  setTimeout(() => void update(), reads.n++ * 3_000);
 }
 treasury.watch(apply);
 fix.watch(apply);
@@ -72,14 +84,21 @@ export async function askAgain(): Promise<void> {
   fix.set(null);
   await update();
 }
+/** What a waiting fix says about itself. It is made from its question to the chain, and not from a text in the browser's storage. */
+const TEXT = { operator: "move your tokens", delegation: "decrypt what you can read", observer: "read your new payments" } as Record<string, string>;
 /** After a reload: go on with the transaction that was waiting. */
 export function resume(): void {
   const p = kept();
   if (p?.total) return void resumeDisclosure(p);
   if (p && !p.finding) return resumePractice(p);
   if (!p?.finding) return;
-  const { finding, holder, call } = p;
-  void resumeFix(p, ["thirdweb"], tools(), (step) => fix.set({ holder, finding, callText: call.text, step }));
+  // Every page of the same address shares this storage. The question must be about the finding that it is kept for, or
+  // the chain's true answer to another question would look like the end of this permission.
+  const holder = low(p.holder);
+  const account = p.ask && accountOfAsk(p.ask);
+  if (!p.ask || !account || idOfAsk(holder, p.ask) !== p.finding.id || !Array.isArray(p.notAsked)) return keep(null);
+  const finding: Fix["finding"] = { id: p.finding.id, account, what: "", short: "" };
+  void resumeFix({ ...p, holder }, tools(), (step) => fix.set({ holder, finding, callText: `End the right of ${account} to ${TEXT[p.ask!.type]}.`, step }));
 }
 
 /** What the account can still do, from the result that already includes the fix. */

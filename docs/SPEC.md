@@ -82,7 +82,7 @@ A holder shows an auditor the total of some payments, and none of the payments.
 - **One encrypted value in two payments cannot be in a total,** because the total would count it once. `create` offers the period after it.
 - **Totals wrap at 2^64.** With 6 decimals that is 18.4 trillion tokens. An OpenZeppelin token cannot hold more than that in total either, but the same tokens can be paid many times.
 - **Everything but the amounts is public:** holder, auditor, token, period, label, the number of payments, and which ones.
-- **It cannot see past delegations.** If the auditor was the holder's delegate while a payment existed, it may know that payment and can subtract it. The chain keeps no list of ended delegations that a contract can read. `disclosure create` finds these payments in the history and refuses, unless the holder passes `--allow-known-payments`. `disclosure check` warns with the number.
+- **It cannot see past delegations.** If the auditor was the holder's delegate while a payment existed, it may know that payment and can subtract it. The chain keeps no list of ended delegations that a contract can read. `disclosure create` finds these payments in the history and refuses, unless the holder passes `--allow-known-payments`. The flag lets nothing else through: not a payment that is already in another total, not one that was paid twice, and not one that another contract opened (ADR-022). `disclosure check` warns with the number.
 - **Balances can give a payment away.** Someone who can read the balance before and after a payment knows the payment. `create` and `check` treat such payments as known.
 - **An unfinished disclosure blocks its amounts** for that auditor until it is finished with `--resume` or cancelled.
 

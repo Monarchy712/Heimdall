@@ -98,8 +98,9 @@ export async function fetchLogsAdaptive(
       }
       if (isRateLimit(msg)) state.rateLimits++;
       if (retries >= maxRetries) throw new Error(`eth_getLogs failed at ${cursor}-${end}: ${msg}`);
-      // Another node of a mixed gateway may hold the history, so ask again soon; back off only for real load.
-      const delay = (isMissingHistory(msg) ? 400 : Math.min(2 ** retries * 250, 30_000)) + Math.floor(Math.random() * 250);
+      // Another node of a mixed gateway may hold the history, so ask again soon. If four of them did not have it, the
+      // gateway itself is in trouble: PublicNode was for 20 seconds on 23 Dec 2026, and then had everything again.
+      const delay = (isMissingHistory(msg) ? (retries < 4 ? 400 : Math.min(2 ** (retries - 3) * 1_000, 15_000)) : Math.min(2 ** retries * 250, 30_000)) + Math.floor(Math.random() * 250);
       retries++;
       log("logs.retry", { from: cursor, to: end, retries, delay, reason: msg.slice(0, 200) });
       await sleep(delay);

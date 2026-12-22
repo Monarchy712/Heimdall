@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { encodeAbiParameters, encodeEventTopics, keccak256, stringToHex, toEventSelector, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
-import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Sure } from "../core/disclosure.js";
+import { checkDisclosure, expiriesToDate, readDisclosure, type Sure } from "../core/disclosure.js";
 import { blocksAt } from "../core/choose.js";
 import { toEvent } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
@@ -212,12 +212,6 @@ describe("P4-A4: an ex-delegate is judged by the time of each payment", () => {
     const at = async (ts: bigint[]) => [...(await blocksAt(ts, async (b) => times[b - 100]!, 100, 106)).values()];
     expect(await at([9n, 10n, 11n, 12n, 13n, 14n, 15n, 20n])).toEqual([100, 100, 102, 103, 103, 105, 106, 106]);
     await expect(at([21n])).rejects.toThrow("older than");
-  });
-
-  it("disclosure create refuses such payments unless it is told to go on", () => {
-    expect(() => refuseKnown(["w"], 1, false)).toThrow(/^w The contract cannot see this.*--allow-known-payments/s);
-    expect(() => refuseKnown(["w"], 1, true)).not.toThrow();
-    expect(() => refuseKnown([], 0, false)).not.toThrow();
   });
 });
 
