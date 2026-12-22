@@ -42,6 +42,8 @@ export type Failure = "down" | "busy" | "hole" | "lies" | "mute";
 export class MockChain {
   head: number;
   fate: Fate = "mined";
+  /** test BNB of every wallet, in wei */
+  balance = 10n ** 16n;
   failures = new Map<PublicRpc, Failure>();
   private txs = new Map<Hex, { ok: boolean; block: number | null; from: Hex; to: Hex }>();
   private used = 7;
@@ -173,6 +175,8 @@ export class MockChain {
       case "eth_getCode":
         if (low(p[0]) === SD) return CODE;
         return n.getCode(p[0], "latest");
+      case "eth_getBalance":
+        return hex(this.balance);
       case "eth_getTransactionCount":
         return hex(this.used);
       case "eth_getTransactionByHash":

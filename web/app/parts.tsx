@@ -1,3 +1,4 @@
+import { NOBODY } from "../../cli/core/practice.js";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { getAddress } from "viem";
@@ -36,6 +37,7 @@ export function Address({ a, view, full = false, copy = true }: { a: string; vie
         {full ? whole : short(whole)}
       </a>
       {label && <span class="tag">{/^[A-Z0-9_]+$/.test(label.name) ? label.name.replaceAll("_", " ").toLowerCase() : label.name} · {LABEL[label.note]}</span>}
+      {whole === NOBODY && <span class="tag">practice address, nobody has its key</span>}
       {copy && <Copy text={whole} what={`address ${short(whole)}`} />}
     </span>
   );

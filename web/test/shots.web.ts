@@ -52,6 +52,7 @@ describe.runIf(process.env.BROWSER === "chrome")("every screen", () => {
     total: { chain: () => withTotal(["p1", "p2", "p4", "p5"]), route: `#/total/${SD}/1`, wallet: () => as("auditor"), go: async (v) => (await connect(v), v.sees("COMPLETE: the total holds all 4", 12_000)) },
     "total-missing": { chain: () => withTotal(["p1", "p2", "p5"]), route: `#/total/${SD}/1`, go: (v) => v.sees("NOT COMPLETE", 12_000) },
     "total-unknown-contract": { route: `#/total/${A("fake")}/1`, go: (v) => v.sees("Do not trust this link") },
+    practice: { route: "#/practice", wallet: () => as("helper"), go: async (v) => (await connect(v), v.sees("Give the test permission")) },
     data: { route: `#/a/${TREASURY}/data`, go: (v) => v.sees("What stays encrypted") },
   };
   const fill = async (v: Visit, auditor: string) => {

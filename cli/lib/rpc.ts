@@ -54,6 +54,8 @@ export interface Rpc {
   simulate?(from: Hex, to: Hex, data: Hex): Promise<Hex | null>;
   /** how many transactions an account has sent; "pending" counts those that wait for a block */
   nonce?(account: Hex, tag: "latest" | "pending"): Promise<number>;
+  /** what an account can pay fees with, in wei */
+  balance?(account: Hex): Promise<bigint>;
   /** Every receipt of a block: a path to the logs that does not use the node's log index. */
   getBlockReceipts?(n: bigint): Promise<{ transactionHash: Hex; status: Hex; logs: RawLog[] }[]>;
 }
@@ -122,6 +124,9 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?
         if (/revert/i.test(String((e as Error).message))) return "0x";
         throw e;
       }
+    },
+    async balance(account) {
+      return BigInt(await req<Hex>("eth_getBalance", [account, "latest"]));
     },
     async nonce(account, tag) {
       return Number(await req<Hex>("eth_getTransactionCount", [account, tag]));

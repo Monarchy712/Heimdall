@@ -9,6 +9,7 @@ import { Disclose } from "./screens/disclose.js";
 import { FindingScreen } from "./screens/finding.js";
 import { Overview } from "./screens/overview.js";
 import { Payments } from "./screens/payments.js";
+import { Practice } from "./screens/practice.js";
 import { AddressForm, Start } from "./screens/start.js";
 import { Total } from "./screens/total.js";
 import { REPO, to, type Route } from "./site.js";
@@ -94,26 +95,27 @@ function Treasury({ r }: { r: Extract<Route, { address: string }> }) {
       return <Disclose view={t.view} />;
   }
 }
-const Later = () => (
-  <main id="main">
-    <h1>Not here yet</h1>
-    <p>This screen is still being built. The command line has it already.</p>
-  </main>
-);
 
+function focusHeadline() {
+  const h = document.querySelector<HTMLElement>("h1");
+  h?.setAttribute("tabindex", "-1");
+  h?.focus({ preventScroll: true });
+}
 function App() {
   const r = useCell(route);
   const first = useRef(true);
   const key = JSON.stringify(r);
+  const t = useCell(treasury);
+  const loaded = !!t.view || !!t.error;
+  // The headline that had the focus goes away when a treasury has loaded: hand the focus to the new one.
+  useEffect(() => {
+    if (loaded && !first.current && document.activeElement === document.body) focusHeadline();
+  }, [loaded]);
   useEffect(() => {
     document.title = `${TITLES[r.page]} · Heimdall`;
     scrollTo(0, 0);
     // A new screen: move the reader to its headline, as a page load would.
-    if (!first.current) {
-      const h = document.querySelector<HTMLElement>("h1");
-      h?.setAttribute("tabindex", "-1");
-      h?.focus({ preventScroll: true });
-    }
+    if (!first.current) focusHeadline();
     first.current = false;
   }, [key]);
   return (
@@ -135,7 +137,7 @@ function App() {
           </p>
         </main>
       ) : (
-        <Later />
+        <Practice />
       )}
       <footer>
         <p>

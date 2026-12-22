@@ -1,0 +1,26 @@
+import { low, type Addr } from "../../cli/core/events.js";
+import { sendPractice } from "../../cli/core/practice.js";
+import { follow, type Pending, type Step } from "../../cli/core/send.js";
+import { tools } from "./fix.js";
+import { addEvents, Cell, open, treasury } from "./store.js";
+
+/** The practice permission that this page is sending or has sent. */
+export const practice = new Cell<{ holder: Addr; step: Step } | null>(null);
+export const practising = () => ["checking", "asking the wallet", "waiting"].includes(practice.value?.step.step ?? "");
+
+/** The events of the transaction itself go into the result, so nobody has to wait for a provider to catch up. */
+function apply(): void {
+  const [p, { view }] = [practice.value, treasury.value];
+  if (p?.step.step === "in a block" && view?.phase === "current" && low(view.map.holder) === p.holder && view.asOf.block < p.step.block) addEvents(p.step);
+}
+treasury.watch(apply);
+practice.watch(apply);
+
+const show = (holder: Addr) => (step: Step) => {
+  practice.set({ holder, step });
+  if (step.step === "in a block") void open(holder, true);
+};
+export async function startPractice(holder: string): Promise<void> {
+  if (!practising()) await sendPractice(low(holder), tools(), show(low(holder)));
+}
+export const resumePractice = (p: Pending) => void follow(p, tools(), show(p.holder));

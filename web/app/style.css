@@ -751,6 +751,6 @@ footer {
     flex: 1;
   }
   .field button {
-    flex: 1;
+    flex: 1 0 auto;
   }
 }

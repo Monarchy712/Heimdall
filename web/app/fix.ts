@@ -6,6 +6,7 @@ import type { Hex } from "../../cli/lib/rpc.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import { PROVIDERS } from "./site.js";
 import { resumeDisclosure } from "./disclose.js";
+import { resumePractice } from "./practice.js";
 import { addEvents, Cell, treasury, update } from "./store.js";
 import { wallet, walletProblem } from "./wallet.js";
 
@@ -75,6 +76,7 @@ export async function askAgain(): Promise<void> {
 export function resume(): void {
   const p = kept();
   if (p?.total) return void resumeDisclosure(p);
+  if (p && !p.finding) return resumePractice(p);
   if (!p?.finding) return;
   const { finding, holder, call } = p;
   void resumeFix(p, ["thirdweb"], tools(), (step) => fix.set({ holder, finding, callText: call.text, step }));

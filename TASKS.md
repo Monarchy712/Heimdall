@@ -108,7 +108,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P5-E2 Who refused: `cli/core/refusal.ts`, `cli/test/choose.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox with the real SDK and the relayer's recorded answer
 - [x] P5-E3 Disclose a total by date: `cli/core/choose.ts` (also used by the command line), `cli/core/total.ts`, `cli/test/choose.test.ts`, `cli/test/total.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox
 - [x] P5-E4 Auditor page: `web/app/screens/total.tsx`, `cli/test/total.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox. No verdict if the history has a hole
-- [ ] P5-F1 Practice mode
+- [x] P5-F1 Practice mode: `cli/core/practice.ts`, `web/app/screens/practice.tsx`; `web/test/practice.web.ts` in Chrome and Firefox. The permission goes to the hash of a sentence and ends by itself after an hour
 - [ ] P5-G1 Light, dark, phone, keyboard, contrast
 - [ ] P5-G2 Design
 - [ ] P5-G3 Privacy and content security policy
