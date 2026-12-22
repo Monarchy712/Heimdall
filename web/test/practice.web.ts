@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { World } from "../../cli/test/world.js";
+import { TOKENS } from "../../cli/core/site.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import { openBench, wallet, type Bench, type Visit } from "./bench.js";
 import { MockChain } from "./chain.js";
@@ -12,7 +13,7 @@ const chain = () => {
   const cut = w.block + 1;
   w.block += 2;
   // The real list of tokens has it (P5-B1).
-  const change = (path: string, v: any) => (path === "tokens.json" ? { ...v, tokens: { ...v.tokens, [CHAIN.cUSDCMock.toLowerCase()]: { symbol: "cUSDCMock", decimals: 6 } } } : v);
+  const change = (path: string, v: any) => (path === TOKENS ? { ...v, tokens: { ...v.tokens, [CHAIN.cUSDCMock.toLowerCase()]: { symbol: "cUSDCMock", decimals: 6 } } } : v);
   return new MockChain(w, cut, { change });
 };
 describe("practice mode", () => {

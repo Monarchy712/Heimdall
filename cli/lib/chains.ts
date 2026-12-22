@@ -20,6 +20,8 @@ export const CHAIN = {
   USDCMock: "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
   /** ScopedDisclosure, every version this project deployed. No owner, no upgrade: each can only add up amounts (ADR-014). */
   disclosureContracts: ["0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e", "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88"],
+  /** Tokens that this project deployed to show and to test problems (src/demo). None is in Zama's list. */
+  demoTokens: ["0x7c80478deb1ddcef31d2f4f6a62b32942ec9924a", "0xcf7318d550d87aaf10420cc02cbd5508651e75e3", "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db"],
   /** keccak256 of the code at those addresses, from data/deployments.json (cli/test/total.test.ts compares them). */
   disclosureCode: {
     "0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e": "0x9ed69962396e9fd2abfb239a2302b42aa9c726bbcc1c7a94cbce3d8815ecae2b",

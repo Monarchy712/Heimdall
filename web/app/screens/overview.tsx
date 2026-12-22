@@ -3,15 +3,15 @@ import type { Finding } from "../../../cli/core/fix.js";
 import type { View } from "../../../cli/core/load.js";
 import { headlineOf, overview, type Row } from "../../../cli/core/overview.js";
 import { Address, Notice, plural, Token } from "../parts.js";
-import { to } from "../site.js";
+import { nameOf, to } from "../site.js";
 import { Status } from "../status.js";
 
-/** What the chain itself said about a finding, in words. Nothing is shown before it answered. */
+/** What another provider said about a finding, in words. Nothing is shown before it answered. */
 export function Checked({ f, view }: { f: Finding; view: View }) {
   if (!view.check) return null;
   const agrees = view.check.findings[f.id];
   if (agrees === true) return null; // said once for all of them, in the status line
-  return <span class="tag strong">{agrees === false ? "the chain does not confirm this" : "the contract did not answer"}</span>;
+  return <span class="tag strong">{agrees === false ? `${nameOf(view.check.by)} does not confirm this` : "the contract did not answer"}</span>;
 }
 
 function Line({ r, view }: { r: Row; view: View }) {

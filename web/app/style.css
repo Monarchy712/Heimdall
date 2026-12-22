@@ -405,6 +405,11 @@ main > * {
   font-size: 0.8125rem;
 }
 
+.demo {
+  padding: 0.75rem max(1rem, calc((100vw - 60rem) / 2));
+  border-bottom: 2px solid var(--act);
+  background: var(--act-soft);
+}
 .notice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

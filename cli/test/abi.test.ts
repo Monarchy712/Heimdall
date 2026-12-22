@@ -1,7 +1,11 @@
 import { encodeAbiParameters, encodeEventTopics, pad, type Address } from "viem";
 import { describe, expect, it } from "vitest";
-import { ACL_ABI, decodeAclLog, decodeTokenLog, TOKEN_ABI_V1, TOKEN_ABI_V2, TOPIC, UNLIMITED } from "../lib/abi.js";
+import { toEvent } from "../core/events.js";
+import { readTape } from "../core/tape.js";
+import { CHAIN } from "../lib/chains.js";
 import type { Hex } from "../lib/rpc.js";
+import type { SlimLog } from "../lib/slim.js";
+import { ACL_ABI, decodeAclLog, decodeTokenLog, TOKEN_ABI_V1, TOKEN_ABI_V2, TOPIC, UNLIMITED } from "../lib/abi.js";
 
 const A: Address = "0x00000000000000000000000000000000000000AA";
 const B: Address = "0x00000000000000000000000000000000000000bb";
@@ -42,5 +46,25 @@ describe("ACL events", () => {
 
   it("throws on an ACL event it does not know, instead of skipping it", () => {
     expect(() => decodeAclLog({ topics: [pad("0x01")], data: "0x" })).toThrow();
+  });
+});
+
+describe("the short way to read the most common event (P6-A1)", () => {
+  const slow = (l: SlimLog) => {
+    const { args } = decodeAclLog({ topics: l[5], data: l[6] }) as { args: Record<string, string> };
+    return { block: l[0], tx: l[1], log: l[2], hash: l[3], kind: "allow", caller: args.caller!.toLowerCase(), account: args.account!.toLowerCase(), handle: args.handle!.toLowerCase() };
+  };
+  it("gives what the decoder gives, for every such event of the saved history", () => {
+    const all = readTape().logs.filter((l) => l[5][0] === TOPIC.ALLOWED);
+    expect(all.length).toBeGreaterThan(150_000);
+    const some = all.filter((_, i) => i % 7 === 0);
+    expect(some.findIndex((l) => JSON.stringify(toEvent(l)) !== JSON.stringify(slow(l)))).toBe(-1);
+  });
+  it("leaves every other form to the decoder", () => {
+    const [a, b] = [`0x${"0".repeat(24)}${"ab".repeat(20)}`, `0x${"cd".repeat(32)}`] as [Hex, Hex];
+    const log = (topics: Hex[], data: Hex): SlimLog => [1, 0, 0, b, CHAIN.acl.toLowerCase() as Hex, topics, data];
+    const upper = log([TOPIC.ALLOWED, a.toUpperCase().replace("0X", "0x") as Hex, a], b);
+    expect(toEvent(upper)).toEqual(slow(upper));
+    for (const bad of [log([TOPIC.ALLOWED, a], b), log([TOPIC.ALLOWED, a, a], "0x"), log([TOPIC.ALLOWED, a, a], `${b.slice(0, -2)}` as Hex)]) expect(() => toEvent(bad)).toThrow();
   });
 });

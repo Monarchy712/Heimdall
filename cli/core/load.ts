@@ -15,7 +15,8 @@ import { fixPlan, type Plan } from "./fix.js";
 import { lateValues, madeIn, mayBeOlder } from "./fresh.js";
 import { reduce, type State } from "./reducer.js";
 import { HistoryProblem, scanReport, type ScanReport } from "./report.js";
-import type { Shard, Shared, SiteIndex, Tokens } from "./site.js";
+import { unpack } from "./pack.js";
+import { bothMeta, bucketOf, DELEGATIONS, fromBucket, fromOwn, metaOf, ownFile, TOKENS, type Bucket, type Cut, type OwnFile, type SiteIndex, type Tokens } from "./site.js";
 import { addressesNamed, holderFile, indexHistory, mergeLogs, type HolderFile } from "./slice.js";
 import type { Meta } from "./tape.js";
 
@@ -27,7 +28,7 @@ import type { Meta } from "./tape.js";
  * Rule: a result is never shown as current if the new events could not be read, and never shown at all if the saved
  * history could not be read.
  */
-export type Code = "not an address" | "typing mistake" | "no data" | "being updated" | "damaged" | "too large";
+export type Code = "not an address" | "typing mistake" | "no data" | "being updated" | "damaged" | "too large" | "not a treasury" | "old browser";
 export class LoadError extends Error {
   constructor(
     public code: Code,
@@ -37,7 +38,7 @@ export class LoadError extends Error {
   }
 }
 
-/** Read one JSON file of the site's `data` folder. Null if it does not exist. */
+/** Read one JSON file of the site's `data` folder, unpacked if its name ends in ".gz". Null if it does not exist. */
 export type GetJson = (path: string, fresh?: boolean) => Promise<unknown>;
 
 export interface Provider {
@@ -75,28 +76,44 @@ export async function loadSaved(holder: Addr, get: GetJson): Promise<Saved> {
   const read = async (path: string, again: boolean) => {
     try {
       return await get(path, again);
-    } catch {
+    } catch (e) {
+      if (e instanceof LoadError) throw e;
       throw new LoadError("no data", NO_DATA);
     }
   };
   // The site changes every hour. Files of two versions must not be mixed, so load all of them once more if they differ.
   for (const again of [false, true]) {
-    const [index, names, shared, tokens] = (await Promise.all(["index.json", `names/${holder.slice(2, 4)}.json`, "delegations.json", "tokens.json"].map((p) => read(p, again)))) as [SiteIndex | null, Shard | null, Shared | null, Tokens | null];
-    if (!index || !names || !shared || !tokens) throw new LoadError("no data", NO_DATA);
-    const size = names.holders[holder] ?? 0;
-    if (size < 0) throw new LoadError("too large", `This address has ${-size} events, too many for a web page. It is probably a token or an app, not a treasury. The command line can scan it: npm run heimdall -- scan ${holder}`);
-    const file = size ? ((await read(`holders/${holder}.json`, again)) as HolderFile | null) : null;
+    const [index, bucket, shared, tokens] = (await Promise.all(["index.json", bucketOf(holder), DELEGATIONS, TOKENS].map((p) => read(p, again)))) as [SiteIndex | null, Bucket | null, Cut | null, Tokens | null];
+    if (!index || !bucket || !shared || !tokens) throw new LoadError("no data", NO_DATA);
+    const size = bucket.holders[holder] ?? 0;
+    const command = `The command line can scan it: npm run heimdall -- scan ${holder}`;
+    if (size < 0 && tokens.tokens[holder]) throw new LoadError("not a treasury", `This is the contract of a token. By design it can read every balance and payment of its holders. Look up a holder instead. ${command}`);
+    if (size < 0 && bucket.idle.includes(holder)) throw new LoadError("not a treasury", `This is the contract of an app. It never held a confidential token and never let anybody move or read one. It can read ${size === -1 ? "a value" : "values"} that its users gave it. ${command}`);
+    if (size < 0) throw new LoadError("too large", `This address has ${-size} events, too many for a web page. It is probably an app, not a treasury. ${command}`);
+    const own = size && !bucket.rows[holder] ? ((await read(ownFile(holder), again)) as OwnFile | null) : null;
     const { block } = index.asOf;
-    if ([names.block, shared.block, tokens.block, ...(file ? [file.asOf.block] : [])].some((b) => b !== block) || (size && !file)) {
+    if ([bucket.block, shared.block, tokens.block, ...(own ? [own.block] : [])].some((b) => b !== block) || (size && !bucket.rows[holder] && !own)) {
       if (!again) continue;
       throw new LoadError("being updated", "The saved history is being updated right now. Try again in a minute.");
     }
-    if (file && (file.holder !== holder || file.logs.length !== size)) throw new LoadError("damaged", "The saved history of this address is damaged, so nothing is shown. Try again later.");
+    const damaged = () => new LoadError("damaged", "The saved history of this address is damaged, so nothing is shown. Try again later.");
+    let file: HolderFile | null = null;
+    let delegations: SlimLog[];
+    let sharedMeta: Meta;
     try {
-      const report = scanReport(holder, mergeLogs(file?.logs ?? [], shared.logs).map(toEvent), file?.meta ?? { contracts: [], tokens: {} }, index.asOf, file?.labels ?? {});
-      return { holder, index, delegations: shared.logs, tokens: tokens.tokens, file, report };
+      delegations = unpack(shared.events);
+      sharedMeta = metaOf(shared);
+      if (size) file = own ? fromOwn(own, index.asOf) : fromBucket(bucket, holder, index.asOf);
+    } catch {
+      throw damaged();
+    }
+    if (file && (file.holder !== holder || file.logs.length !== size)) throw damaged();
+    if (file) file = { ...file, meta: bothMeta(file.meta, sharedMeta), labels: { ...shared.labels, ...file.labels } };
+    try {
+      const report = scanReport(holder, mergeLogs(file?.logs ?? [], delegations).map(toEvent), file?.meta ?? sharedMeta, index.asOf, file?.labels ?? shared.labels);
+      return { holder, index, delegations, tokens: tokens.tokens, file, report };
     } catch (e) {
-      if (e instanceof HistoryProblem) throw new LoadError("damaged", "The saved history of this address is damaged, so nothing is shown. Try again later.");
+      if (e instanceof HistoryProblem) throw damaged();
       throw e;
     }
   }
@@ -230,6 +247,12 @@ export interface Check {
   /** tokens in Zama's own list; null if the list could not be read */
   registry: Addr[] | null;
 }
+export const REGISTRY_CALL = { to: CHAIN.registry, abi: REGISTRY_ABI, functionName: "getTokenConfidentialTokenPairs", args: [] } as const;
+/** The confidential tokens in Zama's answer that it has not withdrawn. null: no answer. */
+export function validTokens(answer: unknown): Addr[] | null {
+  const pairs = answer as readonly { confidentialTokenAddress: Hex; isValid: boolean }[] | null;
+  return pairs && pairs.filter((x) => x.isValid).map((x) => low(x.confidentialTokenAddress));
+}
 export async function checkNow(r: Result, p: Provider, last = true): Promise<Check> {
   const block = Math.max(r.asOf.block, Number(await patient(() => p.rpc.blockNumber("finalized"), patience(last))));
   const header = await patient(() => p.rpc.getBlockHeader(BigInt(block)), patience(last), (m) => /not found/.test(m));
@@ -239,21 +262,20 @@ export async function checkNow(r: Result, p: Provider, last = true): Promise<Che
   const held = [...latestBalance.keys()];
   const [answers, balances] = await Promise.all([
     patient(() => askAll(p.rpc, asks.map((a) => a.ask), block, Number(header.timestamp)), patience(last)),
-    patient(() => multicall(p.rpc, [...held.map((to) => ({ to, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [holder] })), { to: CHAIN.registry, abi: REGISTRY_ABI, functionName: "getTokenConfidentialTokenPairs", args: [] }], BigInt(block)), patience(last)),
+    patient(() => multicall(p.rpc, [...held.map((to) => ({ to, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [holder] })), REGISTRY_CALL], BigInt(block)), patience(last)),
   ]);
   const findings: Check["findings"] = {};
   asks.forEach(({ id }, i) => {
     const [before, now] = [findings[id], answers[i]!];
     findings[id] = before === false || now === false ? false : before === null || now === null ? null : true;
   });
-  const pairs = balances.at(-1) as readonly { confidentialTokenAddress: Hex; isValid: boolean }[] | null;
   return {
     by: p.name,
     block,
     timestamp: Number(header.timestamp),
     findings,
     balances: held.map((t, i) => ({ token: t, symbol: r.meta.tokens[t]?.symbol || t, same: balances[i] === null ? null : low(balances[i] as string) === latestBalance.get(t) })),
-    registry: pairs && pairs.filter((x) => x.isValid).map((x) => low(x.confidentialTokenAddress)),
+    registry: validTokens(balances.at(-1)),
   };
 }
 

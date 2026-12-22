@@ -1,0 +1,113 @@
+import { TOPIC } from "../lib/abi.js";
+import { CHAIN } from "../lib/chains.js";
+import { patient } from "../lib/patient.js";
+import { pool } from "../lib/pool.js";
+import type { Hex, LogFilter } from "../lib/rpc.js";
+import { slim, type SlimLog } from "../lib/slim.js";
+import { low, type Addr } from "./events.js";
+import type { Provider } from "./load.js";
+import type { Checked } from "./site.js";
+import { compareLists } from "./verify.js";
+
+/**
+ * Did two providers report the same payments (P6-A2)? A balance that fits proves only that the newest payment is known:
+ * with p1, p2 and p3, a provider that leaves out p2 still gives the right balance. The hourly job compares the saved
+ * history with a second provider, and this does the same for the time after it, for one holder and one token. Pure but
+ * for the providers it is given.
+ */
+export interface Confirmation {
+  /** from the first block of the period up to this one, two providers reported the same payments */
+  to: number;
+  /** the whole period is confirmed */
+  whole: boolean;
+  /** who confirmed the blocks that the hourly job had not. null: nobody, or nobody had to */
+  by: string | null;
+  /** events that one provider returned and the other did not, or not the same */
+  differs: { block: number; tx: Hex; only: string; not: string }[];
+}
+type Range = readonly [from: number, to: number];
+
+/** The blocks of the period that no second provider has confirmed. */
+export function gapsIn(checked: Pick<Checked, "from" | "to">[], from: number, to: number): Range[] {
+  const out: Range[] = [];
+  let next = from;
+  for (const c of [...checked].sort((a, b) => a.from - b.from)) {
+    if (c.to < next || next > to) continue;
+    if (c.from > next) out.push([next, Math.min(to, c.from - 1)]);
+    next = c.to + 1;
+  }
+  if (next <= to) out.push([next, to]);
+  return out;
+}
+
+/** More questions than this would take a page too long. The next hourly job confirms such a period. */
+const MOST_CALLS = 400;
+const topic = (a: Addr): Hex => `0x${a.slice(2).padStart(64, "0")}`;
+const windows = ([a, b]: Range, size: number): Range[] => Array.from({ length: Math.ceil((b - a + 1) / size) }, (_, i) => [a + i * size, Math.min(b, a + (i + 1) * size - 1)] as const);
+
+export interface Ask {
+  /** which events: they are compared one by one */
+  filter: LogFilter;
+  gaps: Range[];
+  /** the events that we have of them, and who returned those */
+  mine: SlimLog[];
+  from: string | null;
+  /** events that certainly exist. A provider that does not return them has a hole, and its silence proves nothing */
+  known: SlimLog[];
+}
+/** Ask the providers one after the other, until one of them can answer for all of these blocks. */
+export async function askSecond(q: Ask, providers: Provider[]): Promise<Pick<Confirmation, "by" | "differs"> | null> {
+  const last = Math.max(...q.gaps.map((g) => g[1]));
+  for (const p of providers) {
+    const ranges = q.gaps.flatMap((g) => windows(g, p.window));
+    if (p.name === q.from || ranges.length > MOST_CALLS) continue;
+    const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 400, tries: 3 });
+    try {
+      if (Number(await ask(() => p.rpc.blockNumber("finalized"))) < last) continue;
+      const same = (a: SlimLog, b: SlimLog) => JSON.stringify(a).toLowerCase() === JSON.stringify(b).toLowerCase();
+      const proofs = await Promise.all(q.known.map(async (l) => (await ask(() => p.rpc.getLogs({ address: l[4], topics: [l[5][0]!] }, BigInt(l[0]), BigInt(l[0])))).map(slim).some((x) => same(x, l))));
+      if (!proofs.length || proofs.includes(false)) continue;
+      const theirs = (await pool(ranges, p.lanes, ([a, b]) => ask(() => p.rpc.getLogs(q.filter, BigInt(a), BigInt(b))))).flat().filter((l) => !l.removed).map(slim);
+      const mine = q.mine.filter((l) => q.gaps.some(([a, b]) => l[0] >= a && l[0] <= b));
+      const tx = new Map([...mine, ...theirs].map((l) => [`log ${l[2]} of block ${l[0]}`, l[3]]));
+      const differs = compareLists(mine, theirs, p.name).map((m) => ({ block: m.block, tx: tx.get(m.subject)!, only: m.rebuilt === "missing" ? p.name : (q.from ?? "the first provider"), not: m.rebuilt === "missing" ? (q.from ?? "the first provider") : p.name }));
+      return { by: p.name, differs };
+    } catch {
+      // the next one
+    }
+  }
+  return null;
+}
+
+export interface Period {
+  holder: Addr;
+  token: Addr;
+  direction: "in" | "out";
+  firstBlock: number;
+  lastBlock: number;
+}
+export interface Known {
+  checked: Pick<Checked, "from" | "to">[];
+  /** every event we have, and the provider that returned the newest ones */
+  logs: SlimLog[];
+  from: string | null;
+}
+const TRANSFERS = [TOPIC.TRANSFER_V1, TOPIC.TRANSFER_V2];
+/** Every payment of the holder in this token and period, from a provider that did not supply the newest events. */
+export async function confirmPayments(d: Period, k: Known, providers: Provider[]): Promise<Confirmation> {
+  const gaps = gapsIn(k.checked, d.firstBlock, d.lastBlock);
+  if (!gaps.length) return { to: d.lastBlock, whole: true, by: null, differs: [] };
+  const me = topic(low(d.holder));
+  const mine = k.logs.filter((l) => l[4] === low(d.token) && (TRANSFERS as Hex[]).includes(l[5][0]!) && l[5][d.direction === "in" ? 2 : 1] === me);
+  const r = await askSecond({ filter: { address: low(d.token), topics: d.direction === "in" ? [TRANSFERS, null, me] : [TRANSFERS, me] }, gaps, mine, from: k.from, known: knownIn(k.logs, gaps) }, providers);
+  const to = !r ? gaps[0]![0] - 1 : r.differs.length ? Math.min(...r.differs.map((x) => x.block)) - 1 : d.lastBlock;
+  return { to: Math.max(to, d.firstBlock - 1), whole: !!r && !r.differs.length, by: r?.by ?? null, differs: r?.differs ?? [] };
+}
+/** The access list has events all the time. The first and the last one of each gap, or the last ones before it. */
+export function knownIn(logs: SlimLog[], gaps: Range[]): SlimLog[] {
+  const acl = logs.filter((l) => l[4] === low(CHAIN.acl));
+  return [...new Set(gaps.flatMap(([a, b]) => {
+    const inside = acl.filter((l) => l[0] >= a && l[0] <= b);
+    return inside.length ? [inside[0]!, inside.at(-1)!] : acl.filter((l) => l[0] < a).slice(-1);
+  }))];
+}

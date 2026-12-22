@@ -9,7 +9,7 @@ import puppeteer, { type Browser } from "puppeteer-core";
 export const SITE = resolve("dist/site");
 /** The site under a repository name with a capital letter, like GitHub Pages serves it. */
 export const BASE = "/Heimdall/";
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".gz": "application/gzip" };
 
 export async function serve(dir = SITE, change: (path: string, body: Buffer | null) => Buffer | null = (_, b) => b): Promise<{ url: string; close: () => void }> {
   const server: Server = createServer(async (q, s) => {

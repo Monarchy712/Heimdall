@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { privateKeyToAddress } from "viem/accounts";
 import { gunzipSync } from "node:zlib";
+import { numbersOf, type Packed } from "../core/pack.js";
 import { isPublicRpc } from "./public-rpcs.js";
 import type { Hex } from "./rpc.js";
 
@@ -49,27 +50,39 @@ export function keyOf(number: string, ours: ReadonlySet<string>): string | null 
   }
 }
 
-export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, ours: ReadonlySet<string>): string[] {
+export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, ours: ReadonlySet<string>, tested: Set<string> = new Set()): string[] {
   const t = text.toLowerCase();
   const found = secrets.filter((s) => s.parts.some((p) => t.includes(p))).map((s) => `the value of ${s.name}`);
   if (ours.size)
     for (const n of numbersIn(t)) {
+      if (tested.has(n)) continue;
       const address = keyOf(n, ours);
       if (address) found.push(`the private key of ${address}`);
+      else tested.add(n);
     }
   if ([...text.matchAll(TOKEN_URL)].some((m) => !PUBLIC_URL.test(/^[^\s"'`<>\\)]*/.exec(text.slice(m.index, m.index + 2_000))![0]))) found.push("a URL with what looks like an API token");
   return [...new Set(found)];
 }
 
+const HISTORY = /\/data\/tape\/events-[\d-]+\.packed\.json\.gz$/;
 export function checkBuild(dir: string, env: Record<string, string | undefined>, ourAddresses: string[]): { files: number; leaks: Leak[] } {
   const secrets = secretsOf(env);
   const ours = new Set(ourAddresses.map((a) => a.toLowerCase()));
   const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
   if (!files.length) throw new Error(`${dir} is empty: nothing was checked`);
-  const leaks = files.flatMap((f) => {
+  const read = (f: string) => {
     const raw = readFileSync(f);
     const text = (f.endsWith(".gz") ? gunzipSync(raw) : raw).toString("latin1");
-    return checkText(text, secrets, ours).map((what) => ({ file: relative(dir, f), what }));
-  });
+    // The published history writes its values in base 64 (core/pack.ts). Here they are needed as they were.
+    if (!f.endsWith(".json.gz") || !(text.startsWith('{"v":1,') || text.includes('"events":{"v":1,'))) return text;
+    const v = JSON.parse(text) as Packed | { events: Packed };
+    return `${text}\n${numbersOf("events" in v ? v.events : v).join("\n")}`;
+  };
+  // Testing one number takes 0.2 ms, and by the end of January the site can hold three million different ones. Nearly all
+  // of them are encrypted values and transaction hashes of the history, which the chain itself published: at least two
+  // providers returned each of its events. So these are not tested. Any number that is not on the chain is.
+  const tested = new Set<string>();
+  for (const f of files) if (HISTORY.test(f)) for (const n of numbersIn(read(f))) tested.add(n);
+  const leaks = files.flatMap((f) => checkText(read(f), secrets, ours, tested).map((what) => ({ file: relative(dir, f), what })));
   return { files: files.length, leaks };
 }

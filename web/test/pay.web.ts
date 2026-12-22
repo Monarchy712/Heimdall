@@ -1,7 +1,8 @@
-import { encodeErrorResult } from "viem";
+import { encodeErrorResult, getAddress } from "viem";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DISCLOSURE_ABI } from "../../cli/lib/abi.js";
 import { openBench, rejected, wallet, type Bench, type Options, type Visit } from "./bench.js";
+import { KEEP_EXPOSED } from "../../cli/core/fix.js";
 import { SD } from "./chain.js";
 import { A, AUDITOR, company, E, HELPER, person, TREASURY } from "./world.js";
 
@@ -28,7 +29,7 @@ describe("payments and totals", () => {
 
   it("lists every payment with date, side, other account and token, and no amount (E1)", () =>
     visit({ chain: company(), route: payments }, async (v) => {
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       await v.sees("2027-01-15");
       const t = await v.text();
       expect(t).toMatch(/3 payments/);
@@ -81,7 +82,7 @@ describe("payments and totals", () => {
 
   const fill = async (v: Visit, auditor: string, label = "Q4 income") => {
     await v.page.waitForSelector("#auditor");
-    await v.sees("the chain agrees");
+    await v.sees(/confirms (the 1 finding|all \d+ findings)/);
     await v.page.type("#auditor", auditor);
     await v.page.type("#label", label);
     await v.page.waitForFunction(() => !!document.querySelector<HTMLInputElement>("#from")?.value, { polling: 100 });
@@ -137,6 +138,7 @@ describe("payments and totals", () => {
     });
   });
 
+  const DEMO = KEEP_EXPOSED[0] as `0x${string}`;
   const total = `#/total/${SD}/1`;
   const chainWith = (o: { amounts: string[]; closed?: boolean }) => {
     const chain = busy();
@@ -151,15 +153,93 @@ describe("payments and totals", () => {
       const t = await v.text();
       expect(t).toContain("This cannot show whether the holder has other wallets.");
       expect(t).toContain("You are the auditor.");
+      expect(t).toContain("Zama's SDK, which runs in this page, looks you up in the chain's access list first, and then refuses.");
+      expect(t).not.toMatch(/the network refuses/i);
       expect(t).not.toContain("Do not rely");
       await v.click("Read amount");
       await v.sees("Refused by the SDK's check of the access list", 15_000);
     }));
+  it("a payment that one provider hides gives no COMPLETE: the page names both and the transaction (P6-A2)", async () => {
+    const chain = chainWith({ amounts: ["p1", "p2", "p5"] }); // the holder left out p4
+    chain.hidden = { by: "publicnode", block: chain.world.events.find((e) => e.kind === "transfer" && e.amount === E("p4"))!.block };
+    await visit({ chain, route: total }, async (v) => {
+      await v.sees("NOT CONFIRMED: the providers disagree about this total or its payments", 15_000);
+      const t = await v.text();
+      expect(t).toMatch(/thirdweb returned an event in block [\d,]+ that PublicNode did not return/);
+      expect(t).not.toMatch(/COMPLETE/);
+    });
+  });
+  it("nobody confirms the newest payments: no COMPLETE, and the last confirmed block is named (P6-A2)", async () => {
+    const chain = chainWith({ amounts: ["p1", "p2", "p5"] });
+    chain.hidden = { by: "publicnode", block: chain.world.events.find((e) => e.kind === "transfer" && e.amount === E("p4"))!.block };
+    chain.failures.set("thirdweb", "busy").set("sentio", "down");
+    await visit({ chain, route: total }, async (v) => {
+      await v.sees("NOT CONFIRMED: we cannot say that this total is complete", 40_000);
+      const t = await v.text();
+      expect(t).toMatch(/two providers confirmed the payments only up to block [\d,]+\. After that one provider reported them/);
+      expect(t).not.toMatch(/COMPLETE/);
+      expect(await v.page.$(".notice.good")).toBeNull();
+    });
+  });
+  const inU = (amounts: string[]) => {
+    const chain = company({ later: (w) => w.transfer("U", "client", TREASURY, E("u1")).transfer("U", "shop", TREASURY, E("u2")) });
+    if (amounts.length) chain.world.tx((x) => chain.disclose(x, TREASURY, { auditor: AUDITOR, token: A("U"), from: 1_001, to: chain.world.block - 1, label: "Q4", amounts: amounts.map(E) }));
+    chain.head = chain.world.block + 2;
+    return chain;
+  };
+  it("a token that only has a known name is never green: its address is in the verdict (P6-A3)", () =>
+    visit({ chain: inU(["u1", "u2"]), route: total }, async (v) => {
+      await v.sees("COMPLETE, but the token is not in Zama's list: the total holds all 2 payments", 15_000);
+      const title = await v.page.$eval(".notice.warn .notice-title", (e) => e.textContent!);
+      expect(title).toContain(`a token that calls itself "U" (${A("U")})`);
+      expect(await v.page.$(".notice.good")).toBeNull();
+      await v.sees("Anyone can make a token with any name");
+    }));
+  it("the list cannot be read: the name is not trusted either (P6-A3)", async () => {
+    const chain = chainWith({ amounts: ["p1", "p2", "p4", "p5"] });
+    for (const p of ["bnbchain", "sentio"] as const) chain.failures.set(p, "mute");
+    await visit({ chain, route: total }, async (v) => {
+      await v.sees(/COMPLETE, but we could not look up the token in Zama's list/, 40_000);
+      expect(await v.page.$(".notice.good")).toBeNull();
+    });
+  });
+  it("the holder's form warns about such a token before anything is sent (P6-A3)", () =>
+    visit({ chain: inU([]), route: disclose, wallet: as("treasury") }, async (v) => {
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/); // the payments in U are newer than the saved history
+      await v.page.select("#token", A("U"));
+      await fill(v, AUDITOR);
+      await v.sees("This token is not in Zama's list");
+      await v.sees("The auditor's page says the same next to the total");
+    }));
+  it("the form sends nothing while the providers disagree about the payments (P6-A2)", async () => {
+    const chain = busy();
+    chain.hidden = { by: "publicnode", block: chain.world.events.find((e) => e.kind === "transfer" && e.amount === E("p4"))!.block };
+    await visit({ chain, route: disclose, wallet: as("treasury") }, async (v) => {
+      await fill(v, AUDITOR);
+      await v.sees("The providers disagree about your payments", 15_000);
+      expect(await v.text()).not.toContain("Disclose this total");
+    });
+  });
+  it("SHOWCASE says on every one of its screens that it is a demo, by a direct link too, and others do not (P6-A5)", async () => {
+    const chain = company();
+    chain.world.tx((x) => chain.disclose(x, DEMO, { auditor: AUDITOR, token: A("T"), from: 1_001, to: 1_002, label: "", amounts: [E("d1"), E("d2")] }));
+    chain.head = chain.world.block + 2;
+    for (const route of [`#/a/${DEMO}`, `#/a/${getAddress(DEMO)}/payments`, `#/a/${DEMO}/disclose`, `#/a/${DEMO}/data`, `#/a/${DEMO}/finding/x`, total])
+      await visit({ chain, route }, async (v) => {
+        await v.sees("This is a demo treasury. We planted every problem in it ourselves", 15_000);
+        // It comes before the headline.
+        expect(await v.page.evaluate(() => !!(document.querySelector("[data-testid=demo]")!.compareDocumentPosition(document.querySelector("h1")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+      });
+    await visit({ chain: company(), route: payments }, async (v) => {
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
+      expect(await v.page.$("[data-testid=demo]")).toBeNull();
+    });
+  });
   it("a missing payment is named (E4)", () =>
     visit({ chain: chainWith({ amounts: ["p1", "p2", "p5"] }), route: total }, async (v) => {
       await v.sees("NOT COMPLETE: 1 payment missing", 12_000);
       await v.sees("Missing: a payment from");
-      expect(await v.text()).toContain("Only the auditor and the holder can read it");
+      expect(await v.text()).toContain("The contract gave access to the auditor and the holder.");
     }));
   it("a total that is not finished", () =>
     visit({ chain: chainWith({ amounts: ["p1", "p2"], closed: false }), route: total }, async (v) => {

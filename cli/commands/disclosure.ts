@@ -1,10 +1,14 @@
 import { isAddress, keccak256, parseEventLogs, toHex, type Address } from "viem";
 import { addCall, allowAll, cancelCall, closeCall, discloseCall, openCall, type Call } from "../core/calls.js";
 import { blocksAt, choose } from "../core/choose.js";
-import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Disclosure, type DisclosureCheck } from "../core/disclosure.js";
+import { confirmPayments } from "../core/confirm.js";
+import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Disclosure, type DisclosureCheck, type Sure } from "../core/disclosure.js";
 import { low, toEvent, type Addr } from "../core/events.js";
+import { REGISTRY_CALL, validTokens, type Provider } from "../core/load.js";
 import { reduce, type State } from "../core/reducer.js";
+import type { Checked } from "../core/site.js";
 import { readTape, type Meta } from "../core/tape.js";
+import { confirmTotal } from "../core/total.js";
 import { DISCLOSURE_ABI, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { canonicalHash } from "../lib/canonical.js";
@@ -12,10 +16,12 @@ import { deployments, type Deployment } from "../lib/deployments.js";
 import { UsageError } from "../lib/env.js";
 import * as live from "../lib/live.js";
 import { log } from "../lib/log.js";
+import { multicall } from "../lib/multicall.js";
 import type { Hex } from "../lib/rpc.js";
-import { checkSources, healthy, type Source } from "../lib/sources.js";
+import { checkSources, healthy, jobSources, type Source } from "../lib/sources.js";
 import { slim, type SlimLog } from "../lib/windows.js";
 import { VERSION } from "../version.js";
+import { confirmedIn } from "./confirm.js";
 import { eventsSince } from "./tape.js";
 
 /** Local limit: 123 amounts in one transaction. 100 leaves room (test/ScopedDisclosureLimits.t.sol, GATE3.md). */
@@ -42,17 +48,37 @@ export interface History {
   meta: Meta;
   block: number;
   timestamp: number;
+  /** every event that the state was made from, and the blocks that two providers confirmed */
+  logs: SlimLog[];
+  checked: Pick<Checked, "from" | "to">[];
+  /** who can give a second opinion on the newest events */
+  second: Provider[];
+}
+/** They return events, and none of them built the tape. The first one that can answer for the whole gap is enough. */
+function secondOpinions(all: Source[], not: Source): Provider[] {
+  const [plan] = jobSources(".cache");
+  return [...all, ...plan!.acl, plan!.builder].filter((s) => s.name !== not.name).map((s) => ({ name: s.name, rpc: s.rpc, window: Number(s.window), contracts: s.openLogs ? null : 10, lanes: s.concurrency }));
 }
 export async function history(all: Source[]): Promise<History> {
   const source = healthy(await checkSources(all), true);
   const tape = readTape();
   const more = await eventsSince(tape, source);
-  const state = reduce([...tape.logs, ...more.logs].map(toEvent), more.block);
+  const logs = [...tape.logs, ...more.logs];
+  const state = reduce(logs.map(toEvent), more.block);
   if (state.problems[0]) throw new Error(`the event list is not a possible history: ${state.problems[0].event}`);
-  return { source, state, meta: more.meta, block: more.block, timestamp: more.timestamp };
+  return { source, state, meta: more.meta, block: more.block, timestamp: more.timestamp, logs, checked: confirmedIn(tape), second: secondOpinions(all, source) };
 }
 
 const expiryBlocks = (h: History, auditor: Addr) => blocksAt(expiriesToDate(h.state, { auditor }, h.timestamp), async (b) => Number((await h.source.rpc.getBlockHeader(BigInt(b))).timestamp), Number(CHAIN.aclDeployBlock), h.block);
+
+/** The tokens in Zama's own list. null: it could not be read. */
+async function zamasList(h: Pick<History, "source" | "block">): Promise<Addr[] | null> {
+  try {
+    return validTokens((await multicall(h.source.rpc, [REGISTRY_CALL], BigInt(h.block)))[0]);
+  } catch {
+    return null;
+  }
+}
 
 async function eventsOf(s: Source, c: Deployment, id: bigint, to: number): Promise<SlimLog[]> {
   const out: SlimLog[] = [];
@@ -74,9 +100,18 @@ export async function check(id: string, all: Source[], h?: History, contract?: s
   const at = h ?? (await history(all));
   const code = await at.source.rpc.getCode(c.address, BigInt(at.block));
   if (keccak256(code) !== c.codeHash) throw new Error(`the code at ${c.address} is not this repository's ScopedDisclosure`);
-  const d = readDisclosure(await eventsOf(at.source, c, BigInt(id), at.block), c.address, BigInt(id));
+  const events = await eventsOf(at.source, c, BigInt(id), at.block);
+  const d = readDisclosure(events, c.address, BigInt(id));
   if (!d) throw new UsageError(`there is no disclosure ${id} up to block ${at.block}`);
-  const report = { tool: `heimdall-fhe ${VERSION}`, asOf: { chainId: 97, block: at.block, timestamp: at.timestamp }, disclosure: d, ...checkDisclosure(at.state, d, at.timestamp, at.meta, await expiryBlocks(at, d.auditor)) };
+  const [over, payments, total, listed] = await Promise.all([
+    expiryBlocks(at, d.auditor),
+    confirmPayments(d, { checked: at.checked, logs: at.logs, from: at.source.name }, at.second),
+    // Its events came from one provider just now, whatever their age, so all of them are asked for again.
+    confirmTotal(d, { logs: events, by: at.source.name }, { checked: [], logs: at.logs }, at.second),
+    zamasList(at),
+  ]);
+  const sure: Sure = { payments, total, listed: listed && listed.includes(d.token) };
+  const report = { tool: `heimdall-fhe ${VERSION}`, asOf: { chainId: 97, block: at.block, timestamp: at.timestamp }, disclosure: d, ...checkDisclosure(at.state, d, at.timestamp, at.meta, sure, over) };
   return { ...report, hashes: { report: canonicalHash(report) } };
 }
 

@@ -50,7 +50,7 @@ describe("quality", () => {
       await tabTo(v, /^address$/);
       await v.page.keyboard.type(TREASURY);
       await v.page.keyboard.press("Enter");
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       await onHeadline(v, "2 permissions you can end now");
       await tabTo(v, /^Review and end/);
       await v.page.keyboard.press("Enter");
@@ -68,7 +68,7 @@ describe("quality", () => {
     with_("", async (v) => {
       for (const route of ["", `#/a/${TREASURY}`, `#/a/${TREASURY}/payments`, `#/a/${TREASURY}/disclose`, `#/a/${TREASURY}/data`, "#/practice", `#/total/${A("fake")}/1`, "#/nowhere"]) {
         await v.go(route);
-        if (route.includes(TREASURY)) await v.sees(route.endsWith("data") ? "What stays encrypted" : "the chain agrees");
+        if (route.includes(TREASURY)) await v.sees(route.endsWith("data") ? "What stays encrypted" : /confirms (the 1 finding|all \d+ findings)/);
         const p = await v.page.evaluate(() => ({ lang: document.documentElement.lang, title: document.title, main: document.querySelectorAll("main").length, levels: [...document.querySelectorAll("h1,h2,h3")].map((h) => Number(h.tagName[1])) }));
         expect(p, route).toMatchObject({ lang: "en", main: 1 });
         expect(p.title, route).toMatch(/Heimdall/);
@@ -94,7 +94,7 @@ describe("quality", () => {
       await new Promise((r) => setTimeout(r, 300));
       expect([...v.hosts]).toEqual([]);
       await v.go(`#/a/${TREASURY}`);
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       expect(v.hosts.size).toBeGreaterThan(0);
       for (const h of v.hosts) expect(NODES.map((n) => n.host)).toContain(h);
     }));

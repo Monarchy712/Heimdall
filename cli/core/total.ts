@@ -9,11 +9,12 @@ import type { Hex, Rpc } from "../lib/rpc.js";
 import { slim, type SlimLog } from "../lib/slim.js";
 import { allowAll, discloseCall, type Scope } from "./calls.js";
 import { blocksAt } from "./choose.js";
+import { askSecond, confirmPayments, gapsIn, knownIn, type Confirmation, type Known } from "./confirm.js";
 import { checkDisclosure, expiriesToDate, readDisclosure, type Disclosure, type DisclosureCheck } from "./disclosure.js";
 import { low, type Addr } from "./events.js";
 import { LoadError, type GetJson, type Provider, type View } from "./load.js";
 import { firstAnswer, follow, send, type Pending, type Step, type Tools } from "./send.js";
-import type { Shared } from "./site.js";
+import { DISCLOSED, type Shared } from "./site.js";
 import { mergeLogs } from "./slice.js";
 
 /** Totals: making one from a wallet (P5-E3), and checking one from a link (P5-E4). Pure but for the providers it is given. */
@@ -29,9 +30,14 @@ export interface Disclosures {
   block: number;
   /** false: no provider could supply the newest ones */
   current: boolean;
+  /** who supplied the ones after the saved list. Two providers confirmed the saved ones */
+  by: string | null;
 }
 export async function loadDisclosures(get: GetJson, providers: Provider[]): Promise<Disclosures> {
-  const saved = (await get("disclosures.json").catch(() => null)) as Shared | null;
+  const saved = (await get(DISCLOSED).catch((e: unknown) => {
+    if (e instanceof LoadError) throw e;
+    return null;
+  })) as Shared | null;
   if (!saved) throw new LoadError("no data", "The saved list of totals could not be loaded. Check your connection and try again.");
   for (const p of providers) {
     try {
@@ -41,12 +47,12 @@ export async function loadDisclosures(get: GetJson, providers: Provider[]): Prom
       const from = Array.from({ length: Math.max(0, Math.ceil((head - saved.block) / p.window)) }, (_, i) => saved.block + 1 + i * p.window);
       const topics = [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED]];
       const parts = await pool(from, p.lanes, (f) => ask(() => p.rpc.getLogs({ address: [...CHAIN.disclosureContracts], topics }, BigInt(f), BigInt(Math.min(head, f + p.window - 1)))));
-      return { logs: mergeLogs(saved.logs, parts.flat().filter((l) => !l.removed).map(slim)), block: Math.max(head, saved.block), current: true };
+      return { logs: mergeLogs(saved.logs, parts.flat().filter((l) => !l.removed).map(slim)), block: Math.max(head, saved.block), current: true, by: p.name };
     } catch {
       // the next one
     }
   }
-  return { ...saved, current: false };
+  return { ...saved, current: false, by: null };
 }
 
 /** A link can name any contract, and anyone can deploy one that shows a false total. */
@@ -58,20 +64,51 @@ export function findTotal(all: Disclosures, contract: string, id: string): Discl
   return c && /^[1-9]\d{0,20}$/.test(id) ? readDisclosure(all.logs, c, BigInt(id)) : null;
 }
 
+/** What the page knows, and who told it, for a comparison with a second provider. */
+export const knownFrom = (view: View): Known => ({
+  checked: view.saved.index.checked,
+  logs: mergeLogs(mergeLogs(view.saved.file?.logs ?? [], view.saved.index.anchor), view.fresh?.logs ?? []),
+  from: view.fresh?.by ?? null,
+});
+/** Is this token in Zama's own list? null: the list could not be read. */
+export const listedIn = (view: View, token: string): boolean | null => view.check?.registry?.includes(low(token) as Addr) ?? null;
+
+/** The events of one total: the period, the payments in it and the token are in there, and nowhere else. */
+export async function confirmTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by">, k: Pick<Known, "checked" | "logs">, second: Provider[]): Promise<Pick<Confirmation, "whole" | "differs">> {
+  const at = [d.opened, ...d.batches, ...(d.closed ? [d.closed] : []), ...(d.cancelled ? [d.cancelled] : [])].map((x) => x.block);
+  const gaps = gapsIn(k.checked, Math.min(...at), Math.max(...at));
+  if (!gaps.length) return { whole: true, differs: [] };
+  const id: Hex = `0x${BigInt(d.id).toString(16).padStart(64, "0")}`;
+  const mine = all.logs.filter((l) => l[4] === d.contract && l[5][1] === id);
+  const r = await askSecond({ filter: { address: d.contract, topics: [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED], id] }, gaps, mine, from: all.by, known: knownIn(k.logs, gaps) }, second);
+  return { whole: !!r && !r.differs.length, differs: r?.differs ?? [] };
+}
+
 export interface TotalCheck extends DisclosureCheck {
   /** what the contract itself says, from a provider that did not supply the events. null: nobody answered */
   contract: { by: string; block: number; genuine: boolean; same: boolean } | null;
 }
+export interface Askable {
+  /** they answer questions about the state */
+  views: Provider[];
+  /** they return events, for the second opinion */
+  second: Provider[];
+}
 /**
  * No verdict without a whole history: null if it ends before the period does, or if the token has a newer balance of the
- * holder than the history knows. A payment is missing then, and "complete" could be wrong.
+ * holder than the history knows. A balance that fits proves only that the newest payment is known, so the payments that
+ * the hourly job has not confirmed are compared with a second provider (P6-A2).
  */
-export async function checkTotal(d: Disclosure, view: View, views: Provider[]): Promise<TotalCheck | null> {
+export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by">, view: View, { views, second }: Askable): Promise<TotalCheck | null> {
   if (view.asOf.block < d.lastBlock) return null;
   if (view.check?.balances.some((b) => b.token === d.token && b.same === false)) return null;
   const time = (b: number) => firstAnswer(views, async (rpc) => Number((await rpc.getBlockHeader(BigInt(b))).timestamp));
-  const over = await blocksAt(expiriesToDate(view.state, d, view.asOf.timestamp), time, Number(CHAIN.aclDeployBlock), view.asOf.block, 15);
-  const check = checkDisclosure(view.state, d, view.asOf.timestamp, view.meta, over);
+  const [over, payments, total] = await Promise.all([
+    blocksAt(expiriesToDate(view.state, d, view.asOf.timestamp), time, Number(CHAIN.aclDeployBlock), view.asOf.block, 15),
+    confirmPayments(d, knownFrom(view), second),
+    confirmTotal(d, all, knownFrom(view), second),
+  ]);
+  const check = checkDisclosure(view.state, d, view.asOf.timestamp, view.meta, { payments, total, listed: listedIn(view, d.token) }, over);
   let contract: TotalCheck["contract"] = null;
   for (const p of views.filter((x) => x.name !== view.fresh?.by && !view.saved.index.builtFrom.includes(x.name))) {
     try {

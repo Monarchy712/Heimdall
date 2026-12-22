@@ -60,7 +60,15 @@ npm run heimdall -- disclosure create --auditor 0x... --from 149961107 --to 1499
 npm run heimdall -- disclosure check 1
 ```
 
-`create` finds every payment of the period and gives the auditor the encrypted sum (chain 97 only, from a test wallet in `.env`). The holder confirms 2 transactions for up to 100 payments. It refuses payments that the auditor may already know, for example from an earlier delegation. `disclosure cancel` ends one that was not finished. `check` needs no key: it compares the disclosure with the chain's history and says whether a payment is missing. What a disclosure cannot do is listed in `docs/SPEC.md`.
+`create` finds every payment of the period and gives the auditor the encrypted sum (chain 97 only, from a test wallet in `.env`). The holder confirms 2 transactions for up to 100 payments. It refuses payments that the auditor may already know, for example from an earlier delegation. `disclosure cancel` ends one that was not finished. `check` needs no key. It compares the disclosure with the chain's history and says COMPLETE only if two providers name the same payments. Otherwise it says NOT CONFIRMED, and up to which block the payments are confirmed. If the token is not in Zama's list, the verdict itself says so and shows the address. Exit codes: 0 only for COMPLETE in a listed token, 3 if no second provider could answer, otherwise 2.
+
+`tape confirm` compares the whole saved history with a provider that did not build it, and writes the result to `data/confirmed.json`.
+
+```bash
+npm run heimdall -- tape confirm
+```
+
+What a disclosure cannot do is listed in `docs/SPEC.md`.
 
 ### Seeded demo treasuries
 ```bash

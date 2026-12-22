@@ -31,6 +31,8 @@ export type Ev = Pos &
   );
 
 const ACL = low(CHAIN.acl);
+const WORD = /^0x[0-9a-f]{64}$/;
+const ADDRESS = /^0x0{24}[0-9a-f]{40}$/;
 
 /**
  * Raw log to typed event. An ACL event that Heimdall does not know throws (CLAUDE.md rule 7). A token event is different:
@@ -40,6 +42,9 @@ export function toEvent(l: SlimLog): Ev {
   const [block, tx, logIndex, hash, emitter, topics, data] = l;
   const pos: Pos = { block, tx, log: logIndex, hash };
   if (emitter === ACL) {
+    // Four of five events are this one. In its only regular form nothing is left to decode (test: same as the decoder).
+    if (topics[0] === TOPIC.ALLOWED && topics.length === 3 && WORD.test(data) && ADDRESS.test(topics[1]!) && ADDRESS.test(topics[2]!))
+      return { ...pos, kind: "allow", caller: `0x${topics[1]!.slice(26)}`, account: `0x${topics[2]!.slice(26)}`, handle: data };
     const e = decodeAclLog({ topics, data });
     switch (e.eventName) {
       case "Allowed":

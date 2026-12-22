@@ -1,11 +1,13 @@
 import { getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { covers, extend, load, loadSaved, MAX_GAP, parseAddress, refresh, type GetJson, type View } from "../core/load.js";
+import { unpack } from "../core/pack.js";
 import { headlineOf, overview } from "../core/overview.js";
 import { exposure } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
 import { clock, failing, hashOf, m, NEVER, node, NOW, siteOf, timeOf } from "./mocksite.js";
 import type { Ev } from "../core/events.js";
+import { bucketOf, ownFile, TOKENS, type Bucket } from "../core/site.js";
 import { A, encode, FOREVER, World } from "./world.js";
 
 const holder = A("holder");
@@ -65,9 +67,15 @@ describe("from an address to a checked result (P5-C1)", () => {
     expect(v.map.summary.conclusion).toBe("This address has no confidential token history on this chain.");
   });
 
-  it("a contract address is scanned like any other", async () => {
-    const v = await run(A("app"));
-    expect(v.phase).toBe("current");
+  it("a contract that holds tokens is scanned like any other address. A token, and an app without tokens, are no treasury (P6-A1)", async () => {
+    const go = (who: string, world: World, at: number) => load(who, siteOf(world, at), { events: [node("a", world, at + 1)], views: [] }, undefined, clock(at + 1));
+    const only = new World().transfer("T", "payer", "app", "a9");
+    expect((await go(A("app"), only, only.block)).phase).toBe("current");
+    const app = new World().transfer("T", "payer", "holder", "a1").tx((t) => t.allow("holder", "app", "a1"));
+    await expect(go(A("app"), app, app.block)).rejects.toMatchObject({ code: "not a treasury", message: expect.stringMatching(/contract of an app.*scan 0x/) });
+    await expect(go(A("T"), app, app.block)).rejects.toMatchObject({ code: "not a treasury", message: expect.stringMatching(/contract of a token.*Look up a holder/) });
+    const gave = new World().tx((t) => t.allow("holder", "app", "a1")).tx((t) => t.delegate("app", "bob", "T", FOREVER));
+    expect((await go(A("app"), gave, gave.block)).map.delegates).toHaveLength(1);
   });
 });
 
@@ -90,26 +98,37 @@ describe("when the saved history cannot be used, nothing is shown", () => {
   const change = (path: RegExp, f: (v: any) => unknown) => siteOf(w, CUT, (p, v) => (path.test(p) ? f(v) : v));
   it.each([
     ["the site does not answer", change(/index/, () => Promise.reject(new Error("offline"))), "no data"],
-    ["the list of addresses is missing", change(/names/, () => null), "no data"],
+    ["the list of addresses is missing", change(/^b\//, () => null), "no data"],
     ["the site is updated all the time", change(/delegations/, (v) => ({ ...v, block: 1 })), "being updated"],
-    ["the holder's file is missing although it is listed", change(/holders/, () => null), "being updated"],
-    ["the file is another holder's", change(/holders/, (v) => ({ ...v, holder: A("bob") })), "damaged"],
-    ["the file lost an event", change(/holders/, (v) => ({ ...v, logs: v.logs.slice(1) })), "damaged"],
-    ["there are too many events", change(/names/, (v) => ({ ...v, holders: { [holder]: -43_353 } })), "too large"],
+    ["the holder's file is missing although it is listed", change(/^b\//, (v) => ({ ...v, rows: {} })), "being updated"],
+    ["the file lost an event", change(/^b\//, (v) => ({ ...v, rows: { [holder]: v.rows[holder].slice(1) } })), "damaged"],
+    ["the packed events are cut off", change(/^b\//, (v) => ({ ...v, events: { ...v.events, w: v.events.w.slice(28) } })), "damaged"],
+    ["the delegations are cut off", change(/delegations/, (v) => ({ ...v, events: { v: 1 } })), "damaged"],
+    ["there are too many events", change(/^b\//, (v) => ({ ...v, holders: { [holder]: -43_353 } })), "too large"],
   ])("%s", async (_what, get, code) => {
     await expect(run(holder, get)).rejects.toMatchObject({ code });
+  });
+  it("a large holder has its own file, and it must be the right one", async () => {
+    const { block, contracts, tokens, labels, events, rows } = (await siteOf(w, CUT)(bucketOf(holder))) as Bucket;
+    const own = (o: object, there = true) => async (p: string) => (p === bucketOf(holder) ? { block, holders: { [holder]: rows[holder]!.length }, rows: {}, contracts, tokens, labels, events } : p === ownFile(holder) ? (there ? { block, holder, contracts, tokens, labels, events, ...o } : null) : siteOf(w, CUT)(p));
+    const alone = unpack(events).length === rows[holder]!.length;
+    expect(alone).toBe(true); // nobody else is in this bucket
+    expect((await run(holder, own({}))).saved.report).toEqual((await run(holder)).saved.report);
+    await expect(run(holder, own({ holder: A("bob") }))).rejects.toMatchObject({ code: "damaged" });
+    await expect(run(holder, own({ block: 1 }))).rejects.toMatchObject({ code: "being updated" });
+    await expect(run(holder, own({}, false))).rejects.toMatchObject({ code: "being updated" });
   });
   it("loads everything once more if the site changed in between", async () => {
     let first = true;
     const get: GetJson = async (path, again) => {
       const v = (await siteOf(w, CUT)(path)) as any;
-      if (path === "tokens.json" && first && !again) return (first = false), { ...v, block: CUT - 1 };
+      if (path === TOKENS && first && !again) return (first = false), { ...v, block: CUT - 1 };
       return v;
     };
     expect((await run(holder, get)).phase).toBe("current");
   });
   it("tells how to scan an address that is too large", async () => {
-    await expect(run(holder, change(/names/, (v) => ({ ...v, holders: { [holder]: -43_353 } })))).rejects.toThrow(`43353 events, too many for a web page. It is probably a token or an app, not a treasury. The command line can scan it: npm run heimdall -- scan ${holder}`);
+    await expect(run(holder, change(/^b\//, (v) => ({ ...v, holders: { [holder]: -43_353 } })))).rejects.toThrow(`43353 events, too many for a web page. It is probably an app, not a treasury. The command line can scan it: npm run heimdall -- scan ${holder}`);
   });
 });
 

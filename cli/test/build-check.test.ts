@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
 import { describe, expect, it } from "vitest";
+import { pack } from "../core/pack.js";
+import type { Hex } from "../lib/rpc.js";
 import { checkBuild } from "../lib/build-check.js";
 
 describe("no key and no private RPC URL in a published build (P4-D2)", () => {
@@ -35,6 +37,23 @@ describe("no key and no private RPC URL in a published build (P4-D2)", () => {
   it("finds any URL with a token, and looks inside compressed files", () => {
     expect(run(`u="https://bsc.other.io/v2/${token}"`, "assets/a.js", {}).leaks).toHaveLength(1);
     expect(run(gzipSync(key), "data.json.gz").leaks).toHaveLength(1);
+  });
+  it("finds a key inside the packed events of the published site, but does not test what the chain itself published (P6-A1)", () => {
+    const ours = [privateKeyToAddress(key)];
+    const word = (n: number): Hex => `0x${n.toString(16).padStart(64, "f")}`;
+    const events = (w: Hex) => pack([[1, 0, 0, word(1), `0x${"1".repeat(40)}`, [word(2), w], word(3)]]);
+    const site = (tape: Hex, bucket: Hex, e: Record<string, string> = {}) => {
+      const dir = mkdtempSync(join(tmpdir(), "heimdall-build-"));
+      for (const d of ["b", "tape"]) mkdirSync(join(dir, "data", d), { recursive: true });
+      writeFileSync(join(dir, "data", "b", "abc.json.gz"), gzipSync(JSON.stringify({ block: 1, holders: {}, events: events(bucket) })));
+      writeFileSync(join(dir, "data", "tape", "events-1-2.packed.json.gz"), gzipSync(JSON.stringify(events(tape))));
+      return checkBuild(dir, e, ours).leaks;
+    };
+    const found = { file: "data/b/abc.json.gz", what: `the private key of ${ours[0]!.toLowerCase()}` };
+    expect(site(word(5), key)).toEqual([found]);
+    expect(site(key, key)).toEqual([]);
+    expect(site(word(5), key, { TREASURY_KEY: key })).toEqual([{ ...found, what: "the value of TREASURY_KEY" }, found]);
+    expect(site(word(5), word(6))).toEqual([]);
   });
   it("a keyless public endpoint in .env is no secret, but the same host with a token is", () => {
     const open = "https://bsc-testnet.rpc.sentio.xyz";

@@ -15,7 +15,7 @@ const { browser, close } = await launch(kind);
 const folder = process.argv[3];
 if (folder) {
   const contract = (JSON.parse(readFileSync("data/deployments.json", "utf8")) as { ScopedDisclosure: { address: string } }).ScopedDisclosure.address;
-  const says = { COMPLETE: "COMPLETE: the total holds all", "NOT COMPLETE": "NOT COMPLETE:", CANCELLED: "CANCELLED: there is no total", "NOT CLOSED": "NOT FINISHED: there is no total yet" };
+  const says = { COMPLETE: /COMPLETE(, but [^\n]*)?: the total holds all/, "NOT CONFIRMED": "NOT CONFIRMED", "NOT COMPLETE": "NOT COMPLETE:", CANCELLED: "CANCELLED: there is no total", "NOT CLOSED": "NOT FINISHED: there is no total yet" };
   let same = 0;
   const files = readdirSync(folder).filter((f) => /^\d+\.json$/.test(f)).sort((x, y) => parseInt(x) - parseInt(y));
   for (const f of files) {
@@ -26,7 +26,7 @@ if (folder) {
     await v.go(`#/total/${contract}/${parseInt(f)}`);
     const ok = await v.sees(says[cli.result], 40_000).then(() => true, () => false);
     const text = await v.text();
-    const count = cli.result !== "COMPLETE" || new RegExp(`COMPLETE: the total holds all ${cli.payments} payments`).test(text);
+    const count = cli.result !== "COMPLETE" || new RegExp(`the total holds all ${cli.payments} payments`).test(text);
     if (ok && count) same++;
     console.log(kind, parseInt(f), cli.result, ok && count ? "same" : `DIFFERENT: ${text.slice(0, 400)}`, `${Date.now() - s} ms`);
     await page.close();

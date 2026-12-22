@@ -1,3 +1,4 @@
+import { KEEP_EXPOSED } from "../../cli/core/fix.js";
 import { NOBODY } from "../../cli/core/practice.js";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
@@ -76,6 +77,15 @@ export function Notice({ kind, title, children, live = false }: { kind: keyof ty
         {children}
       </div>
     </div>
+  );
+}
+/** At the top of every screen about SHOWCASE, also behind a direct link (P6-A5). */
+export function DemoLine({ holder }: { holder: string }) {
+  if (!KEEP_EXPOSED.some((a) => a === holder.toLowerCase())) return null;
+  return (
+    <p class="demo" role="note" data-testid="demo">
+      <b>This is a demo treasury.</b> We planted every problem in it ourselves, to show what Heimdall finds. It is no real company.
+    </p>
   );
 }
 /** An amount that stays encrypted looks like a blacked-out line in a bank statement. */

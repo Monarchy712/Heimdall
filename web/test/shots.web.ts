@@ -30,25 +30,25 @@ describe.runIf(process.env.BROWSER === "chrome")("every screen", () => {
   };
   const connect = (v: Visit) => v.click(/^Connect (Test Wallet|wallet)$/);
   const finding = async (v: Visit) => {
-    await v.sees("the chain agrees");
+    await v.sees(/confirms (the 1 finding|all \d+ findings)/);
     await v.click(/Review and end: 0x.*as your operator/);
     await connect(v);
     await v.sees("End this permission");
   };
   const screens: Record<string, { chain?: () => ReturnType<typeof company>; route: string; wallet?: () => ReturnType<typeof as>; speed?: number; go: (v: Visit) => Promise<void> }> = {
     start: { route: "", wallet: () => as("treasury"), go: (v) => v.sees("Connect Test Wallet") },
-    overview: { route: `#/a/${TREASURY}`, go: (v) => v.sees("the chain agrees") },
-    "overview-nothing-left": { route: `#/a/${A("nobody")}`, go: async (v) => (await v.sees("Nothing for you to end"), v.sees("was asked too")) },
+    overview: { route: `#/a/${TREASURY}`, go: (v) => v.sees(/confirms (the 1 finding|all \d+ findings)/) },
+    "overview-nothing-left": { route: `#/a/${A("nobody")}`, go: async (v) => (await v.sees("Nothing for you to end"), v.sees("There was no finding to confirm.")) },
     "overview-stale": { chain: () => (((c) => (c.failures.set("publicnode", "down").set("thirdweb", "down"), c))(company())), route: `#/a/${TREASURY}`, go: (v) => v.sees("This is not up to date") },
     finding: { route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: finding },
     "fix-waiting": { chain: () => ((c) => ((c.fate = "stuck"), c))(company()), route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: async (v) => (await finding(v), await v.click("End this permission"), v.sees("We go on when you come back")) },
     "fix-ended": { route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: async (v) => (await finding(v), await v.click("End this permission"), v.sees("Ended, confirmed by")) },
     "fix-rejected": { route: `#/a/${TREASURY}`, wallet: () => as("treasury", { answer: (m: string) => (m === "eth_sendTransaction" ? rejected() : undefined) }), go: async (v) => (await finding(v), await v.click("End this permission"), v.sees("Nothing was sent")) },
-    payments: { route: `#/a/${TREASURY}/payments`, wallet: () => as("treasury"), go: async (v) => (await v.sees("the chain agrees"), await connect(v), await v.sees("Your wallet is this treasury"), v.sees("2027-01-15")) },
-    "payments-refused": { chain: () => company({ later: (w) => w.tx((x) => x.delegate(TREASURY, HELPER, "T", 0n)) }), route: `#/a/${TREASURY}/payments`, wallet: () => as("helper"), go: async (v) => (await v.sees("the chain agrees"), await connect(v), await v.sees("may read none"), await v.click("Read amount"), v.sees("Refused by the SDK's check", 15_000)) },
-    disclose: { chain: more, route: `#/a/${TREASURY}/disclose`, wallet: () => as("treasury"), go: async (v) => (await v.sees("the chain agrees"), await connect(v), await fill(v, AUDITOR), v.sees("What the auditor gets")) },
-    "disclose-refused": { chain: more, route: `#/a/${TREASURY}/disclose`, go: async (v) => (await v.sees("the chain agrees"), await fill(v, A("adviser")), v.sees("This total would give too much away")) },
-    "disclose-done": { chain: more, route: `#/a/${TREASURY}/disclose`, wallet: () => as("treasury"), go: async (v) => (await v.sees("the chain agrees"), await connect(v), await fill(v, AUDITOR), await v.click("Disclose this total"), v.sees("The auditor can read the total now", 15_000)) },
+    payments: { route: `#/a/${TREASURY}/payments`, wallet: () => as("treasury"), go: async (v) => (await v.sees(/confirms (the 1 finding|all \d+ findings)/), await connect(v), await v.sees("Your wallet is this treasury"), v.sees("2027-01-15")) },
+    "payments-refused": { chain: () => company({ later: (w) => w.tx((x) => x.delegate(TREASURY, HELPER, "T", 0n)) }), route: `#/a/${TREASURY}/payments`, wallet: () => as("helper"), go: async (v) => (await v.sees(/confirms (the 1 finding|all \d+ findings)/), await connect(v), await v.sees("may read none"), await v.click("Read amount"), v.sees("Refused by the SDK's check", 15_000)) },
+    disclose: { chain: more, route: `#/a/${TREASURY}/disclose`, wallet: () => as("treasury"), go: async (v) => (await v.sees(/confirms (the 1 finding|all \d+ findings)/), await connect(v), await fill(v, AUDITOR), v.sees("What the auditor gets")) },
+    "disclose-refused": { chain: more, route: `#/a/${TREASURY}/disclose`, go: async (v) => (await v.sees(/confirms (the 1 finding|all \d+ findings)/), await fill(v, A("adviser")), v.sees("This total would give too much away")) },
+    "disclose-done": { chain: more, route: `#/a/${TREASURY}/disclose`, wallet: () => as("treasury"), go: async (v) => (await v.sees(/confirms (the 1 finding|all \d+ findings)/), await connect(v), await fill(v, AUDITOR), await v.click("Disclose this total"), v.sees("The auditor can read the total now", 15_000)) },
     total: { chain: () => withTotal(["p1", "p2", "p4", "p5"]), route: `#/total/${SD}/1`, wallet: () => as("auditor"), go: async (v) => (await connect(v), v.sees("COMPLETE: the total holds all 4", 12_000)) },
     "total-missing": { chain: () => withTotal(["p1", "p2", "p5"]), route: `#/total/${SD}/1`, go: (v) => v.sees("NOT COMPLETE", 12_000) },
     "total-unknown-contract": { route: `#/total/${A("fake")}/1`, go: (v) => v.sees("Do not trust this link") },

@@ -1,18 +1,19 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Scope } from "../../../cli/core/calls.js";
 import { blocksAt, choose, disclosuresIn, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
-import { expiriesToDate } from "../../../cli/core/disclosure.js";
+import { confirmPayments, type Confirmation } from "../../../cli/core/confirm.js";
+import { expiriesToDate, tokenDoubt } from "../../../cli/core/disclosure.js";
 import { low, type Addr } from "../../../cli/core/events.js";
 import { KEEP_EXPOSED } from "../../../cli/core/fix.js";
 import { LoadError, parseAddress, type View } from "../../../cli/core/load.js";
 import { paymentsOf } from "../../../cli/core/payments.js";
-import { MAX_PAYMENTS } from "../../../cli/core/total.js";
+import { knownFrom, listedIn, MAX_PAYMENTS } from "../../../cli/core/total.js";
 import { CHAIN } from "../../../cli/lib/chains.js";
 import { afterReload, job, loadTotals, sending, startDisclosure, totals, type Job } from "../disclose.js";
 import { fix, running } from "../fix.js";
 import { NeedWallet, Outcome } from "../fix-panel.js";
-import { Address, Copy, Notice, plural, Token } from "../parts.js";
-import { to } from "../site.js";
+import { Address, Copy, Notice, plural, Token, Tx } from "../parts.js";
+import { nameOf, SECOND, to } from "../site.js";
 import { Status } from "../status.js";
 import { useCell } from "../store.js";
 import { timeOf, When } from "../when.js";
@@ -33,6 +34,8 @@ interface Form {
 interface Preview {
   wanted: Wanted;
   choice: Choice;
+  /** did two providers report the same payments (P6-A2)? */
+  confirmed: Confirmation;
 }
 
 /** Nothing that matters here happened before the access list existed. */
@@ -75,7 +78,8 @@ export function Disclose({ view }: { view: View }) {
   const pick = async (from: number, last: number, auditor: Addr) => {
     const wanted: Wanted = { holder, auditor, token: form.token as Addr, direction: form.direction, from, to: last };
     const over = await blocksAt(expiriesToDate(view.state, { auditor }, view.asOf.timestamp), timeOf, firstBlock(view), view.asOf.block, 15);
-    show({ busy: false, error: null, preview: { wanted, choice: choose(view.state, wanted, view.asOf.timestamp, view.meta, usedFor(all, holder, auditor), over) } });
+    const confirmed = await confirmPayments({ ...wanted, firstBlock: from, lastBlock: last }, knownFrom(view), SECOND);
+    show({ busy: false, error: null, preview: { wanted, confirmed, choice: choose(view.state, wanted, view.asOf.timestamp, view.meta, usedFor(all, holder, auditor), over) } });
   };
   const check = async (e: Event) => {
     e.preventDefault();
@@ -179,7 +183,8 @@ export function Disclose({ view }: { view: View }) {
 }
 
 function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview; view: View; label: string; current: boolean; blocked: boolean; onSince: (from: number) => void }) {
-  const { choice: c, wanted: w } = p;
+  const { choice: c, wanted: w, confirmed } = p;
+  const doubt = tokenDoubt(w.token, listedIn(view, w.token));
   const n = c.amounts.length;
   const symbol = view.meta.tokens[w.token]?.symbol || w.token;
   const scope: Scope = { auditor: w.auditor, token: w.token, direction: w.direction, from: w.from, to: w.to, label };
@@ -236,7 +241,25 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
         ))}
         <li>Once it is sent, nobody can take the total back.</li>
       </ul>
-      {n > MAX_PAYMENTS ? (
+      {doubt && (
+        <Notice kind="warn" title={doubt.listed === null ? "We could not look up this token in Zama's list" : "This token is not in Zama's list"}>
+          <p>{doubt.long} The auditor's page says the same next to the total.</p>
+        </Notice>
+      )}
+      {!confirmed.whole && !confirmed.differs.length && (
+        <Notice kind="warn" title="Only one provider reported your newest payments">
+          <p>
+            Two providers confirmed your payments up to block {confirmed.to.toLocaleString("en-US")}. If the one that we asked for the time after that left a payment out, the total would be wrong, and nobody could take it back. To be safe, wait about an hour, or choose an earlier last day.
+          </p>
+        </Notice>
+      )}
+      {confirmed.differs.length ? (
+        <Notice kind="bad" title="The providers disagree about your payments" live>
+          <p>
+            {nameOf(confirmed.differs[0]!.only)} returned a payment in block {confirmed.differs[0]!.block.toLocaleString("en-US")} that {nameOf(confirmed.differs[0]!.not)} did not return, or not the same: <Tx hash={confirmed.differs[0]!.tx} />. Until they agree, a total could be wrong, so nothing is sent.
+          </p>
+        </Notice>
+      ) : n > MAX_PAYMENTS ? (
         <Notice kind="warn" title={`More than ${MAX_PAYMENTS} payments`}>
           <p>This page sends at most {MAX_PAYMENTS} payments in one total. Choose a shorter period, or use the command line: npm run heimdall -- disclosure create</p>
         </Notice>

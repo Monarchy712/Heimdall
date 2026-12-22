@@ -3,7 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { WalletBar } from "./connect.js";
 import { FixBanner, JobBanner } from "./fix-panel.js";
 import { resume } from "./fix.js";
-import { Notice, Spinner } from "./parts.js";
+import { DemoLine, Notice, Spinner } from "./parts.js";
 import { DataScreen } from "./screens/data.js";
 import { Disclose } from "./screens/disclose.js";
 import { FindingScreen } from "./screens/finding.js";
@@ -63,7 +63,7 @@ function Treasury({ r }: { r: Extract<Route, { address: string }> }) {
   if (t.error)
     return (
       <main id="main">
-        <h1>{t.error.code === "too large" ? "Too many events for this page" : t.error.code === "not an address" || t.error.code === "typing mistake" ? "Check the address" : "Nothing can be shown"}</h1>
+        <h1>{t.error.code === "too large" ? "Too many events for this page" : t.error.code === "not an address" || t.error.code === "typing mistake" ? "Check the address" : t.error.code === "not a treasury" ? "This is not a treasury" : t.error.code === "old browser" ? "This browser is too old" : "Nothing can be shown"}</h1>
         <Notice kind="bad" title={t.error.text} live />
         {t.error.code === "no data" || t.error.code === "being updated" || t.error.code === "damaged" || t.error.code === "bug" ? (
           <button type="button" onClick={() => open(r.address, true)}>
@@ -126,7 +126,10 @@ function App() {
       {r.page === "start" ? (
         <Start />
       ) : "address" in r ? (
-        <Treasury r={r} />
+        <>
+          <DemoLine holder={r.address} />
+          <Treasury r={r} />
+        </>
       ) : r.page === "total" ? (
         <Total contract={r.contract} id={r.id} />
       ) : r.page === "unknown" ? (

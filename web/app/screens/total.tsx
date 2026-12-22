@@ -3,13 +3,13 @@ import type { Disclosure } from "../../../cli/core/disclosure.js";
 import { low } from "../../../cli/core/events.js";
 import type { View } from "../../../cli/core/load.js";
 import { paymentsOf } from "../../../cli/core/payments.js";
-import { checkTotal, findTotal, knownContract, type TotalCheck } from "../../../cli/core/total.js";
+import { checkTotal, findTotal, knownContract, type Disclosures, type TotalCheck } from "../../../cli/core/total.js";
 import { CHAIN } from "../../../cli/lib/chains.js";
 import { ConnectButtons } from "../connect.js";
 import { loadTotals, totals } from "../disclose.js";
 import { NeedNetwork } from "../fix-panel.js";
-import { Address, Notice, plural, Spinner, Token, Tx } from "../parts.js";
-import { nameOf, PROVIDERS } from "../site.js";
+import { Address, DemoLine, Notice, plural, Spinner, Token, Tx } from "../parts.js";
+import { nameOf, PROVIDERS, SECOND } from "../site.js";
 import { Status } from "../status.js";
 import { open, treasury, useCell } from "../store.js";
 import { wallet } from "../wallet.js";
@@ -59,10 +59,10 @@ export function Total({ contract, id }: { contract: string; id: string }) {
         )}
       </main>
     );
-  return <Found d={d} />;
+  return <Found d={d} all={list.list!} />;
 }
 
-function Found({ d }: { d: Disclosure }) {
+function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
   const t = useCell(treasury);
   useEffect(() => void open(d.holder), [d.holder]);
   const view = low(t.address || "0x") === d.holder ? t.view : null;
@@ -70,7 +70,7 @@ function Found({ d }: { d: Disclosure }) {
   useEffect(() => {
     if (!view || view.phase === "saved" || t.busy) return;
     let gone = false;
-    checkTotal(d, view, PROVIDERS.views).then(
+    checkTotal(d, all, view, { views: PROVIDERS.views, second: SECOND }).then(
       (result) => !gone && set({ of: view, result }),
       () => !gone && set({ of: view, result: "failed" }),
     );
@@ -82,6 +82,8 @@ function Found({ d }: { d: Disclosure }) {
   const decimals = view?.meta.tokens[d.token]?.decimals ?? null;
   const side = d.direction === "in" ? "received by" : "sent by";
   return (
+    <>
+      <DemoLine holder={d.holder} />
     <main id="main" class="total">
       <h1>{plural(d.amounts.length, "payment")}, one total</h1>
       <p class="lead">
@@ -153,13 +155,17 @@ function Found({ d }: { d: Disclosure }) {
       {view && <Inside d={d} view={view} />}
       {view && <Status view={view} />}
     </main>
+    </>
   );
 }
 
 function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: string; symbol: string }) {
-  const name = symbol.startsWith("0x") ? "this token" : symbol;
+  const known = symbol.startsWith("0x") ? "this token" : symbol;
+  const name = c.token ? `a token that calls itself "${symbol}" (${d.token})` : known;
+  const sure = c.confirmed;
   const notes = (
     <>
+      {c.token && <p>{c.token.long}</p>}
       {c.warnings.map((w) => (
         <p key={w}>{w}</p>
       ))}
@@ -172,7 +178,28 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
   const limit = <p class="limit">This cannot show whether the holder has other wallets.</p>;
   if (c.result === "COMPLETE")
     return (
-      <Notice kind={c.warnings.length ? "warn" : "good"} title={`COMPLETE: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period, and nothing else.`} live>
+      <Notice kind={c.warnings.length || c.token ? "warn" : "good"} title={`COMPLETE${c.token ? `, but ${c.token.short}` : ""}: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period, and nothing else.`} live>
+        {notes}
+        {limit}
+      </Notice>
+    );
+  if (c.result === "NOT CONFIRMED" && c.disagree) {
+    const x = c.differs[0]!;
+    return (
+      <Notice kind="bad" title="NOT CONFIRMED: the providers disagree about this total or its payments" live>
+        <p>
+          {nameOf(x.only)} returned an event in block {x.block.toLocaleString("en-US")} that {nameOf(x.not)} did not return, or not the same: <Tx hash={x.tx} />. Look again in a minute, and do not rely on this total before they agree.
+        </p>
+        {notes}
+        {limit}
+      </Notice>
+    );
+  }
+  if (c.result === "NOT CONFIRMED")
+    return (
+      <Notice kind="warn" title="NOT CONFIRMED: we cannot say that this total is complete" live>
+        <p>It holds {c.payments === 1 ? "the 1 payment" : `all ${plural(c.payments, "payment")}`} {side} this address in {name} that we know of in this period.</p>
+        <p>{sure.whole ? "But only one provider reported the total itself so far." : <>But two providers confirmed the payments only up to block {sure.to.toLocaleString("en-US")}. After that one provider reported them, and it could have left one out.</>} The job that runs every hour asks a second one. Look again in about an hour.</p>
         {notes}
         {limit}
       </Notice>
@@ -195,6 +222,7 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
           <li key={x.amount}>Should not be there: {x.reason}</li>
         ))}
       </ul>
+      {!sure.whole && <p>Two providers confirmed the payments up to block {sure.to.toLocaleString("en-US")}. What came after that was reported by one provider.</p>}
       {notes}
       {limit}
     </Notice>
@@ -206,11 +234,11 @@ function Reader({ d, symbol, decimals }: { d: Disclosure; symbol: string; decima
   if (!w)
     return (
       <div class="connect">
-        <p>Only the auditor and the holder can read it. Connect one of these wallets.</p>
+        <p>The contract gave access to the auditor and the holder. Connect one of these wallets to read it.</p>
         <ConnectButtons />
       </div>
     );
-  const who = low(w.account) === d.auditor ? "You are the auditor." : low(w.account) === d.holder ? "You are the holder." : "Your wallet is neither the auditor nor the holder, so it will be refused.";
+  const who = low(w.account) === d.auditor ? "You are the auditor." : low(w.account) === d.holder ? "You are the holder." : "Your wallet is neither the auditor nor the holder, so it has no access of its own to this total.";
   return (
     <NeedNetwork>
       <p>{who}</p>
@@ -229,7 +257,7 @@ function Inside({ d, view }: { d: Disclosure; view: View }) {
   return (
     <section class="part">
       <h2>The payments in it stay encrypted</h2>
-      <p class="small">{w && low(w.account) === d.auditor ? "Try it: the network refuses to show you a single one." : "An auditor who tries to read a single one is refused."}</p>
+      <p class="small">The total gives the auditor no access to any of them.{w && low(w.account) === d.auditor && " Try it: Zama's SDK, which runs in this page, looks you up in the chain's access list first, and then refuses."}</p>
       <ol class="payments">
         {inside.slice(0, n).map((p) => (
           <PaymentRow key={p.id} p={p} view={view} ready={w?.chainId === CHAIN.id} own />

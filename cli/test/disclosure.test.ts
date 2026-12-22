@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { encodeAbiParameters, encodeEventTopics, keccak256, stringToHex, toEventSelector, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
-import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown } from "../core/disclosure.js";
+import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Sure } from "../core/disclosure.js";
 import { blocksAt } from "../core/choose.js";
 import { toEvent } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
@@ -39,12 +39,13 @@ function logs(amounts: Hex[][], o: { direction?: 0 | 1; from?: number; to?: numb
     ...(o.closed === false || o.cancelled ? [] : [at(9, topics("Closed"), t(["bytes32", "uint256"], [H("total"), BigInt(amounts.flat().length)]))]),
   ];
 }
+const sure: Sure = { payments: { to: 9_999, whole: true, by: "second", differs: [] }, total: { whole: true, differs: [] }, listed: true };
 const check = (amounts: Hex[][], o: Parameters<typeof logs>[1] = {}, w = base()) => {
   const d = readDisclosure(logs(amounts, o), SD, 7n)!;
   const last = w.block;
   const s = reduce(w.events.map(encode).map(toEvent));
   // On a real chain, the command looks up the first block at or after each expiry.
-  return checkDisclosure(s, d, timeOf(last), m, new Map(expiriesToDate(s, d, timeOf(last)).map((t) => [t, Number(t) - timeOf(0)])));
+  return checkDisclosure(s, d, timeOf(last), m, sure, new Map(expiriesToDate(s, d, timeOf(last)).map((t) => [t, Number(t) - timeOf(0)])));
 };
 const all = [[H("p1"), H("p2")], [H("p3")]];
 

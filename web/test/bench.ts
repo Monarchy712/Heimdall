@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { CHAIN } from "../../cli/lib/chains.js";
 import type { BrowserContext, HTTPRequest, Page } from "puppeteer-core";
 import { launch, serve, type Kind } from "./browser.js";
@@ -218,7 +219,8 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
           if (!data) return r.continue();
           const v = await Promise.resolve(o.chain.site(data)).then((x) => ({ x }), () => null);
           if (!v) return r.abort("failed");
-          return r.respond(v.x === null ? { status: 404, body: "not found" } : { status: 200, contentType: "application/json", body: JSON.stringify(v.x) });
+          const text = JSON.stringify(v.x);
+          return r.respond(v.x === null ? { status: 404, body: "not found" } : data.endsWith(".gz") ? { status: 200, contentType: "application/gzip", body: gzipSync(text) } : { status: 200, contentType: "application/json", body: text });
         }
         if (r.method() === "OPTIONS") return r.respond({ status: 204, headers: CORS });
         const a = await provide(url.host, r.postData() ?? (await r.fetchPostData()) ?? "null");

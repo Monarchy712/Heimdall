@@ -33,8 +33,8 @@ export interface HistoryIndex {
   transfers: Map<Addr, number[]>;
   /** operator events by holder, observer events by account */
   permissions: Map<Addr, number[]>;
-  /** `token|to|from`: the first time an account sent a token to another one */
-  firstSent: Map<string, number>;
+  /** `token|to`, then the sender: the first payment that it sent there */
+  firstSent: Map<string, Map<Addr, number>>;
   delegations: number[];
 }
 const push = <K>(m: Map<K, number[]>, k: K, i: number) => {
@@ -44,9 +44,11 @@ const push = <K>(m: Map<K, number[]>, k: K, i: number) => {
 };
 
 /** `logs[i]` must be the raw form of `events[i]`, and `s` the state after all of them. */
-export function indexHistory(s: State, logs: SlimLog[], events: Ev[], meta: Meta): HistoryIndex {
+export function indexHistory(s: State, logs: SlimLog[], events: Iterable<Ev>, meta: Meta): HistoryIndex {
   const x: HistoryIndex = { s, logs, meta, contracts: new Set(meta.contracts), byHandle: new Map(), transfers: new Map(), permissions: new Map(), firstSent: new Map(), delegations: [] };
-  events.forEach((e, i) => {
+  let i = -1;
+  for (const e of events) {
+    i++;
     if (e.kind === "allow") push(x.byHandle, e.handle, i);
     else if (e.kind === "public") for (const h of e.handles) push(x.byHandle, h, i);
     else if (e.kind === "delegate" || e.kind === "revoke") x.delegations.push(i);
@@ -55,10 +57,11 @@ export function indexHistory(s: State, logs: SlimLog[], events: Ev[], meta: Meta
     else if (e.kind === "transfer") {
       push(x.transfers, e.from, i);
       push(x.transfers, e.to, i);
-      const key = `${e.token}|${e.to}|${e.from}`;
-      if (!x.firstSent.has(key)) x.firstSent.set(key, i);
+      const key = `${e.token}|${e.to}`;
+      const first = x.firstSent.get(key) ?? new Map<Addr, number>();
+      if (!first.has(e.from)) x.firstSent.set(key, first.set(e.from, i));
     }
-  });
+  }
   return x;
 }
 
@@ -77,9 +80,12 @@ export function addressesNamed(logs: SlimLog[]): Set<Addr> {
   return out;
 }
 
-export function holderFile(x: HistoryIndex, holderInput: string, asOf: Basis, labels: Labels): HolderFile {
+/** Up to this many senders are kept whole, so that a reader who turns up after the saved history is recognised as well. */
+const FEW_SENDERS = 20;
+/** Everything that the exposure map of this holder can depend on, but for the delegations: positions in `x.logs`, in chain order. */
+export function holderRows(x: HistoryIndex, holderInput: string): number[] {
   const holder = low(holderInput);
-  const { s, meta, contracts } = x;
+  const { s, contracts } = x;
   const mine = s.transfers.get(holder) ?? [];
   // Every handle the holder can read, plus the amounts of its transfers that it cannot read: those are counted.
   const handles = new Set<Hex>([...(s.handlesOf.get(holder) ?? []), ...mine.map((t) => t.amount)]);
@@ -90,20 +96,32 @@ export function holderFile(x: HistoryIndex, holderInput: string, asOf: Basis, la
   for (const h of handles) take(x.byHandle.get(h));
   for (const a of sides) take(x.permissions.get(a));
   take(x.transfers.get(holder));
-  // Contracts that paid the holder, per token: whoever sent the token there first is probably the payer.
+  // Contracts that paid the holder, per token: whoever sent the token there first is probably the payer. Only an account
+  // that can read a value of the holder is ever asked about, so a busy contract gives those senders and not thousands.
   const paidBy = new Set<string>();
-  for (const o of ownValues(s, holder, contracts).own.values()) for (const t of o.transfers ?? []) if (t.to === holder && contracts.has(t.from)) paidBy.add(`${t.token}|${t.from}`);
-  for (const key of paidBy) {
-    const [token, to] = key.split("|") as [Addr, Addr];
-    for (const from of new Set((s.transfers.get(to) ?? []).filter((t) => t.token === token && t.to === to).map((t) => t.from))) at.add(x.firstSent.get(`${key}|${from}`)!);
+  const readers = new Set<Addr>();
+  for (const [h, o] of ownValues(s, holder, contracts).own) {
+    for (const a of s.grants.get(h)?.keys() ?? []) readers.add(a);
+    for (const t of o.transfers ?? []) if (t.to === holder && contracts.has(t.from)) paidBy.add(`${t.token}|${t.from}`);
   }
-  const logs = [...at].sort((a, b) => a - b).map((i) => x.logs[i]!);
+  for (const key of paidBy) {
+    const first = x.firstSent.get(key);
+    if (!first) continue;
+    if (first.size <= FEW_SENDERS) take([...first.values()]);
+    else for (const a of readers) if (first.has(a)) at.add(first.get(a)!);
+  }
+  return [...at].sort((a, b) => a - b);
+}
+
+export function holderFile(x: HistoryIndex, holderInput: string, asOf: Basis, labels: Labels): HolderFile {
+  const holder = low(holderInput);
+  const logs = holderRows(x, holder).map((i) => x.logs[i]!);
   const named = addressesNamed([...logs, ...delegationsOf(x)]);
   return {
     format: 2,
     holder,
     asOf,
-    meta: { contracts: meta.contracts.filter((a) => named.has(a)), tokens: Object.fromEntries(Object.entries(meta.tokens).filter(([a]) => named.has(a as Addr))) },
+    meta: { contracts: x.meta.contracts.filter((a) => named.has(a)), tokens: Object.fromEntries(Object.entries(x.meta.tokens).filter(([a]) => named.has(a as Addr))) },
     labels: Object.fromEntries(Object.entries(labels).filter(([a]) => a === holder || named.has(a as Addr))),
     logs,
   };

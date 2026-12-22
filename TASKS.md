@@ -116,13 +116,13 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P5-G5 docs/MANUAL_TEST.md: 15 steps. Not run with a real MetaMask yet
 
 ## P6 Corrections, public site, audit
-- [ ] P6-S1 Treasury for the MetaMask test
+- [x] P6-S1 Treasury for the MetaMask test: `docs/MANUAL_TEST.md` names it, `data/seed.json` reserves it, and no command sends from it (`refuseReserved` in `cli/lib/live.ts`)
 - [ ] P6-S2 Public site and workflow runs checked
-- [ ] P6-A1 Compressed site files, simulated 31 January, warnings before the limits
-- [ ] P6-A2 No false COMPLETE
-- [ ] P6-A3 A token outside Zama's list changes the verdict
-- [ ] P6-A4 Who refused, who confirmed
-- [ ] P6-A5 Demo line on every SHOWCASE screen
+- [x] P6-A1 Compressed site files, simulated 31 January, warnings before the limits: ADR-017, `reports/p6-size.json`, `cli/test/{pack,limits,site,load}.test.ts`, `web/test/load.web.ts`
+- [x] P6-A2 No false COMPLETE: ADR-018, `cli/test/total.test.ts` ("a hidden payment never gives COMPLETE"), `web/test/pay.web.ts`
+- [x] P6-A3 A token outside Zama's list changes the verdict: ADR-018, `cli/test/total.test.ts`, `web/test/pay.web.ts` (page and form)
+- [x] P6-A4 Who refused, who confirmed: `web/app/screens/total.tsx`, `web/app/status.tsx`, `web/test/pay.web.ts`
+- [x] P6-A5 Demo line on every SHOWCASE screen: `DemoLine` in `web/app/parts.tsx`, `web/test/pay.web.ts` opens 6 screens by direct link
 - [ ] P6-B1 The real site in Chrome and Firefox
 - [ ] P6-B2 Three scheduled runs in a row
 - [ ] P6-B3 "Ask Zama's network anyway"

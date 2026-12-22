@@ -20,7 +20,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     # An hour of new events takes about a minute. The first run after days without one needs much longer.
-    timeout-minutes: 180
+    timeout-minutes: 30
     permissions:
       contents: read
       pages: read
@@ -42,6 +42,8 @@ jobs:
         run: npm run --silent heimdall -- site data --out dist/site --published "$SITE"
         env:
           SITE: ${{ steps.pages.outputs.base_url }}
+          # The runner has 16 GB. Without this Node stops at 4 GB, which the history would need at the end of January.
+          NODE_OPTIONS: --max-old-space-size=12000
       - name: Search the site for keys
         run: npm run --silent heimdall -- site check dist/site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

@@ -11,7 +11,7 @@ describe("ending a permission", () => {
   const visit = async (o: Omit<Options, "route">, f: (v: Visit) => Promise<void>, connect = true) => {
     const v = await bench.open({ route: `#/a/${TREASURY}`, wallet: wallet(TREASURY), ...o });
     try {
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       await v.click(/Review and end: 0x.*as your operator/);
       await v.sees("This account can move your tokens");
       if (connect && v.wallet) await v.click("Connect Test Wallet");
@@ -49,7 +49,7 @@ describe("ending a permission", () => {
       await v.sees("Nothing left for you to end");
       expect(await v.text()).toMatch(/Up to block [\d,]+, [^.]*, and your own transaction in block/);
       await v.click("Check again");
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       expect(await v.text()).toContain("Nothing left for you to end");
     }));
 
@@ -63,7 +63,7 @@ describe("ending a permission", () => {
       await v.sees("Ended, confirmed by");
       await v.click("Back to the overview");
       await v.sees("1 permission you can end now");
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
     });
   });
 

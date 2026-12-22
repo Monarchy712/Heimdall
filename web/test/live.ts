@@ -126,12 +126,12 @@ try {
   const treasurer = await person(name);
   await step("the page checks the treasury", treasurer, async () => {
     await Promise.all([delegate.go(`#/a/${holder}/payments`), treasurer.go(`#/a/${holder}`)]);
-    await treasurer.sees("the chain agrees", 60_000);
+    await treasurer.sees(/confirms (the 1 finding|all \d+ findings)/, 60_000);
     return { headline: await headline(treasurer.page) };
   });
   const [first, other] = [main[2]!, main[3]!];
   await step("the delegate reads one payment", delegate, async () => {
-    await delegate.sees("the chain agrees", 60_000);
+    await delegate.sees(/confirms (the 1 finding|all \d+ findings)/, 60_000);
     await delegate.click(/^Connect (Test Wallet|wallet)$/);
     await delegate.sees("By the chain's access list");
     await rowButton(delegate, first.tx);
@@ -210,8 +210,8 @@ try {
   });
   await step("the auditor opens the link, connects and reads the total", auditor, async () => {
     await auditor.go(link.link);
-    await auditor.sees(/COMPLETE|NOT CHECKED|There is no such total/, 90_000);
-    const verdict = /(?:NOT )?(?:COMPLETE|CHECKED)[^\n]*/.exec(await auditor.text())?.[0];
+    await auditor.sees(/COMPLETE|NOT CONFIRMED|NOT CHECKED|There is no such total/, 90_000);
+    const verdict = /(?:NOT )?(?:COMPLETE|CONFIRMED|CHECKED)[^\n]*/.exec(await auditor.text())?.[0];
     await auditor.click(/^Connect (Test Wallet|wallet)$/);
     const s = Date.now();
     await auditor.click("Read total");

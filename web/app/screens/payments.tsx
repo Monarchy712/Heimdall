@@ -110,7 +110,7 @@ export function Payments({ view }: { view: View }) {
                   "Your wallet is this treasury, so it can read these amounts."
                 ) : (
                   <>
-                    By the chain's access list, your wallet <Address a={w.account} copy={false} /> may read {readable === 0 ? "none" : readable} of {all.length === 1 ? "this 1 payment" : `these ${all.length.toLocaleString("en-US")} payments`}.{readable < all.length && ` You can still try${readable ? " the others" : ""}: Zama decides, not this page.`}
+                    By the access list in this history, your wallet <Address a={w.account} copy={false} /> may read {readable === 0 ? "none" : readable} of {all.length === 1 ? "this 1 payment" : `these ${all.length.toLocaleString("en-US")} payments`}.{readable < all.length && ` You can still try${readable ? " the others" : ""}: the answer comes from Zama's SDK and network, which look at the access list themselves.`}
                   </>
                 )}
               </p>

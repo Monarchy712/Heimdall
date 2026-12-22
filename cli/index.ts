@@ -4,12 +4,14 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { confirmTape } from "./commands/confirm.js";
 import { checkFacts } from "./commands/facts.js";
 import type { CreateOptions } from "./commands/disclosure.js";
 import { probeRpc } from "./commands/rpc-probe.js";
 import { scan } from "./commands/scan.js";
 import { TAMPER_EVENTS, TAMPER_KINDS, tamper } from "./commands/tamper.js";
-import { checkSite, extendWith, getFrom, published, startFrom, updateDisclosures, writeSite } from "./commands/site.js";
+import { DAY_OF_BLOCKS, warningsOf } from "./core/limits.js";
+import { checkSite, extendWith, getFrom, published, sizeOf, startFrom, updateDisclosures, writeSite } from "./commands/site.js";
 import { stats } from "./commands/stats.js";
 import { updateTape } from "./commands/tape.js";
 import { verify } from "./commands/verify.js";
@@ -112,6 +114,19 @@ export function buildProgram(): Command {
       }),
     );
 
+  tape
+    .command("confirm")
+    .description("Compare every event of the saved tape with providers that did not build it, and save the result")
+    .action(() =>
+      run(async () => {
+        loadDotEnv();
+        const r = await confirmTape(readTape(), sources());
+        print(r);
+        conclude(r.record ? `${OK} Other providers returned the same ${r.record.events.toLocaleString("en-US")} events up to block ${r.record.to}.` : `${NO} ${r.different.length} events differ. First: ${r.different[0]}`);
+        return r.record ? ExitCode.OK : ExitCode.FAILED;
+      }),
+    );
+
   const site = program.command("site").description("The data of the web app");
   site
     .command("data")
@@ -124,14 +139,27 @@ export function buildProgram(): Command {
       run(async () => {
         const work = mkdtempSync(join(tmpdir(), "heimdall-site-"));
         try {
-          const old = o.published ? await published(getFrom(o.published), join(work, "published")) : null;
-          const start = startFrom(readTape(), old);
-          const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), join(work, "tape"), o.to ? Number(o.to) : undefined) : start;
           const dir = join(o.out, "data");
-          const written = writeSite(now, dir, readLabels(), process.env.GITHUB_SHA ?? null);
-          const checked = checkSite(dir, old?.tape ?? start.tape);
-          print({ asOf: now.tape.manifest.pinned, events: now.tape.manifest.events, added: now.tape.manifest.events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written, ...checked });
-          conclude(`${OK} ${now.tape.manifest.events - start.tape.manifest.events} new events, up to block ${now.tape.manifest.pinned.block}. ${written.holders} addresses have a file.`);
+          // The history is read again from the written files for the check. So this copy must be out of reach by then.
+          const cut = async () => {
+            const from = join(work, "published");
+            const old = o.published ? await published(getFrom(o.published), from) : null;
+            const start = startFrom(readTape(), old);
+            const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), o.to ? Number(o.to) : undefined) : start;
+            const written = writeSite(now, dir, { commit: process.env.GITHUB_SHA ?? null, tapeFrom: from });
+            const { pinned, events } = now.tape.manifest;
+            const lastDay = now.tape.logs.length - now.tape.logs.findIndex((l) => l[0] > pinned.block - DAY_OF_BLOCKS);
+            return { lastDay, before: { manifest: (old?.tape ?? start.tape).manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
+          };
+          const { before, lastDay, ...r } = await cut();
+          const checked = checkSite(dir, before);
+          const size = sizeOf(o.out);
+          const load = { events: r.events, lastDay, siteMB: size.bytes / 1e6, seconds: process.uptime(), memoryMB: process.resourceUsage().maxRSS / 1e3 };
+          const warnings = warningsOf(load);
+          print({ ...r, ...checked, ...size, seconds: Math.round(load.seconds), memoryMB: Math.round(load.memoryMB), warnings });
+          // GitHub shows such a line on the page of the run.
+          for (const w of warnings) process.stderr.write(process.env.GITHUB_ACTIONS ? `::warning title=The site is nearly full::${w}\n` : `${NO} ${w}\n`);
+          conclude(`${OK} ${r.added} new events, up to block ${r.asOf.block}. ${r.holders} addresses have a file.`);
           return ExitCode.OK;
         } finally {
           rmSync(work, { recursive: true, force: true });
@@ -262,8 +290,11 @@ export function buildProgram(): Command {
         const r = await (await load()).check(id, sources(), undefined, o.contract);
         print(r);
         if (o.out) writeJson(o.out, r);
-        conclude(`${r.result === "COMPLETE" ? OK : NO} ${r.conclusion}`);
-        return r.result === "COMPLETE" ? ExitCode.OK : ExitCode.FAILED;
+        // A token that only has the right name is no success for a script either. Nobody to ask is not a failed check.
+        const good = r.result === "COMPLETE" && !r.token;
+        conclude(`${good ? OK : NO} ${r.conclusion}`);
+        const silent = r.result === "COMPLETE" ? r.token?.listed === null : r.result === "NOT CONFIRMED" && !r.disagree;
+        return good ? ExitCode.OK : silent ? ExitCode.RPC_CAPABILITY : ExitCode.FAILED;
       }),
     );
 

@@ -178,3 +178,42 @@
 - **Totals:** the choice of payments moved from the command line to `cli/core/choose.ts`, and both use it. The page sends at most 100 payments in one total. It waits for 2 confirmations before the total, because the contract must see the access given just before.
 - **The auditor's page gives no verdict without a whole history.** If the history ends before the period does, or if the token knows a newer balance of the holder than the history, it says NOT CHECKED.
 - **Practice mode** gives the permission to the last 20 bytes of the hash of a sentence. An address is the end of the hash of a public key, so nobody has a key for it. It ends by itself after one hour.
+
+## ADR-017 The published files are compressed, and their size has a budget
+- **Date:** 2026-12-23. **Status:** Accepted. Replaces the file layout of ADR-013.
+- **Context:** The site held one plain JSON file per address: 171 MB for 218,518 events. An access event was written into the file of every account that it concerns. In the last days the site grew by 12 to 47 MB a day, so it would have reached GitHub's limit of 1 GB in January, during judging.
+- **Decision:**
+  1. **One packed form for events** (`cli/core/pack.ts`): every address and every 32-byte value is written once, and events point to it. It gives back exactly the same events, or an error (`cli/test/pack.test.ts`, on every saved event). Files are compressed with gzip, and the browser unpacks them with `DecompressionStream`. A browser without it gets a message that names the versions that have it.
+  2. **4,096 shared files** (`b/<3 digits>.json.gz`) instead of one per address, so that an event which concerns two neighbours is stored once. Every one of them always exists, so a missing file is never mistaken for "no history". Addresses with more than 3,000 events in a file get their own.
+  3. **No file for contracts that can be no treasury:** a token itself, and an app that never held a confidential token and never let anybody move or read one. They read the values of everyone who used them, which was most of the site. The page says what they are and names the command that scans them.
+  4. **A budget:** all files together hold at most 8 million events. If there are more, the addresses with the most events lose their files first, and the page says so. The history itself is never cut.
+  5. **The history is merged into segments of 250,000 events.** A full one is never written again.
+  6. **Warnings** (`cli/core/limits.ts`): the job compares size, time and memory with their limits, and warns on the page of the run when one is less than 14 days away at the last day's growth.
+- **Measured** (`reports/p6-size.json`, `cli/spikes/size.ts`), with one busy hour of new events in the job. Its providers answer at once there; a real run adds 1 to 2 minutes for them:
+
+  | | Today | 31 January, last day's growth | 31 January, double |
+  |---|---|---|---|
+  | Events | 218,518 | 2,592,759 | 4,961,079 |
+  | Data on the site | 21.5 MB | 122.5 MB | 260 MB |
+  | Files | 4,133 | 4,377 | 4,978 |
+  | Segments of the history | 8 (3 after merging) | 11 | 21 |
+  | Job, without the providers | 8 s | 93 s | 177 s |
+  | Search for keys in the result | 3 s | 16 s | 33 s |
+  | Memory | 0.9 GB | 4.0 GB | 5.4 GB |
+  | Addresses with too many events for a page | 1 | 15 | 212 |
+  | Page load, fast 4G, slowest of 4 addresses | | 1.9 s | 1.9 s |
+  | Page load, slow 4G, slowest of 4 addresses | | 7.4 s | 8.0 s |
+
+- **Limits:** The simulation repeats the last day's events under new addresses. A single account that grows much faster than all others would lose its file earlier. The numbers are from this computer; GitHub's machine has 4 processors and 16 GB.
+
+## ADR-018 What COMPLETE needs
+- **Date:** 2026-12-23. **Status:** Accepted
+- **Context:** Two false verdicts were found by an outside review and reproduced by tests. (1) With payments p1, p2 and p3, a provider that leaves out p2 still gives the right newest balance, and a total of p1 and p3 was called COMPLETE. (2) A total in a token that only copies the name cUSDCMock got a green COMPLETE.
+- **Decision:**
+  1. **COMPLETE needs two providers for every block of the period** (`cli/core/confirm.ts`). The hourly job confirms the saved history, and `tape confirm` the part in the repository (`data/confirmed.json`). For the time after that, a provider that did not supply the newest events is asked for the holder's transfers of that token, and they are compared one by one. The same for the events of the total itself, because the period and the list of payments are only there.
+  2. Its answer counts only if it has reached the last block and returns events that certainly exist. An empty answer proves nothing otherwise.
+  3. If nobody can answer, or two providers differ, the verdict is **NOT CONFIRMED**, with the last confirmed block, or with the transaction and both names. The word COMPLETE is not there. On the command line: exit 3 if nobody answered, 2 if they differ.
+  4. **The token is part of the verdict.** If it is not in Zama's list, or the list cannot be read, the first sentence says so with the full address, nothing is green, and the exit code is not 0. Our own demo tokens are treated the same, and explained.
+  5. The holder's form asks the same questions before it sends anything. It sends nothing while providers differ.
+- **Consequences:** Right after a payment, a total can be NOT CONFIRMED until a second provider answers or the next hourly job has run. Two providers that leave out the same event are not noticed here; `verify` compares more sources.
+

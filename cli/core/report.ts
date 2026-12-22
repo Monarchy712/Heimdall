@@ -1,6 +1,6 @@
 import { exposure, type Exposure } from "./exposure.js";
 import { low, type Ev } from "./events.js";
-import { reduce } from "./reducer.js";
+import { reduce, type State } from "./reducer.js";
 import type { Meta } from "./tape.js";
 import { canonicalHash } from "../lib/canonical.js";
 import type { Labels } from "../lib/labels.js";
@@ -33,7 +33,10 @@ export class HistoryProblem extends Error {}
  * with the same hash. `events` must hold everything that concerns the holder up to the block of `asOf`.
  */
 export function scanReport(address: string, events: Iterable<Ev>, meta: Meta, asOf: Basis, labels: Labels = {}): ScanReport {
-  const state = reduce(events, asOf.block);
+  return reportOf(reduce(events, asOf.block), address, meta, asOf, labels);
+}
+/** The same from a state that holds all of these events, for many addresses of one history. */
+export function reportOf(state: State, address: string, meta: Meta, asOf: Basis, labels: Labels = {}): ScanReport {
   const p = state.problems[0];
   if (p) throw new HistoryProblem(`the event list is not a possible history: ${p.event}: ${p.detail}`);
   const e = exposure(state, address, asOf.timestamp, meta);

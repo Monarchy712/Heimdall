@@ -4,6 +4,7 @@ import { readDisclosure } from "../../cli/core/disclosure.js";
 import { DISCLOSE_WITH } from "../../cli/core/total.js";
 import { makeRpc } from "../../cli/lib/rpc.js";
 import type { SlimLog } from "../../cli/lib/slim.js";
+import { DISCLOSED } from "../../cli/core/site.js";
 import { NOW, node, raw, siteOf, timeOf } from "../../cli/test/mocksite.js";
 import { A, E, encode, World } from "../../cli/test/world.js";
 import { ACL_ABI, DISCLOSURE_ABI, OBSERVER_ABI, TOKEN_ABI_V1 } from "../../cli/lib/abi.js";
@@ -52,6 +53,8 @@ export class MockChain {
   private nodes = new Map<string, ReturnType<typeof node>>();
   asked = new Map<string, number>();
   readonly site: GetJson;
+  /** this provider leaves out every event of one block, and nothing else about it is wrong (P6-A2) */
+  hidden: { by: PublicRpc; block: number } | null = null;
   /** what the relayer answers to a request that reaches it */
   relayer: "refuses" | "busy" | "down" = "down";
   /** events of the disclosure contract, which are no part of the holder's history */
@@ -65,7 +68,7 @@ export class MockChain {
   ) {
     this.head = world.block + 4;
     const base = siteOf(world, cut, o.change, o.labels);
-    this.site = async (path) => (path === "disclosures.json" ? { block: cut, logs: this.totals.filter((l) => l[0] <= cut) } : base(path));
+    this.site = async (path) => (path === DISCLOSED ? { block: cut, logs: this.totals.filter((l) => l[0] <= cut) } : base(path));
   }
   private node(name: string) {
     const key = `${name}|${this.head}|${this.world.events.length}|${this.failures.get(name as PublicRpc)}`;
@@ -161,12 +164,14 @@ export class MockChain {
         const h = await n.getBlockHeader(BigInt(b));
         return b > this.head ? null : { number: hex(b), hash: h.hash, timestamp: hex(h.timestamp) };
       }
-      case "eth_getLogs":
+      case "eth_getLogs": {
         if (this.failures.get(name) === "hole") return [];
-        return [
+        const all = [
           ...(await n.getLogs({ address: p[0].address, topics: p[0].topics }, BigInt(p[0].fromBlock), BigInt(p[0].toBlock))),
-          ...this.totals.filter((l) => l[0] >= Number(p[0].fromBlock) && l[0] <= Number(p[0].toBlock) && [p[0].address].flat().some((a: string) => a && low(a) === SD) && [p[0].topics[0]].flat().includes(l[5][0])).map(raw),
+          ...this.totals.filter((l) => l[0] >= Number(p[0].fromBlock) && l[0] <= Number(p[0].toBlock) && [p[0].address].flat().some((a: string) => a && low(a) === SD) && [p[0].topics[0]].flat().includes(l[5][0]) && (!p[0].topics[1] || p[0].topics[1] === l[5][1])).map(raw),
         ];
+        return this.hidden?.by === name ? all.filter((l) => Number(l.blockNumber) !== this.hidden!.block) : all;
+      }
       case "eth_call":
         if (this.failures.get(name) === "mute") throw new Error("this node does not answer that");
         if (low(p[0].to) === SD && decodeFunctionData({ abi: DISCLOSURE_ABI, data: p[0].data }).functionName === "disclose") {

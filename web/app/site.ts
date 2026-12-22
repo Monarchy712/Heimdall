@@ -1,4 +1,4 @@
-import type { GetJson, Provider } from "../../cli/core/load.js";
+import { LoadError, type GetJson, type Provider } from "../../cli/core/load.js";
 import { PUBLIC_RPCS, type PublicRpc } from "../../cli/lib/public-rpcs.js";
 import { makeRpc } from "../../cli/lib/rpc.js";
 
@@ -10,16 +10,24 @@ import { makeRpc } from "../../cli/lib/rpc.js";
 const provider = (name: PublicRpc, window: number, contracts: number | null, lanes: number, batchLogs = false): Provider => ({ name, window, contracts, lanes, rpc: makeRpc(PUBLIC_RPCS[name], undefined, { retryCount: 1, timeout: 20_000, batchLogs }) });
 export const PROVIDERS = {
   events: [provider("publicnode", 10_000, 10, 100, true), provider("thirdweb", 1_000, null, 3)],
-  views: [provider("bnbchain", 1, null, 6), provider("sentio", 100, null, 6), provider("publicnode", 10_000, 10, 6)],
+  views: [provider("bnbchain", 1, null, 6), provider("sentio", 100, null, 8), provider("publicnode", 10_000, 10, 6)],
 };
+/** Who can give a second opinion on events: whoever did not supply the first one (P6-A2). */
+export const SECOND = [...PROVIDERS.events, PROVIDERS.views[1]!];
 export const NAMES: Record<string, string> = { publicnode: "PublicNode", thirdweb: "thirdweb", sentio: "Sentio", bnbchain: "BNB Chain's public node" };
 export const nameOf = (p: string) => NAMES[p] ?? (/^RPC_/.test(p) ? "a private archive node" : p);
 
+const OLD_BROWSER = "This browser cannot unpack the saved history, so nothing is shown. Use Chrome 80, Edge 80, Safari 16.4 or Firefox 113, or a newer one.";
 export const getJson: GetJson = async (path, again) => {
+  if (path.endsWith(".gz") && typeof DecompressionStream !== "function") throw new LoadError("old browser", OLD_BROWSER);
   const r = await fetch(`./data/${path}`, { cache: again ? "reload" : "no-cache", signal: AbortSignal.timeout(30_000) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json();
+  if (!path.endsWith(".gz") || !r.body) return r.json();
+  // A server or a proxy may have unpacked it on the way. A gzip file starts with these two bytes, and JSON never does.
+  const b = new Uint8Array(await r.arrayBuffer());
+  const packed = b[0] === 0x1f && b[1] === 0x8b;
+  return new Response(packed ? new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")) : b).json();
 };
 
 export const EXPLORER = "https://testnet.bscscan.com";

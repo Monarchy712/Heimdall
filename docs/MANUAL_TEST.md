@@ -18,7 +18,7 @@ Automated tests use a stand-in wallet. These 14 steps check the real one. Use te
 | # | Do this | You should see |
 |---|---|---|
 | 3 | Choose "Treasury" in MetaMask. On the site, click "Connect MetaMask" and approve | Your short address at the top |
-| 4 | Click "Check my wallet" | "4 permissions you can end now", and "the chain agrees" |
+| 4 | Click "Check my wallet" | "4 permissions you can end now", and "confirms all 4 findings" or more |
 | 5 | Leave MetaMask on Ethereum. Open the Bookkeeper's permission ("Review and end") | "Your wallet is on another network", and a button that adds and chooses BNB Chain testnet |
 | 6 | Switch MetaMask to "Bookkeeper" while this page is open | "This is not the treasury's wallet", and no button to end anything |
 | 7 | Still as Bookkeeper: open "Payments", click "Read amount" on a cUSDCMock payment and sign | MetaMask shows a signature request, not a transaction. Then the amount |
@@ -27,7 +27,7 @@ Automated tests use a stand-in wallet. These 14 steps check the real one. Use te
 | 10 | Switch to "Bookkeeper". In "Payments", read **another** cUSDCMock payment | "Refused by the SDK's check of the access list" |
 | 11 | Switch to "Treasury". End the operator without expiry, confirm, and reload the page at once | A line says that a transaction is on its way, or that it has ended. Nothing is lost |
 | 12 | "Disclose a total": as auditor, enter the address of MetaMask's own first account. Token cUSDCMock. Check the period; if the page offers a shorter one, use it. Confirm both requests | "The auditor can read the total now", and a link |
-| 13 | Switch to MetaMask's own first account and open the link. Click "Read total", then "Read amount" on one payment | COMPLETE and the total. The single payment is refused |
+| 13 | Switch to MetaMask's own first account and open the link. Click "Read total", then "Read amount" on one payment | COMPLETE and the total. The single payment: "Refused by the SDK's check of the access list". Right after the total is made it can say NOT CONFIRMED instead of COMPLETE, if no second provider answers: that is correct, look again after an hour |
 | 14 | Open "Practice" with that same account, and click the button | "This wallet has no test BNB", with a link to the faucet. Afterwards, delete this browser profile |
 
 **If something differs,** write down the step, what the page said, and the transaction from MetaMask's activity list.

@@ -2,8 +2,8 @@ import { decodeFunctionData, encodeAbiParameters, encodeFunctionResult, getAddre
 import { type GetJson, type Provider } from "../core/load.js";
 import { toEvent } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
-import type { SiteIndex } from "../core/site.js";
-import { delegationsOf, holderFile, holdersIn, indexHistory } from "../core/slice.js";
+import { siteFiles, type SiteIndex } from "../core/site.js";
+import { indexHistory } from "../core/slice.js";
 import { ACL_ABI, DISCLOSURE_ABI, OBSERVER_ABI, REGISTRY_ABI, TOKEN_ABI, TOKEN_ABI_V1 } from "../lib/abi.js";
 import { CHAIN, WILDCARD } from "../lib/chains.js";
 import type { Labels } from "../lib/labels.js";
@@ -26,14 +26,8 @@ export function siteOf(w: World, cut: number, change: (path: string, v: any) => 
   const x = indexHistory(reduce(events, cut), logs, events, m);
   const asOf = { chainId: 97, block: cut, blockHash: hashOf(cut), timestamp: timeOf(cut), tapeSha256: "a", metaSha256: "b", events: logs.length };
   const acl = CHAIN.acl.toLowerCase();
-  const index: SiteIndex = { format: 1, asOf, builtFrom: ["builder"], checked: [], holders: 1, commit: null, anchor: logs.filter((l) => l[4] === acl).slice(-5) };
-  const files = new Map<string, unknown>([["index.json", index], ["delegations.json", { block: cut, logs: delegationsOf(x) }], ["tokens.json", { block: cut, tokens: m.tokens }]]);
-  for (let i = 0; i < 256; i++) files.set(`names/${i.toString(16).padStart(2, "0")}.json`, { block: cut, holders: {} });
-  for (const a of holdersIn(x)) {
-    const f = holderFile(x, a, asOf, labels);
-    (files.get(`names/${a.slice(2, 4)}.json`) as any).holders[a] = f.logs.length;
-    files.set(`holders/${a}.json`, f);
-  }
+  const index: SiteIndex = { format: 2, asOf, builtFrom: ["builder"], checked: [{ from: 0, to: cut, events: logs.length, acl: "second", tokens: "second" }], holders: 1, commit: null, anchor: logs.filter((l) => l[4] === acl).slice(-5) };
+  const files = new Map<string, unknown>([["index.json", index], ...siteFiles(x, asOf, labels)]);
   return async (path) => {
     const v = files.get(path);
     return change(path, v === undefined ? null : JSON.parse(JSON.stringify(v)));

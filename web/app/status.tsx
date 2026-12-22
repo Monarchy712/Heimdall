@@ -44,19 +44,20 @@ export function Status({ view }: { view: View }) {
       <div class="status">
         <p>
           Up to block {view.asOf.block.toLocaleString("en-US")}, {ago(view.asOf.timestamp)}{view.own && view.own.block > view.asOf.block ? `, and your own transaction in block ${view.own.block.toLocaleString("en-US")}` : ""}.{" "}
-          {c ? (n === 0 ? `${nameOf(c.by)} was asked too.` : doubts + silent === 0 ? `We asked ${nameOf(c.by)} about ${n === 1 ? "the 1 finding" : `all ${n} findings`}, and the chain agrees.` : "") : busy ? "Asking the chain about each finding…" : "No second provider could check the findings."} {more}
+          {c ? (n === 0 ? "There was no finding to confirm." : doubts + silent === 0 ? `${nameOf(c.by)} confirms ${n === 1 ? "the 1 finding" : `all ${n} findings`}.` : "") : busy ? "Asking another provider about each finding…" : "No other provider could check the findings."}{" "}
+          {view.fresh && view.fresh.block > saved.block ? `Events since block ${saved.block.toLocaleString("en-US")} come from ${nameOf(view.fresh.by)} alone.` : ""} {more}
         </p>
         <button type="button" class="quiet" onClick={update} disabled={busy}>
           {busy ? "Checking…" : "Check again"}
         </button>
       </div>
       {!c && !busy && (
-        <Notice kind="warn" title="These findings were not checked with the chain" live>
-          <p>They come from the event history alone, because no second provider answered. Try again before you act on them.</p>
+        <Notice kind="warn" title="No other provider checked these findings" live>
+          <p>They come from the event history alone, because no other provider answered. Try again before you act on them.</p>
         </Notice>
       )}
       {doubts > 0 && (
-        <Notice kind="bad" title={`The chain does not confirm ${plural(doubts, "finding")}`} live>
+        <Notice kind="bad" title={`${nameOf(c!.by)} does not confirm ${plural(doubts, "finding")}`} live>
           <p>{doubts === 1 ? "It is" : "They are"} marked in the overview. The permission may have changed a moment ago. Check again, and do not rely on this page if it stays.</p>
         </Notice>
       )}

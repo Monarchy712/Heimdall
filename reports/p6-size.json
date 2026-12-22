@@ -1,0 +1,332 @@
+{
+  "what": "The history simulated on 31 January 2027 (40 days ahead): npx tsx cli/spikes/size.ts make <rate> 40 <dir>, then job, keys, and web/test/load-time.ts. The last real day had 59,248 events.",
+  "limits": {
+    "siteMB": 300,
+    "jobMinutes": 20,
+    "githubPagesMB": 1000
+  },
+  "at the last day's growth": {
+    "events": 2592759,
+    "holders": 40136,
+    "tooLarge": 15,
+    "segments": 11,
+    "dataMB": 122.5,
+    "dataFiles": 4377,
+    "folders": {
+      ".": {
+        "files": 4,
+        "MB": 0.1698,
+        "largestKB": 87
+      },
+      "b": {
+        "files": 4096,
+        "MB": 68.3507,
+        "largestKB": 103
+      },
+      "holders": {
+        "files": 264,
+        "MB": 15.9154,
+        "largestKB": 197
+      },
+      "tape": {
+        "files": 13,
+        "MB": 38.0157,
+        "largestKB": 4022
+      }
+    },
+    "seconds": 93,
+    "mostMemoryMB": 4017,
+    "phases": [
+      {
+        "phase": "start",
+        "seconds": 0,
+        "memoryMB": 258
+      },
+      {
+        "phase": "load the published history",
+        "seconds": 6.2,
+        "memoryMB": 1963
+      },
+      {
+        "phase": "compare it with the repository",
+        "seconds": 1.2,
+        "memoryMB": 1672
+      },
+      {
+        "phase": "add an hour (providers answer at once here)",
+        "seconds": 21.8,
+        "memoryMB": 1637
+      },
+      {
+        "phase": "rebuild every permission",
+        "seconds": 9.1,
+        "memoryMB": 2868
+      },
+      {
+        "phase": "write the files",
+        "seconds": 28.5,
+        "memoryMB": 3047
+      },
+      {
+        "phase": "read them back and compare",
+        "seconds": 25.9,
+        "memoryMB": 4067
+      }
+    ],
+    "keySearch": {
+      "files": 4377,
+      "leaks": 0,
+      "seconds": 16,
+      "mostMemoryMB": 1063
+    },
+    "rowsInFiles": "4303647",
+    "pageLoad": [
+      {
+        "network": "local",
+        "address": "0x6e2889c6",
+        "seconds": 0.2,
+        "dataKB": 165,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "local",
+        "address": "0x4c7810a8",
+        "seconds": 0.2,
+        "dataKB": 263,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "local",
+        "address": "0xce7b2182",
+        "seconds": 0.3,
+        "dataKB": 362,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "local",
+        "address": "0xb00c0f7a",
+        "seconds": 0.2,
+        "dataKB": 186,
+        "headline": "4 permissions you can end now as of the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0x6e2889c6",
+        "seconds": 1.3,
+        "dataKB": 165,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0x4c7810a8",
+        "seconds": 1.4,
+        "dataKB": 263,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0xce7b2182",
+        "seconds": 1.9,
+        "dataKB": 362,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0xb00c0f7a",
+        "seconds": 1.3,
+        "dataKB": 186,
+        "headline": "4 permissions you can end now as of the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0x6e2889c6",
+        "seconds": 5.5,
+        "dataKB": 165,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0x4c7810a8",
+        "seconds": 6.1,
+        "dataKB": 263,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0xce7b2182",
+        "seconds": 7.4,
+        "dataKB": 362,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0xb00c0f7a",
+        "seconds": 5.7,
+        "dataKB": 186,
+        "headline": "4 permissions you can end now as of the saved history"
+      }
+    ]
+  },
+  "at double that": {
+    "events": 4961079,
+    "holders": 76416,
+    "tooLarge": 212,
+    "segments": 21,
+    "dataMB": 260,
+    "dataFiles": 4978,
+    "folders": {
+      ".": {
+        "files": 4,
+        "MB": 0.302,
+        "largestKB": 158
+      },
+      "b": {
+        "files": 4096,
+        "MB": 112.0726,
+        "largestKB": 116
+      },
+      "holders": {
+        "files": 855,
+        "MB": 75.3914,
+        "largestKB": 173
+      },
+      "tape": {
+        "files": 23,
+        "MB": 72.2049,
+        "largestKB": 4025
+      }
+    },
+    "seconds": 177,
+    "mostMemoryMB": 5353,
+    "phases": [
+      {
+        "phase": "start",
+        "seconds": 0,
+        "memoryMB": 267
+      },
+      {
+        "phase": "load the published history",
+        "seconds": 12,
+        "memoryMB": 3165
+      },
+      {
+        "phase": "compare it with the repository",
+        "seconds": 1.4,
+        "memoryMB": 2666
+      },
+      {
+        "phase": "add an hour (providers answer at once here)",
+        "seconds": 29.6,
+        "memoryMB": 2754
+      },
+      {
+        "phase": "rebuild every permission",
+        "seconds": 18.5,
+        "memoryMB": 4987
+      },
+      {
+        "phase": "write the files",
+        "seconds": 59.5,
+        "memoryMB": 5077
+      },
+      {
+        "phase": "read them back and compare",
+        "seconds": 55.4,
+        "memoryMB": 5248
+      }
+    ],
+    "keySearch": {
+      "files": 4978,
+      "leaks": 0,
+      "seconds": 33,
+      "mostMemoryMB": 1557
+    },
+    "rowsInFiles": "7810955",
+    "pageLoad": [
+      {
+        "network": "local",
+        "address": "0x4cc7fb33",
+        "seconds": 0.3,
+        "dataKB": 300,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "local",
+        "address": "0x85e91914",
+        "seconds": 0.2,
+        "dataKB": 408,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "local",
+        "address": "0xcdceb670",
+        "seconds": 0.3,
+        "dataKB": 488,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "local",
+        "address": "0xb00c0f7a",
+        "seconds": 0.2,
+        "dataKB": 305,
+        "headline": "4 permissions you can end now as of the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0x4cc7fb33",
+        "seconds": 1.5,
+        "dataKB": 300,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0x85e91914",
+        "seconds": 1.6,
+        "dataKB": 408,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0xcdceb670",
+        "seconds": 1.9,
+        "dataKB": 488,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Fast 4G",
+        "address": "0xb00c0f7a",
+        "seconds": 1.5,
+        "dataKB": 305,
+        "headline": "4 permissions you can end now as of the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0x4cc7fb33",
+        "seconds": 6.3,
+        "dataKB": 300,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0x85e91914",
+        "seconds": 6.9,
+        "dataKB": 408,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0xcdceb670",
+        "seconds": 8,
+        "dataKB": 488,
+        "headline": "Nothing found so far in the saved history"
+      },
+      {
+        "network": "Slow 4G",
+        "address": "0xb00c0f7a",
+        "seconds": 6.4,
+        "dataKB": 305,
+        "headline": "4 permissions you can end now as of the saved history"
+      }
+    ]
+  }
+}

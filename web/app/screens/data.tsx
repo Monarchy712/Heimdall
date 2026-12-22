@@ -1,4 +1,6 @@
+import { gapsIn } from "../../../cli/core/confirm.js";
 import type { View } from "../../../cli/core/load.js";
+import { CHAIN } from "../../../cli/lib/chains.js";
 import { ago, Copy, plural, utc } from "../parts.js";
 import { nameOf, REPO, to } from "../site.js";
 
@@ -10,7 +12,7 @@ export function DataScreen({ view }: { view: View }) {
   const verify = `npm run heimdall -- verify ${view.map.holder}`;
   const counted = c ? Object.values(c.findings) : [];
   const last = index.checked.at(-1);
-  const confirmed = index.checked.reduce((n, x) => n + x.events, 0);
+  const gaps = gapsIn(index.checked, Number(CHAIN.aclDeployBlock), asOf.block);
   return (
     <main id="main">
       <a class="back" href={to.overview(view.map.holder)}>
@@ -53,16 +55,16 @@ export function DataScreen({ view }: { view: View }) {
         <ul>
           <li>
             The saved history was collected from {index.builtFrom.map(nameOf).join(" and ")}.{" "}
-            {last ? `Since block ${index.checked[0]!.from.toLocaleString("en-US")}, every one of its ${confirmed.toLocaleString("en-US")} new events was also returned by a second provider before it was published (${nameOf(last.acl)} for access, ${nameOf(last.tokens)} for tokens).` : "Its older part was compared with other providers on the command line."}
+            {last && !gaps.length ? `Other providers returned every one of its events too, before it was published. The newest part was confirmed by ${nameOf(last.acl)} for access and ${nameOf(last.tokens)} for tokens.` : `Nobody has confirmed ${gaps.length === 1 ? "this part" : "these parts"} of it: blocks ${gaps.map(([a, b]) => `${a.toLocaleString("en-US")} to ${b.toLocaleString("en-US")}`).join(", ")}.`}
           </li>
           {c && (
             <>
               <li>
-                {counted.length ? `${nameOf(c.by)} was asked about each finding at block ${c.block.toLocaleString("en-US")}. The chain agrees with ${counted.filter((x) => x === true).length} of ${counted.length}.` : `There is no finding to check. ${nameOf(c.by)} answered at block ${c.block.toLocaleString("en-US")}.`}
+                {counted.length ? `${nameOf(c.by)} was asked about each finding at block ${c.block.toLocaleString("en-US")}. It confirmed ${counted.filter((x) => x === true).length} of ${counted.length}.` : `There is no finding to check. ${nameOf(c.by)} answered at block ${c.block.toLocaleString("en-US")}.`}
               </li>
               {c.balances.length > 0 && (
                 <li>
-                  Your newest balance in this history is the one the token has now, for {c.balances.filter((b) => b.same).length} of {plural(c.balances.length, "token")}. So no payment is missing there.
+                  The newest balance in this history is the one the token has now, for {c.balances.filter((b) => b.same).length} of {plural(c.balances.length, "token")}. So the newest payment is known there. It does not prove that no earlier one is missing.
                 </li>
               )}
             </>
@@ -78,7 +80,7 @@ export function DataScreen({ view }: { view: View }) {
       <section class="part">
         <h2>What was not checked here</h2>
         <ul>
-          <li>The events since the saved history come from one provider. No second one confirmed them yet. The next hourly job does.</li>
+          <li>The events since the saved history come from one provider. No second one confirmed them, and the first could have left something out. The next hourly job asks a second one.</li>
           <li>This page asks only about what it found. It does not ask about accounts it did not find.</li>
           <li>It cannot see what someone already decrypted. Decryption leaves no public trace.</li>
           <li>An operator, or an observer, on a token contract that never had a single payment appears only after the next hourly job.</li>

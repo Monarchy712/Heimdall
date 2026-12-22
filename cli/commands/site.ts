@@ -1,12 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { isDeepStrictEqual } from "node:util";
 import { low, toEvent, type Addr, type Ev } from "../core/events.js";
-import { reduce } from "../core/reducer.js";
-import { scanReport } from "../core/report.js";
-import { delegationsOf, holderFile, holdersIn, indexHistory, mergeLogs, type HolderFile } from "../core/slice.js";
-import type { Shard, Shared, SiteIndex, Tokens, Checked } from "../core/site.js";
-import { appendSegment, builders, hashLogs, readTape, TapeError, writeTape, type Tape } from "../core/tape.js";
+import { unpack } from "../core/pack.js";
+import { reduce, type State } from "../core/reducer.js";
+import { reportOf, scanReport } from "../core/report.js";
+import { holdersIn, indexHistory, mergeLogs, type HistoryIndex } from "../core/slice.js";
+import { bothMeta, BUCKETS, bucketOf, DELEGATIONS, DISCLOSED, fromBucket, fromOwn, metaOf, ownFile, siteFiles, type Bucket, type Checked, type Cut, type OwnFile, type Shared, type SiteIndex } from "../core/site.js";
+import { append, builders, hashLogs, readTape, TapeError, writeTape, type Tape } from "../core/tape.js";
 import { compareLists, type Mismatch } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
@@ -19,6 +21,7 @@ import { pool } from "../lib/pool.js";
 import type { Hex } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
 import { ACL_STREAM, downloadWindows, readWindows, TOKEN_STREAM, type SlimLog, type Stream } from "../lib/windows.js";
+import { confirmedIn } from "./confirm.js";
 import { basis } from "./scan.js";
 import { downloadEvents } from "./tape.js";
 
@@ -61,11 +64,14 @@ export async function published(get: Get, dir: string): Promise<Published | null
     writeFileSync(join(dir, file), await must(`data/tape/${file}`));
   }
   const index = JSON.parse((await must("data/index.json")).toString("utf8")) as SiteIndex;
-  return { tape: readTape(dir), checked: index.checked, disclosures: JSON.parse((await must("data/disclosures.json")).toString("utf8")) as Shared };
+  // Until December 2026 this file was not compressed. The first run after that reads the old one.
+  const packed = await get(`data/${DISCLOSED}`);
+  const disclosures = packed ? gunzipSync(packed) : await must("data/disclosures.json");
+  return { tape: readTape(dir), checked: index.checked, disclosures: JSON.parse(disclosures.toString("utf8")) as Shared };
 }
 
 /** No event of `old` may be missing or changed in `now`, and none may be added before its last block. */
-export function requireContains(now: Tape, old: Tape, what: string): void {
+export function requireContains(now: Tape, old: Pick<Tape, "manifest">, what: string): void {
   const [a, b] = [now.manifest, old.manifest];
   if (a.pinned.block < b.pinned.block) throw new SiteError(`the new history ends at block ${a.pinned.block}, before ${what}, which ends at ${b.pinned.block}`);
   const upTo = now.logs.findIndex((l) => l[0] > b.pinned.block);
@@ -87,9 +93,12 @@ function longer(a: Shared, b: Shared): Shared {
 }
 
 /** Start from whichever history reaches further, if one contains the other. */
-export function startFrom(committed: Tape, site: Published | null, saved: Shared = savedDisclosures()): Published {
-  if (!site) return { tape: committed, checked: [], disclosures: saved };
-  site = { ...site, disclosures: longer(site.disclosures, saved) };
+export function startFrom(committed: Tape, site: Published | null, saved: Shared = savedDisclosures(), confirmed: Checked[] = confirmedIn(committed)): Published {
+  if (!site) return { tape: committed, checked: confirmed, disclosures: saved };
+  // What the job confirmed beyond the repository's own record. A block that both cover is listed once.
+  const upTo = Math.max(0, ...confirmed.map((c) => c.to));
+  const checked = [...confirmed, ...site.checked.filter((c) => c.to > upTo)];
+  site = { ...site, checked, disclosures: longer(site.disclosures, saved) };
   if (site.tape.manifest.pinned.block >= committed.manifest.pinned.block) {
     requireContains(site.tape, committed, "the history in the repository");
     return site;
@@ -174,7 +183,7 @@ export async function updateDisclosures(from: Source[], to: number, path = DISCL
 }
 
 /** The events after the last block of `start`, collected from one provider and confirmed by two others. */
-export async function extend(start: Published, p: JobSources, dir: string, to?: number): Promise<Published> {
+export async function extend(start: Published, p: JobSources, to?: number): Promise<Published> {
   const old = start.tape;
   const { pinned } = old.manifest;
   if ([...p.acl, p.tokens].some((s) => s.name === p.builder.name)) throw new SiteError(`${p.builder.name} cannot confirm its own events`);
@@ -184,7 +193,7 @@ export async function extend(start: Published, p: JobSources, dir: string, to?: 
   const [mine, theirs] = await Promise.all([p.builder, p.tokens].map((s) => ask(() => s.rpc.getBlockHeader(BigInt(pinned.block)))));
   for (const [s, h] of [[p.builder, mine], [p.tokens, theirs]] as const) if (h!.hash !== pinned.hash) throw new SiteError(`${s.name} has another block ${pinned.block} than the published history`);
   const disclosures = await moreDisclosures(start.disclosures, p, target);
-  if (target <= pinned.block) return { ...start, tape: writeTape(old, dir), disclosures };
+  if (target <= pinned.block) return { ...start, disclosures };
 
   const from = pinned.block + 1;
   const built = downloadEvents(p.builder, from, target);
@@ -205,7 +214,7 @@ export async function extend(start: Published, p: JobSources, dir: string, to?: 
   const [fresh, again] = await Promise.all([p.builder, p.tokens].map((s) => readMeta(s.rpc, logs, BigInt(target), unknown, { concurrency: s.concurrency })));
   if (!isDeepStrictEqual(fresh, again)) throw new SiteError(`${p.builder.name} and ${p.tokens.name} disagree about which new addresses are contracts, or about a token's name`);
   const meta = { contracts: [...new Set([...old.meta.contracts, ...fresh!.contracts])].sort(), tokens: Object.fromEntries(Object.entries({ ...fresh!.tokens, ...old.meta.tokens }).sort(([a], [b]) => (a < b ? -1 : 1))) };
-  const tape = appendSegment(writeTape(old, dir), logs, { block: target, hash: h.hash, timestamp: Number(h.timestamp) }, meta, p.builder.name, dir);
+  const tape = append(old, logs, { block: target, hash: h.hash, timestamp: Number(h.timestamp) }, meta, p.builder.name);
   const last = start.checked.at(-1);
   const now: Checked = { from, to: target, events: logs.length, acl: acl.by, tokens: p.tokens.name };
   const joins = last && last.to + 1 === from && last.acl === now.acl && last.tokens === now.tokens;
@@ -213,10 +222,10 @@ export async function extend(start: Published, p: JobSources, dir: string, to?: 
 }
 
 /** The first set of providers that can do the whole job. A contradiction is final: nobody else is asked then. */
-export async function extendWith(start: Published, plans: JobSources[], dir: string, to?: number): Promise<Published> {
+export async function extendWith(start: Published, plans: JobSources[], to?: number): Promise<Published> {
   for (const [i, p] of plans.entries()) {
     try {
-      return await extend(start, p, dir, to);
+      return await extend(start, p, to);
     } catch (e) {
       if (i === plans.length - 1 || e instanceof TapeError || (e instanceof SiteError && !(e instanceof NoAnswer))) throw e;
       log("site.nextPlan", { without: p.builder.name, next: plans[i + 1]!.builder.name, reason: errorMessage(e).slice(0, 200) });
@@ -225,80 +234,87 @@ export async function extendWith(start: Published, plans: JobSources[], dir: str
   throw new SiteError("no providers");
 }
 
-/** Tokens and apps can read a value of everyone who used them. Their files would be as big as the history. */
-const MAX_EVENTS = 15_000;
+/** Every event, decoded when it is asked for: all of them at once would need more memory than the events themselves. */
+function* decoded(logs: SlimLog[]): Generator<Ev> {
+  for (const l of logs) yield toEvent(l);
+}
+/** The state of the whole history, and where to find each holder's part. */
+export function whole(tape: Tape): HistoryIndex {
+  const state = reduce(decoded(tape.logs), tape.manifest.pinned.block);
+  const problem = state.problems[0];
+  if (problem) throw new SiteError(`the history is not possible: ${problem.event}: ${problem.detail}`);
+  return indexHistory(state, tape.logs, decoded(tape.logs), tape.meta);
+}
 
 export interface Written {
   holders: number;
   tooLarge: Addr[];
-  bytes: number;
 }
-/** Everything the page loads, next to the page. `dir` is the site's `data` folder. */
-export function writeSite(p: Published, dir: string, labels: Labels = readLabels(), commit: string | null = null): Written {
+export function sizeOf(dir: string): { files: number; bytes: number } {
+  const all = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
+  return { files: all.length, bytes: all.reduce((n, f) => n + statSync(join(f.parentPath, f.name)).size, 0) };
+}
+/** Everything the page loads, next to the page. `dir` is the site's `data` folder. `tapeFrom`: a folder with full segments. */
+export function writeSite(p: Published, dir: string, o: { labels?: Labels; commit?: string | null; tapeFrom?: string; x?: HistoryIndex } = {}): Written {
+  const { labels = readLabels(), commit = null, x = whole(p.tape) } = o;
   rmSync(dir, { recursive: true, force: true });
-  for (const d of ["holders", "names", "tape"]) mkdirSync(join(dir, d), { recursive: true });
-  let bytes = 0;
+  for (const d of ["b", "holders", "tape"]) mkdirSync(join(dir, d), { recursive: true });
+  const { tape } = p;
+  const asOf = basis(tape);
   const put = (file: string, v: unknown) => {
     const text = JSON.stringify(v);
-    bytes += text.length;
-    writeFileSync(join(dir, file), text);
+    writeFileSync(join(dir, file), file.endsWith(".gz") ? gzipSync(text, { level: 9 }) : text);
   };
-  const { tape } = p;
-  const events = tape.logs.map(toEvent);
-  const state = reduce(events, tape.manifest.pinned.block);
-  const problem = state.problems[0];
-  if (problem) throw new SiteError(`the history is not possible: ${problem.event}: ${problem.detail}`);
-  const x = indexHistory(state, tape.logs, events, tape.meta);
-  const asOf = basis(tape);
-  const { block } = asOf;
-  const holders = holdersIn(x);
   const tooLarge: Addr[] = [];
-  const shards = new Map<string, Shard>(Array.from({ length: 256 }, (_, i) => [i.toString(16).padStart(2, "0"), { block, holders: {} }]));
-  for (const a of holders) {
-    const f = holderFile(x, a, asOf, labels);
-    const shard = shards.get(a.slice(2, 4))!;
-    if (f.logs.length > MAX_EVENTS) {
-      tooLarge.push(a);
-      shard.holders[a] = -f.logs.length;
-      continue;
-    }
-    shard.holders[a] = f.logs.length;
-    put(`holders/${a}.json`, f);
+  for (const [path, v] of siteFiles(x, asOf, labels)) {
+    if ("holders" in v) for (const [a, n] of Object.entries(v.holders)) if (n < 0 && !v.idle.includes(a as Addr) && !tape.meta.tokens[a as Addr]) tooLarge.push(a as Addr);
+    put(path, v);
   }
-  for (const [name, s] of shards) put(`names/${name}.json`, s);
-  put("delegations.json", { block, logs: delegationsOf(x) } satisfies Shared);
-  put("disclosures.json", p.disclosures);
-  put("tokens.json", { block, tokens: tape.meta.tokens } satisfies Tokens);
-  writeTape(tape, join(dir, "tape"));
-  const index: SiteIndex = { format: 1, asOf, builtFrom: builders(tape.manifest), checked: p.checked, holders: holders.length, commit, anchor: tape.logs.filter((l) => l[4] === low(CHAIN.acl)).slice(-5) };
-  put("index.json", index);
-  return { holders: holders.length, tooLarge, bytes };
+  put(DISCLOSED, p.disclosures);
+  writeTape(tape, join(dir, "tape"), o.tapeFrom);
+  const holders = holdersIn(x).length;
+  put("index.json", { format: 2, asOf, builtFrom: builders(tape.manifest), checked: p.checked, holders, commit, anchor: tape.logs.filter((l) => l[4] === low(CHAIN.acl)).slice(-5) } satisfies SiteIndex);
+  return { holders, tooLarge: tooLarge.sort() };
 }
 
+/** At most this many reports are compared with the whole history in one run. */
+const COMPARE = 400;
 /** Read the written site back from disk and check it, as if somebody else had made it. */
-export function checkSite(dir: string, old: Tape | null, every = 25): { holders: number; compared: number } {
-  const json = <T>(file: string) => JSON.parse(readFileSync(join(dir, file), "utf8")) as T;
+export function checkSite(dir: string, old: Pick<Tape, "manifest"> | null, every = 25): { holders: number; compared: number } {
+  const json = <T>(file: string) => {
+    const b = readFileSync(join(dir, file));
+    return JSON.parse((file.endsWith(".gz") ? gunzipSync(b) : b).toString("utf8")) as T;
+  };
   const tape = readTape(join(dir, "tape"));
   if (old) requireContains(tape, old, "the published history");
   const index = json<SiteIndex>("index.json");
-  const shared = json<Shared>("delegations.json");
+  const shared = json<Cut>(DELEGATIONS);
   const { block } = tape.manifest.pinned;
   if (!isDeepStrictEqual(index.asOf, basis(tape)) || shared.block !== block) throw new SiteError("the site's files are not from the same history");
-  const events: Ev[] = tape.logs.map(toEvent);
+  const delegations = unpack(shared.events);
+  const sharedMeta = metaOf(shared);
+  const state: State = reduce(decoded(tape.logs), block);
+  const step = every === 1 ? 1 : Math.max(every, Math.ceil(index.holders / COMPARE));
   let [n, compared] = [0, 0];
-  for (let i = 0; i < 256; i++) {
-    const s = json<Shard>(`names/${i.toString(16).padStart(2, "0")}.json`);
-    if (s.block !== block) throw new SiteError("a list of addresses is not from this history");
-    for (const [a, size] of Object.entries(s.holders)) {
+  for (let i = 0; i < BUCKETS; i++) {
+    const path = bucketOf(`0x${i.toString(16).padStart(3, "0")}`);
+    const b = json<Bucket>(path);
+    if (b.block !== block) throw new SiteError(`${path} is not from this history`);
+    const logs = unpack(b.events);
+    const meta = metaOf(b);
+    for (const [name, size] of Object.entries(b.holders)) {
+      const a = name as Addr;
       n++;
       if (size < 0) continue;
-      const f = json<HolderFile>(`holders/${a}.json`);
-      if (f.holder !== a || f.logs.length !== size || !isDeepStrictEqual(f.asOf, index.asOf)) throw new SiteError(`the file of ${a} is not from this history`);
-      if (n % every) continue;
+      const own = b.rows[a] ? null : json<OwnFile>(ownFile(a));
+      const f = own ? fromOwn(own, index.asOf) : fromBucket(b, a, index.asOf, logs, meta)!;
+      if (f.holder !== a || f.logs.length !== size || (own && own.block !== block)) throw new SiteError(`the file of ${a} is not from this history`);
+      if (n % step) continue;
       compared++;
-      const small = scanReport(a, mergeLogs(f.logs, shared.logs).map(toEvent), f.meta, f.asOf, f.labels);
-      const whole = scanReport(a, events, tape.meta, index.asOf, f.labels);
-      if (small.hashes.report !== whole.hashes.report) throw new SiteError(`the file of ${a} gives another report than the whole history`);
+      const labels = { ...shared.labels, ...f.labels };
+      const small = scanReport(a, mergeLogs(f.logs, delegations).map(toEvent), bothMeta(f.meta, sharedMeta), index.asOf, labels);
+      const all = reportOf(state, a, tape.meta, index.asOf, labels);
+      if (small.hashes.report !== all.hashes.report) throw new SiteError(`the file of ${a} gives another report than the whole history`);
     }
   }
   if (n !== index.holders) throw new SiteError(`${n} addresses are listed, but there should be ${index.holders}`);

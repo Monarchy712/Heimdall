@@ -1,9 +1,10 @@
 import { decodeEventLog, hexToString } from "viem";
 import { DISCLOSURE_ABI } from "../lib/abi.js";
-import { WILDCARD } from "../lib/chains.js";
+import { CHAIN, WILDCARD } from "../lib/chains.js";
 import { UsageError } from "../lib/errors.js";
 import type { Hex } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/windows.js";
+import type { Confirmation } from "./confirm.js";
 import { before, low, type Addr, type Pos } from "./events.js";
 import { ownValues, show, until } from "./exposure.js";
 import type { DelegationPeriod, State, Transfer } from "./reducer.js";
@@ -62,8 +63,24 @@ export interface Listed extends At {
   from: Addr;
   to: Addr;
 }
+/** What a verdict rests on besides the event list. A caller that does not know has to say so. */
+export interface Sure {
+  /** did two providers report the same payments of the holder (P6-A2)? */
+  payments: Confirmation;
+  /** did two providers report the same events of this total? */
+  total: Pick<Confirmation, "whole" | "differs">;
+  /** is the token in Zama's own list (P6-A3)? null: the list could not be read */
+  listed: boolean | null;
+}
 export interface DisclosureCheck {
-  result: "COMPLETE" | "NOT COMPLETE" | "NOT CLOSED" | "CANCELLED";
+  /** COMPLETE needs two providers that report the same payments. NOT CONFIRMED: nothing is known to be wrong, but nobody can say that it is complete */
+  result: "COMPLETE" | "NOT CONFIRMED" | "NOT COMPLETE" | "NOT CLOSED" | "CANCELLED";
+  confirmed: Sure["payments"];
+  /** two providers returned different events of the payments or of this total */
+  disagree: boolean;
+  differs: Confirmation["differs"];
+  /** why the token may not be what its name says. null: it is in Zama's list */
+  token: TokenDoubt | null;
   payments: number;
   missing: (Listed & { reason: string })[];
   extra: { amount: Hex; reason: string }[];
@@ -85,6 +102,25 @@ export function transfersOf(s: State, d: Pick<Disclosure, "holder" | "token" | "
   return { payments: all.filter(isPayment), mintsAndBurns: all.filter((t) => !isPayment(t)) };
 }
 
+export interface TokenDoubt {
+  listed: false | null;
+  /** one of the tokens that this project deployed itself */
+  ours: boolean;
+  short: string;
+  long: string;
+}
+/** Any contract can call itself cUSDCMock. Zama's list says which token is meant, so without it the address has to be compared. */
+export function tokenDoubt(token: Addr, listed: boolean | null): TokenDoubt | null {
+  if (listed) return null;
+  const ours = CHAIN.demoTokens.some((t) => t === low(token));
+  return {
+    listed,
+    ours,
+    short: listed === null ? "we could not look up the token in Zama's list" : "the token is not in Zama's list",
+    long: `${listed === null ? `Zama's list of tokens could not be read, so we cannot tell whether ${show(token)} is the token that its name says.` : `The token ${show(token)} is not in Zama's list. Anyone can make a token with any name, so its name proves nothing.`} ${ours ? "It is a demo token that the makers of Heimdall deployed. It is worth nothing." : "Compare the address with the one of the token you expect."}`,
+  };
+}
+
 const plural = (n: number, one: string, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 const listed = (t: Transfer): Listed => ({ amount: t.amount, from: show(t.from), to: show(t.to), block: t.pos.block, tx: t.pos.hash });
 
@@ -92,8 +128,9 @@ const listed = (t: Transfer): Listed => ({ amount: t.amount, from: show(t.from),
  * Compare a disclosure with the chain's history. Pure: the state holds every event up to `timestamp`. It says nothing
  * about other wallets the holder may have.
  */
-export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta: Meta, over: ExpiryBlocks = new Map()): DisclosureCheck {
+export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta: Meta, sure: Sure, over: ExpiryBlocks = new Map()): DisclosureCheck {
   const symbol = meta.tokens[d.token]?.symbol || show(d.token);
+  const token = tokenDoubt(d.token, sure.listed);
   const { own } = ownValues(s, d.holder, new Set(meta.contracts));
   const { payments, mintsAndBurns } = transfersOf(s, d);
   const included = new Set(d.amounts);
@@ -131,21 +168,29 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
 
   const special = mintsAndBurns.map((t) => ({ ...listed(t), included: included.has(t.amount) }));
   const { warnings, known, elsewhere } = auditorKnows(s, d, timestamp, meta, over);
-  const result = d.cancelled ? "CANCELLED" : !d.closed ? "NOT CLOSED" : missing.length || extra.length ? "NOT COMPLETE" : "COMPLETE";
-  const scope = `${d.direction === "in" ? "to" : "from"} ${show(d.holder)} in ${symbol}, blocks ${d.firstBlock} to ${d.lastBlock}`;
+  const differs = [...sure.payments.differs, ...sure.total.differs];
+  const wrong = missing.length || extra.length;
+  const result = d.cancelled ? "CANCELLED" : !d.closed ? "NOT CLOSED" : differs.length ? "NOT CONFIRMED" : wrong ? "NOT COMPLETE" : !sure.payments.whole || !sure.total.whole ? "NOT CONFIRMED" : "COMPLETE";
+  const named = token ? `a token that calls itself ${JSON.stringify(symbol)} (${show(d.token)})` : symbol;
+  const scope = `${d.direction === "in" ? "to" : "from"} ${show(d.holder)} in ${named}, blocks ${d.firstBlock} to ${d.lastBlock}`;
+  const upTo = sure.payments.whole ? "" : `Payments are confirmed up to block ${sure.payments.to}. After that only one provider reported them.`;
   const conclusion = [
     result === "COMPLETE"
-      ? `COMPLETE: the total holds all ${plural(payments.length, "payment")} ${scope}, and nothing else.`
+      ? `COMPLETE${token ? `, but ${token.short}` : ""}: the total holds all ${plural(payments.length, "payment")} ${scope}, and nothing else.`
+      : result === "NOT CONFIRMED"
+        ? `NOT CONFIRMED: ${differs.length ? `${differs[0]!.only} reports ${sure.payments.differs.length ? "a payment" : "an event of this total"} in block ${differs[0]!.block} that ${differs[0]!.not} does not, or not the same (transaction ${differs[0]!.tx}).` : sure.payments.whole ? "Only one provider reported the events of this total." : `the ${plural(payments.length, "payment")} that we know ${scope} are in the total, but nobody could confirm that there are no others.`} ${upTo}`.trim()
       : result === "CANCELLED"
         ? `CANCELLED in block ${d.cancelled!.block}: the auditor never got a total, and never will from this disclosure.`
       : result === "NOT CLOSED"
         ? `NOT CLOSED: the auditor has no total yet. ${plural(d.amounts.length, "amount")} added so far, for payments ${scope}.`
         : `NOT COMPLETE: ${[missing.length ? `${plural(missing.length, "payment")} missing` : "", extra.length ? `${plural(extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}, for payments ${scope}.`,
+    result === "NOT COMPLETE" ? upTo : "",
+    token?.long ?? "",
     special.length ? `${plural(special.length, "mint or burn", "mints and burns")} in the period, listed separately${special.some((x) => x.included) ? ` (${special.filter((x) => x.included).length} in the total)` : ""}.` : "",
     warnings.length ? `Warning: ${warnings.join(" ")}` : "",
     "This cannot show whether the holder has other wallets.",
   ].filter(Boolean).join(" ");
-  return { result, payments: payments.length, missing, extra, mintsAndBurns: special, warnings, known, elsewhere, conclusion };
+  return { result, confirmed: sure.payments, disagree: differs.length > 0, differs, token, payments: payments.length, missing, extra, mintsAndBurns: special, warnings, known, elsewhere, conclusion };
 }
 
 /**

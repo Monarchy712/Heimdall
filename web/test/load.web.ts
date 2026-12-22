@@ -1,5 +1,7 @@
 import { getAddress } from "viem";
+import { CHAIN } from "../../cli/lib/chains.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { bucketOf } from "../../cli/core/site.js";
 import { openBench, type Bench, type Options, type Visit } from "./bench.js";
 import { A, company, NEVER, TREASURY } from "./world.js";
 
@@ -20,7 +22,7 @@ describe("loading a treasury", () => {
 
   it("shows what can be ended first, and says that the chain agrees", () =>
     visit({ chain: company() }, async (v) => {
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       const t = await v.text();
       expect(t).toMatch(/2 permissions you can end now/);
       const at = ["Can move your tokens", "Can read your new payments", "Can read only past amounts"].map((h) => t.indexOf(h));
@@ -53,7 +55,7 @@ describe("loading a treasury", () => {
 
   it("opened in small letters, a finding opens at once and Back works", () =>
     visit({ chain: company() }, async (v) => {
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       await v.click(/Review and end: 0x.*as your operator/);
       await v.sees("This account can move your tokens");
       expect(v.page.url()).toContain(getAddress(TREASURY));
@@ -72,15 +74,25 @@ describe("loading a treasury", () => {
     visit({ chain: company({ later: (w) => w.transfer("T", "client", "app", "p9") }), route: `#/a/${A("app")}` }, (v) => v.sees("This address is a contract")));
 
   it("a very large wallet has no file, and the page names the command", () =>
-    visit({ chain: company({ change: (p, x) => (p === `names/${TREASURY.slice(2, 4)}.json` ? { ...x, holders: { ...x.holders, [TREASURY]: -20_000 } } : x) }) }, async (v) => {
+    visit({ chain: company({ change: (p, x) => (p === bucketOf(TREASURY) ? { ...x, holders: { ...x.holders, [TREASURY]: -20_000 } } : x) }) }, async (v) => {
       await v.sees(/too (many|large)/i);
       expect(await v.text()).toContain("npm run heimdall -- scan");
+    }));
+
+  it("a browser that cannot unpack the saved history says so, and which ones can (P6-A1)", () =>
+    visit({ chain: company(), route: "" }, async (v) => {
+      await v.page.evaluateOnNewDocument(() => delete (window as any).DecompressionStream);
+      await v.page.reload();
+      for (const route of [`#/a/${TREASURY}`, `#/total/${CHAIN.disclosureContracts.at(-1)}/1`]) {
+        await v.go(route);
+        await v.sees("This browser cannot unpack the saved history, so nothing is shown. Use Chrome 80");
+      }
     }));
 
   it("one provider down: the next one answers, and nothing is missing", async () => {
     const chain = company();
     chain.failures.set("publicnode", "down").set("bnbchain", "busy");
-    await visit({ chain }, (v) => v.sees("the chain agrees"));
+    await visit({ chain }, (v) => v.sees(/confirms (the 1 finding|all \d+ findings)/));
   });
 
   it("every event provider down: old data, said clearly, and no fix can be sent", async () => {
@@ -95,7 +107,7 @@ describe("loading a treasury", () => {
       expect(await v.text()).not.toContain("End this permission");
       chain.failures.clear();
       await v.click("Try again");
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
     });
   });
 
@@ -103,7 +115,7 @@ describe("loading a treasury", () => {
     const chain = company();
     chain.failures.set("bnbchain", "down").set("sentio", "down").set("publicnode", "down");
     // thirdweb gives the events, so it may not check them too
-    await visit({ chain }, (v) => v.sees("were not checked with the chain", 20_000));
+    await visit({ chain }, (v) => v.sees("No other provider checked these findings", 20_000));
   });
 
   it("a provider that hides events is not used", async () => {
@@ -125,7 +137,7 @@ describe("loading a treasury", () => {
       expect(await v.text()).not.toContain("Nothing for you to end");
       go();
       await v.sees("1 permission you can end now");
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
     } finally {
       await v.close();
     }
@@ -134,14 +146,14 @@ describe("loading a treasury", () => {
     const chain = company();
     for (const p of ["bnbchain", "sentio"] as const) chain.failures.set(p, "lies");
     await visit({ chain }, async (v) => {
-      await v.sees(/The chain does not confirm 1 finding/);
-      await v.sees("the chain does not confirm this");
+      await v.sees(/does not confirm 1 finding/);
+      await v.sees(/does not confirm this/);
     });
   });
 
   it.each([
     ["the site's data is missing", () => null, /no saved history|not be read|could not/i],
-    ["a file is damaged", (p: string, x: any) => (p.startsWith("holders/") ? { ...x, logs: [["broken"]] } : x), /damaged/i],
+    ["a file is damaged", (p: string, x: any) => (p.startsWith("b/") ? { ...x, events: { ...x.events, hash: "<b>" } } : x), /damaged/i],
   ])("%s", (_what, change, text) =>
     visit({ chain: company({ change }) }, async (v) => {
       await v.sees(text, 15_000);
@@ -149,14 +161,15 @@ describe("loading a treasury", () => {
     }));
 
   it("a symbol or a name with code in it stays text", () =>
-    visit({ chain: company({ change: (p, x) => (p === "tokens.json" || p.startsWith("holders/") ? JSON.parse(JSON.stringify(x).replaceAll('"symbol":"T"', '"symbol":"<img src=x onerror=alert(1)>"')) : x) }) }, async (v) => {
-      await v.sees("the chain agrees");
+    visit({ chain: company({ change: (_p, x) => x && JSON.parse(JSON.stringify(x).replaceAll('"T"', '"<img src=x onerror=alert(1)>"')) }) }, async (v) => {
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
+      expect(await v.text()).toContain("<img src=x onerror=alert(1)>"); // the name arrived on the page
       expect(await v.page.$$eval("img[src='x']", (e) => e.length)).toBe(0);
     }));
 
   it("asks no host but the known providers, and never the holder's address of the page's own host", () =>
     visit({ chain: company() }, async (v) => {
-      await v.sees("the chain agrees");
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/);
       for (const h of v.hosts) expect(["bsc-testnet-rpc.publicnode.com", "97.rpc.thirdweb.com", "bsc-testnet.bnbchain.org", "rpc.sentio.xyz"]).toContain(h);
     }));
 });
