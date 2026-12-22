@@ -1,5 +1,7 @@
 # GATE 5 report
 
+> **Corrected on 23 Dec 2026.** Some statements below were wrong or are out of date. See "Corrections" at the end.
+
 22 Dec 2026, chain 97, saved history up to block 149,997,019. **Decision: GO for everything that can be tested without your push and your wallet.** Three things are not proven yet; they are listed next.
 
 | GO condition | Result |
@@ -196,3 +198,19 @@ The statistics moved a little with the longer history: 397 of 1,509 wallets (26.
 5. Check every number and claim in the documents against its source.
 6. A clean clone on another path, with every command of the README.
 7. FEATURE FREEZE.
+
+## Corrections (23 Dec 2026, P6)
+
+The report above is unchanged. The review of phase 5 and the audit of phase 6 found these statements wrong:
+
+1. **"No screen claims more than was checked: Yes."** It was not so.
+   - COMPLETE could be shown although a provider had left out a payment, because one provider was enough (P6-A2).
+   - A total in a fake token got a green COMPLETE (P6-A3).
+   - Some texts named the wrong one who had refused or confirmed (P6-A4).
+   - A direct link into the demo treasury did not say that it is a demo (P6-A5).
+   - The audit of the page found 19 more problems, three of them serious: events that nobody had asked for were accepted, an old list of totals could be taken for a new one, and a block from the future made permissions look over (ADR-023).
+2. **"For all 14 disclosures, the page and the command line give the same verdict."** True, but both could be wrong in the same way, see 1.
+3. **Size.** At that time, the published site would have passed the limit of GitHub Pages in January. See P6-A1 and `reports/p6-size.json`.
+4. **"It asks two other providers for the same events. One difference, and it stops."** Since ADR-021, an event that only the published copy lost comes back from the repository, one provider may be missing, and one that is a few blocks behind is not a contradiction. An invented event still stops the job.
+5. **"The relayer's own refusal comes from a recorded answer in the browser tests."** It was seen live in the page in phase 6, in Chrome and Firefox (`reports/p6-live.json`).
+6. **The statistics.** "235 (15.6%) is the number to publish" is out of date. It is 240 of 1,573 wallets, 15.3% (testnet, excluding likely payers), at block 150,032,891.

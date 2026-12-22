@@ -2,6 +2,8 @@
 
 Automated tests use a stand-in wallet. These 14 steps check the real one. Use testnet wallets only.
 
+**When:** after `git push origin main`, once the workflow "Web app" is green in the Actions tab. Before that, the public site shows the older page, and some steps look different.
+
 **Where:** the public site, `https://monarchy712.github.io/Heimdall/`.
 
 **The treasury:** RECORDING_5, `0x967b16e95e3426A8cAC01555Ef06DA8090e99777`. It is made for this test, and no command of this project sends from it.
@@ -23,11 +25,11 @@ Automated tests use a stand-in wallet. These 14 steps check the real one. Use te
 | 6 | Switch MetaMask to "Bookkeeper" while this page is open | "This is not the treasury's wallet", and no button to end anything |
 | 7 | Still as Bookkeeper: open "Payments", click "Read amount" on a cUSDCMock payment and sign | MetaMask shows a signature request, not a transaction. Then the amount |
 | 8 | Switch to "Treasury". Open the Bookkeeper's permission, click "End this permission", and **reject** it in MetaMask | "Nothing was sent" |
-| 9 | Click it again and confirm | "Ended, confirmed by …" after some seconds. "Back to the overview" shows one permission less, without a reload |
-| 10 | Switch to "Bookkeeper". In "Payments", read **another** cUSDCMock payment | "Refused by the SDK's check of the access list" |
+| 9 | Click it again and confirm | "Ended, confirmed by …" after some seconds. Some seconds later, a line says what this account can still do. "Back to the overview" shows one permission less, without a reload |
+| 10 | Switch to "Bookkeeper". In "Payments", read **another** cUSDCMock payment. Then click "Ask Zama's network anyway" and sign | First "Refused by the SDK's check of the access list". Then "Refused by Zama's relayer". No amount appears |
 | 11 | Switch to "Treasury". End the operator without expiry, confirm, and reload the page at once | A line says that a transaction is on its way, or that it has ended. Nothing is lost |
-| 12 | "Disclose a total": as auditor, enter the address of MetaMask's own first account. Token cUSDCMock. Check the period; if the page offers a shorter one, use it. Confirm both requests | "The auditor can read the total now", and a link |
-| 13 | Switch to MetaMask's own first account and open the link. Click "Read total", then "Read amount" on one payment | COMPLETE and the total. The single payment: "Refused by the SDK's check of the access list". Right after the total is made it can say NOT CONFIRMED instead of COMPLETE, if no second provider answers: that is correct, look again after an hour |
+| 12 | "Disclose a total": as auditor, enter the address of MetaMask's own first account. Token cUSDCMock. Check the period; if the page offers a shorter one, use it. Click "Disclose this total" | MetaMask first asks for a **signature**: your wallet reads the amounts, so that the total gives none away. Then it asks for two transactions. At the end: "The auditor can read the total now", and a link |
+| 13 | Switch to MetaMask's own first account and open the link. Click "Read total", then "Read amount" on one payment | COMPLETE, and the total. The single payment: "Refused by the SDK's check of the access list". Right after the total is made, the page can say NOT CONFIRMED instead of COMPLETE, if no second provider answers. That is correct. Look again after an hour |
 | 14 | Open "Practice" with that same account, and click the button | "This wallet has no test BNB", with a link to the faucet. Afterwards, delete this browser profile |
 
 **If something differs,** write down the step, what the page said, and the transaction from MetaMask's activity list.

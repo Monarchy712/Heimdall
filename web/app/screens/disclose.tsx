@@ -373,7 +373,7 @@ function Sending({ j, reloaded }: { j: Job; reloaded: boolean }) {
         {s.of === 2 ? `Part ${s.part} of 2: ` : ""}
         {s.part === 1 && s.of === 2 ? "let the contract use these payments" : "make the total"}
       </h2>
-      <p class="small">{s.part === 1 && s.of === 2 ? "This access is permanent, but the contract has no way to pass it on." : `The total goes to ${j.scope.auditor}, and to you.`}</p>
+      <p class="small">{s.part === 1 && s.of === 2 ? "This access is permanent. The contract has no way to pass it on. But never make anyone your delegate for this contract: a delegate could read all of these payments." : `The total goes to ${j.scope.auditor}, and to you.`}</p>
       <Outcome s={s.step} what="Nothing was disclosed." />
     </section>
   );

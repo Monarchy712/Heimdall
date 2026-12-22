@@ -33,6 +33,13 @@ describe("what the audit of the page found (P6-C4)", () => {
       expect(await v.page.$eval("header", (e) => (e as HTMLElement).innerText)).not.toContain("heimdall-app.example");
     }));
 
+  // ---------------------------------------------------------------- who sees what
+  it("the page says that Zama's relayer sees who reads what, and that a delegate of the holder can read a total (P6-D2)", () =>
+    visit({ chain: company(), route: `#/a/${TREASURY}/data` }, async (v) => {
+      await v.sees("Zama's relayer sees which wallet asks for which encrypted value");
+      await v.sees("You and the auditor, and everyone whom one of you lets in");
+    }));
+
   // ---------------------------------------------------------------- one total after the other
   it("T1 the verdict of one total is never shown for another one", async () => {
     const chain = company({ later: (w) => void w.transfer("T", "client", TREASURY, E("p4")).transfer("T", "shop", TREASURY, E("p5")) });

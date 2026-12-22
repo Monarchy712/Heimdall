@@ -37,7 +37,7 @@ Wording rules: an operator with a limit is never described as able to take every
 3. **Map.** The holder's handles, then the accounts allowed on them, then the active delegates of those accounts (ADR-004).
 4. **Verify.** Compare with `persistAllowed`, `isAllowedForDecryption`, `getUserDecryptionDelegationExpirationDate`, `isHandleDelegatedForUserDecryption`, `isAccountDenied` and the token's `isOperator`, `confidentialBalanceOf` and `observer`. Then compare the event list with a provider that did not build the tape (ADR-010). Verdicts: PASS, FAIL, or INCOMPLETE when no second provider can answer.
 5. **Report.** Each entry is EXPECTED or REVIEW with a one-line reason. EXPECTED covers the holder, the token contract, the other side of each transfer, and the app that created a value, each for that value only (ADR-009), and the two parties of a disclosure the holder made: the ScopedDisclosure contract and the auditor of its total (ADR-014). The summary always says how many totals were disclosed. Everything else is REVIEW. JSON bound to a canonical hash.
-6. **Fix.** Each finding is one of three: you can end this, only someone else can, or it cannot be undone. A fix is an unsigned call that a wallet or a multisig can send. "Fixed" is said only after a provider that did not build the tape confirms it, together with what the account can still read or move by another path. No text claims to undo a permanent grant or to protect payments that were already readable.
+6. **Fix.** Each finding is one of three: you can end this, only someone else can, or it cannot be undone. A fix is an unsigned call that a wallet or a multisig can send. A permission counts as ended only after a provider that supplied no part of the history confirms it. What the account can still read or move by another path comes from a new reading of the chain, made after the fix (ADR-022). No text claims to undo a permanent grant or to protect payments that were already readable.
 
 **What a fix can and cannot do.**
 - Ending an operator or a delegation works at once, for everything from that block on.
@@ -108,10 +108,13 @@ A static page for a treasurer. It uses `cli/core` for every result and has no se
 - A refusal names who refused: the SDK's check of the access list, or Zama's relayer. A busy or broken service is never called a refusal.
 - Decrypted amounts exist only in the open tab. They are never stored, put in a link, or written to the console.
 - A link to a total holds public data only, and only our own disclosure contracts are accepted, by address.
+- An answer of a provider may hold only what was asked for: those blocks, contracts and topics, and no block from the future. Otherwise that provider is not used (ADR-023).
+- The time of a block, Zama's token list, and the decimals of a new token count only if two providers say the same (ADR-023).
+- Inside a frame of another site, the page shows only a link to itself.
 - **COMPLETE needs two providers.** The hourly job confirms the history with a second provider. For the time after it, a second provider must name the same transfers of that holder and token. If none does, the page says up to which block the payments are confirmed, and not COMPLETE. A matching balance proves only that the newest payment is known (P6-A2).
 - **A token outside Zama's list is part of the verdict,** with its address, and never green. The same if the list could not be read. Our own demo tokens are not in the list and are treated the same (P6-A3).
 - Every screen of the demo treasury starts with a line that says so (P6-A5).
-- The host and the RPC providers can see which address is looked up. The page says so.
+- The host and the RPC providers can see which address is looked up, and Zama's relayer sees who asks for which encrypted value. The page says so.
 
 ## Acceptance criteria
 1. 0 mismatches at 10+ checkpoints and 1,000+ distinct (handle, account) pairs, including pairs never granted, with at least 1 checkpoint answered by a provider that did not build the tape. The event list is cross-checked through a second, independent fetch path.

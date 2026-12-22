@@ -1,5 +1,7 @@
 # GATE 3 report
 
+> **Corrected on 23 Dec 2026.** Some statements below were wrong or are out of date. See "Corrections" at the end.
+
 > **Note, 22 Dec 2026 (P4):** the disclosures in this report are on version 1 of the contract. Check them with `npm run heimdall -- disclosure check <id> --contract 0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e`. The numbers and hashes below are from the day of the report.
 
 22 Dec 2026, chain 97, tape up to block 149,964,007. **Decision: GO.**
@@ -219,3 +221,13 @@ The full table is in `docs/PLAN.md`.
 4. Live on a RECORDING treasury: a delegate reads one unread payment, the holder revokes, the delegate fails on another unread payment. The same for the wildcard delegate and both operators.
 5. Replace broad access with a disclosure, and check it.
 6. Scan and verify again: the ended access is gone, everything else is unchanged.
+
+## Corrections (23 Dec 2026, P6)
+
+The report above is unchanged. The audit of phase 6 showed that these statements in it were wrong or too strong. The rules that hold now are in ADR-019 and `docs/SPEC.md`.
+
+1. **"The contract has lasting access and no way to use it for anyone."** The contract has no such function, but the access list has: a delegate that the holder makes **for the disclosure contract** can read every payment in every total. So can such a delegate of the payer, for the payer's payments. Heimdall now looks for these delegates and refuses. The contract cannot.
+2. **"Fewer than 2 amounts: the total would be that payment."** Two amounts are not enough either. Anybody can send an empty payment, and then the total of "2 payments" is the other one. Heimdall now reads the amounts with the holder's wallet before it makes a total.
+3. **"An amount already used for this auditor" is refused.** The contract compares encrypted values, not numbers. If a payment is paid on, the new payment has the same number and is accepted.
+4. **"`disclosure check` tells the auditor whether the total holds every payment."** At that time one provider was enough for COMPLETE, so a provider that left out a payment could cause a false COMPLETE. Since phase 6, COMPLETE needs two providers (ADR-018). Both disclosures named above were checked again and give the same result.
+5. **The statistics** (532 of 1,414 wallets, 37.6%) must not be quoted alone: most of these accounts are likely payers. See GATE4.md. The newest numbers are in `reports/stats.json`.

@@ -3,21 +3,21 @@
   "holder": "0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d",
   "asOf": {
     "chainId": 97,
-    "block": 149997019,
-    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123,
-    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
-    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
-    "events": 209703
+    "block": 150032891,
+    "blockHash": "0x66ff3137a3418b030f543fe92f019b8eec8a2ed09b072887e7a451c65f78e32a",
+    "timestamp": 1797975291,
+    "tapeSha256": "afd020e142cd208230fe36201c2112f2943573f41b4554ec7f6153063d5b830d",
+    "metaSha256": "b0fae18eaebc76bff9c5d96d4f35cd2ec71ee095595eaa5e44d7421e59084bf1",
+    "events": 224758
   },
   "live": {
-    "block": 149997019,
-    "hash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
-    "timestamp": 1797959123,
-    "newEvents": 0
+    "block": 150033000,
+    "hash": "0xddd3820a589e19630848853f40718d28aa5c11cd00c5f7c6076927143c2fb07f",
+    "timestamp": 1797975340,
+    "newEvents": 26
   },
   "verdict": "PASS",
-  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 18,612 different (handle, account) pairs, 663 of them granted, at 12 blocks, all 12 answered by a provider that did not build the tape. A second provider returned the same 193,154 ACL events.",
+  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 18,612 different (handle, account) pairs, 663 of them granted, at 13 blocks, all 13 answered by a provider that did not build the tape. A second provider returned the same 207,525 ACL events.",
   "covers": {
     "yes": [
       "Every value this address can read, and every account that ever got access to one of them, compared with the chain at each checkpoint.",
@@ -26,7 +26,9 @@
     ],
     "no": [
       "A permission on a token that has no other event of this address: if the history had lost that one event, this check would not notice.",
-      "What anybody did with an amount after reading it, and other addresses that the same person may have."
+      "What anybody did with an amount after reading it, and other addresses that the same person may have.",
+      "A copy of an amount: a contract that may use it for one transaction can compute a new value from it and open that one to others. Nothing then appears on the amount itself.",
+      "Rights that a token gives in its own code, for example agents who can move or freeze the tokens of every holder."
     ]
   },
   "states": {
@@ -186,8 +188,8 @@
         "mismatches": 0
       },
       {
-        "block": 149997019,
-        "timestamp": 1797959123,
+        "block": 150032891,
+        "timestamp": 1797975291,
         "independent": true,
         "handles": 282,
         "accounts": 66,
@@ -196,28 +198,42 @@
         "delegations": 40,
         "operators": 20,
         "balances": 1,
-        "other": 212,
+        "other": 16,
+        "mismatches": 0
+      },
+      {
+        "block": 150033000,
+        "timestamp": 1797975340,
+        "independent": true,
+        "handles": 282,
+        "accounts": 66,
+        "pairs": 18612,
+        "neverGranted": 17949,
+        "delegations": 40,
+        "operators": 20,
+        "balances": 1,
+        "other": 196,
         "mismatches": 0
       }
     ],
-    "independentCheckpoints": 12,
+    "independentCheckpoints": 13,
     "pairs": {
       "distinct": 18612,
       "granted": 663,
       "neverGranted": 17949,
-      "repeats": 204732
+      "repeats": 223344
     },
     "everyAccount": false,
-    "accountsEver": 3738,
+    "accountsEver": 3843,
     "noAnswer": []
   },
   "eventList": {
-    "aclEvents": 193154,
-    "tokenEvents": 7466,
+    "aclEvents": 207525,
+    "tokenEvents": 8044,
     "transactions": 147,
     "receiptEvents": 1310,
     "blocks": 20,
-    "blockEvents": 68,
+    "blockEvents": 73,
     "blocksIndependent": true,
     "notChecked": []
   },
@@ -225,7 +241,7 @@
   "mismatchCount": 0,
   "exposureConclusion": "3 accounts need review: 1 can read some of your transfers or balances, 2 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 20 transfer amounts. You can also read 19 values that 10 apps gave to another account first: 0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53, 0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808 and 8 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count.",
   "run": {
-    "seconds": 12,
+    "seconds": 13,
     "logCalls": 0,
     "answeredBy": {
       "149407527": "sentio",
@@ -239,19 +255,20 @@
       "149466231": "sentio",
       "149514222": "sentio",
       "149815753": "sentio",
-      "149997019": "RPC_BSC_TESTNET"
+      "150032891": "RPC_BSC_TESTNET",
+      "150033000": "RPC_BSC_TESTNET"
     },
     "eventListFrom": "RPC_BSC_TESTNET",
     "receiptsFrom": "sentio",
     "blocksFrom": "sentio",
-    "viewCalls": 202,
+    "viewCalls": 211,
     "providers": [
+      "RPC_BSC_TESTNET",
       "RPC_BSC_TESTNET_2",
-      "sentio",
-      "thirdweb"
+      "sentio"
     ]
   },
   "hashes": {
-    "report": "0xaac0df7c048e144bd013be1d15b3ae3474292d9229f232e7f7fdcc23afc6d410"
+    "report": "0xf231bbfcf1c5d5f576f0c7244cd1898b6beb63255b1c03a4107d0227420b57e9"
   }
 }

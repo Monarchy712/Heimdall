@@ -97,7 +97,7 @@ export function Overview({ view }: { view: View }) {
 
       <Group title="Can move your tokens" note="An operator can transfer tokens out of this address, up to its limit if it has one." rows={o.move} view={view} none="Nobody else, as far as this history shows." />
       {o.moveLater.length > 0 && <Group title="Can move tokens you receive later" note="You hold none of these tokens yet." rows={o.moveLater} view={view} none="" />}
-      <Group title="Can read your new payments" note="Standing permissions. They cover payments that have not happened yet." rows={o.readNew} view={view} none="Nobody has a standing permission." />
+      <Group title="Can read your new payments" note="Standing permissions. They cover payments that have not happened yet." rows={o.readNew} view={view} none="Nobody, as far as this history shows." />
       <Group title="Can read only past amounts" note="A permanent record, not an open task. Access to a single amount can never be taken back." rows={o.readPast} view={view} none="Nobody, among the amounts known to be yours." />
 
       <section class="group">
