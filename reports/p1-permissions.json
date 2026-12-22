@@ -2,14 +2,252 @@
   "chainId": 97,
   "preflight": {
     "gasPriceWei": "100000000",
-    "treasuryBalance": "0",
+    "treasuryBalance": "0.499979",
     "encryption": {
       "ok": true,
       "value": {
         "handles": 1,
         "proofBytes": 230
       },
-      "ms": 18366
+      "ms": 14793
+    }
+  },
+  "setup": {
+    "gasTxs": [
+      "0xfceaa9f01f1bc987b6d6a408cba3de4b0d21edb5892bd8e1e7d5e07ef9fdbb3f",
+      "0xaf0b8b9d659795f48f64c7d0a80b4d611db3856261dd74f0e688e5a1e5ce2580"
+    ],
+    "mintTx": "0xf831c6e61ea814fc22eff2e26c9d61c3bcc3f79207e46b65c550a9e987590b3d",
+    "approveTx": "0xf405216dc3c2e17e176c62d619c9d12ace0f602e10dce6b31ddb86c9594cacfd",
+    "wrapTx": "0x51355fe2b3cfd3f670be34875631fc5da067a524cae7fd3858e2bcfb44c753e2",
+    "sum": {
+      "address": "0x8c69d868974055d73fbf8a717c3acfa71d28385c",
+      "tx": "0x274733ce614ae6edf71c04331ed17954cd00c7aee605234dfc3aa013edee7d9f",
+      "gas": "786149"
+    },
+    "maker": {
+      "address": "0x6cbf7659f870e83e5625d4891e6a07c1d29eb530",
+      "tx": "0x475982742b95493ebf466c045214f8cb7a9c28ead460e7e8b0d6fa3a7af5e274",
+      "gas": "453712"
+    },
+    "payments": [
+      {
+        "amount": "1250000000",
+        "handle": "0x18577e31ecf856fd2dac4266606105c6c20e4784f6ff00000000000000610500",
+        "tx": "0xcdc6bef68e06322d611d88593c53fa675aa1eac9bf3e0ddb94d76c0e3b386fe9",
+        "gas": "586674"
+      },
+      {
+        "amount": "980000000",
+        "handle": "0xbda59b2ff1299bbc11cddf57326ba0666f57aa8111ff00000000000000610500",
+        "tx": "0x4ab5423aa75519d74ce8f8ab56dd0f8e05e649eed6877ee07b6d716f41c7bb31",
+        "gas": "561288"
+      },
+      {
+        "amount": "2475500000",
+        "handle": "0x54743f09a9923e3d16f5c11cd1a442febdcbf33eb3ff00000000000000610500",
+        "tx": "0x63434215e6d7eec5b07973cde3a51c243c364c407f650de96ba23fc72a4a8416",
+        "gas": "561288"
+      },
+      {
+        "amount": "310250000",
+        "handle": "0x7711e36ebb51717e80025320aa8c8d3ce6c3fdb586ff00000000000000610500",
+        "tx": "0xf09d61819467084403fb6429a2ba67f08665106f74cbcf14dcb45c1b7ec7934b",
+        "gas": "561288"
+      },
+      {
+        "amount": "1600000000",
+        "handle": "0x0b02be7555c2dc3ac3cc85c27fc70f0ed107f27852ff00000000000000610500",
+        "tx": "0xa94c6915bcc676749e72ad43312da6e43670b90997e9c126cb40b611867f92a4",
+        "gas": "561288"
+      }
+    ]
+  },
+  "a": {
+    "transferTx": "0xcdc6bef68e06322d611d88593c53fa675aa1eac9bf3e0ddb94d76c0e3b386fe9",
+    "expected": "1250000000",
+    "holder": {
+      "ok": true,
+      "value": "1250000000",
+      "ms": 5131
+    },
+    "outsider": {
+      "ok": false,
+      "error": "NotEntitledError: Account 0x14454f31F38184f869284D049F7AaeeB0A810B32 is not entitled to decrypt encrypted value 0x18577e31ecf856fd2dac4266606105c6c20e4784f6ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi",
+      "ms": 1843
+    },
+    "pass": true
+  },
+  "b": {
+    "allowedBefore": false,
+    "directAllowTx": "0x6a4bd185c524b635e554a76ab2919f56006bc829958cf2893ccebbd043e6c018",
+    "directAllowGas": "58400",
+    "multicallTx": "0xafcdcabf08138c80fb77ced5bef54869808c3a081e57f683f7fbed7a270f88f3",
+    "multicallGas": "155587",
+    "allowedAfter": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "pass": true
+  },
+  "c": {
+    "sumTx": "0xec0a2a9f69f94c2138a109ef634df6a0d5a127e6b83688ceffe9718cbbe95a5d",
+    "gas": "262429",
+    "total": "0xcdd5f9eff1abe7a5e931be49580129983cf2aa63baff00000000000000610500",
+    "expected": "6615750000",
+    "auditorTotal": {
+      "ok": true,
+      "value": "6615750000",
+      "ms": 10992
+    },
+    "auditorSingles": [
+      {
+        "ok": false,
+        "error": "NotEntitledError: Account 0xB9d3c992961B6242B9504303ccbC79a286230904 is not entitled to decrypt encrypted value 0x18577e31ecf856fd2dac4266606105c6c20e4784f6ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi",
+        "ms": 943
+      },
+      {
+        "ok": false,
+        "error": "NotEntitledError: Account 0xB9d3c992961B6242B9504303ccbC79a286230904 is not entitled to decrypt encrypted value 0xbda59b2ff1299bbc11cddf57326ba0666f57aa8111ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi",
+        "ms": 1281
+      },
+      {
+        "ok": false,
+        "error": "NotEntitledError: Account 0xB9d3c992961B6242B9504303ccbC79a286230904 is not entitled to decrypt encrypted value 0x54743f09a9923e3d16f5c11cd1a442febdcbf33eb3ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi",
+        "ms": 1283
+      },
+      {
+        "ok": false,
+        "error": "NotEntitledError: Account 0xB9d3c992961B6242B9504303ccbC79a286230904 is not entitled to decrypt encrypted value 0x7711e36ebb51717e80025320aa8c8d3ce6c3fdb586ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi",
+        "ms": 1297
+      },
+      {
+        "ok": false,
+        "error": "NotEntitledError: Account 0xB9d3c992961B6242B9504303ccbC79a286230904 is not entitled to decrypt encrypted value 0x0b02be7555c2dc3ac3cc85c27fc70f0ed107f27852ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi",
+        "ms": 1285
+      }
+    ],
+    "auditorAllowedOnSingles": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "relayer": {
+      "endpoint": "/v2/user-decrypt",
+      "fields": [
+        "handleContractPairs",
+        "requestValidity",
+        "contractsChainId",
+        "contractAddresses",
+        "userAddress",
+        "signature",
+        "extraData",
+        "publicKey"
+      ],
+      "totalAsControl": {
+        "outcome": "decrypted",
+        "httpStatus": 200,
+        "detail": "shares returned"
+      },
+      "singles": [
+        {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"d598dd92-0499-4e4e-92d9-dece2a6bea17\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x18577e31ecf856fd2dac4266606105c6c20e4784f6ff00000000000000610500 che"
+        },
+        {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"2d1ef04a-7e8c-4359-b548-57fbc3aaacf4\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xbda59b2ff1299bbc11cddf57326ba0666f57aa8111ff00000000000000610500 che"
+        },
+        {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"4f271f9f-ebb6-4f61-b698-6583624b845f\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x54743f09a9923e3d16f5c11cd1a442febdcbf33eb3ff00000000000000610500 che"
+        },
+        {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"81bb00bd-a98a-4354-87d0-4126713117ac\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x7711e36ebb51717e80025320aa8c8d3ce6c3fdb586ff00000000000000610500 che"
+        },
+        {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"b7c29f4b-bc06-4569-b835-511cc129eac6\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x0b02be7555c2dc3ac3cc85c27fc70f0ed107f27852ff00000000000000610500 che"
+        }
+      ]
+    },
+    "outsider": {
+      "ok": false,
+      "error": "NotEntitledError: Account 0x14454f31F38184f869284D049F7AaeeB0A810B32 is not entitled to decrypt encrypted value 0xcdd5f9eff1abe7a5e931be49580129983cf2aa63baff00000000000000610500 on contract 0x8C69d868974055D73fBf8a717c3ACfA71d28385c. Thi",
+      "ms": 1311
+    },
+    "callerWithoutAccess": {
+      "tx": "0xd9679695b9bf9996651f874ac04631e7cdf733494d1dbb91ff4b8f7a37185dc0",
+      "status": "reverted",
+      "reason": "ContractFunctionExecutionError: The contract function \"sumFor\" reverted. | execution reverted: 0xb4afaba818577e31ecf856fd2dac4266606105c6c20e4784f6ff00000000000000610500"
+    },
+    "pass": true
+  },
+  "d": {
+    "makeTxs": [
+      "0xf0851ba54a04272a84ba7aedbaa06da584aa4c1eef586bae394e0c5b6751bb63",
+      "0xaf66a82df5a7c3d99c0ddae96509ce74e29df54ea58767ac8411512349df9254"
+    ],
+    "allowTxs": [
+      {
+        "amounts": 100,
+        "tx": "0x95b5c3d7817f654d8dfd3d4ce94039539fdf61170838488ed9c47cf64e1b524a",
+        "gas": "3143405"
+      },
+      {
+        "amounts": 30,
+        "tx": "0xa8b4b05ce8389d2129dbd31db28d426482913b9d0ce178543e025227fc4fa1fd",
+        "gas": "964762"
+      }
+    ],
+    "results": [
+      {
+        "strategy": "sequential",
+        "largest": 31,
+        "firstFailure": 32,
+        "failure": "ContractFunctionExecutionError: The contract function \"sumFor\" reverted. | execution reverted: 0xfc344870",
+        "tx": "0x46a6eb53125554385a9a6bf370d538ceb7603192728881457e7c117724ecef87",
+        "gas": "935865",
+        "failTx": "0xaa83ec3726ffbbbc8c7af5b94b169b80dc8f34b10170ae8b97a39bcbfe735545",
+        "failStatus": "reverted"
+      },
+      {
+        "strategy": "balanced tree",
+        "largest": 124,
+        "firstFailure": 125,
+        "failure": "ContractFunctionExecutionError: The contract function \"sumFor\" reverted. | execution reverted: 0x77e3c293",
+        "tx": "0x8b65e577f6e45f8a644cf8efd2be53e41ea67d4c00e97778160fbe02564cc34b",
+        "gas": "3402766",
+        "failTx": "0x1fc2d0a67caf7cd89a73d16e8e27c4489f7590d7bb6e1df3e618843086f7fe01",
+        "failStatus": "reverted"
+      },
+      {
+        "strategy": "native FHE.sum",
+        "largest": 60,
+        "firstFailure": 61,
+        "failure": "ContractFunctionExecutionError: The contract function \"sumFor\" reverted. | execution reverted: 0xeeaf669a000000000000000000000000000000000000000000000000000000000000003d000000000000000000000000000000000000000000000000000000000000003c",
+        "tx": "0x28b5714f46215a49e3fea76ca855622cd7c369256eb524af43c22e8d05524326",
+        "gas": "856701",
+        "failTx": "0xbdee908f328d4c9b61c568ddacf048e17ce386d5441fe2376abc9088adb52648",
+        "failStatus": "reverted"
+      }
+    ],
+    "safeBatch": {
+      "size": 100,
+      "strategy": "balanced tree",
+      "tx": "0x231f04841261f4c26edc8074dad9656ed100f0d407ce760535108b21ed5efadc",
+      "gas": "2769994"
     }
   }
 }

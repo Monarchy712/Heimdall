@@ -27,8 +27,12 @@ const WRAPPER = parseAbi([
   "function confidentialTransfer(address to, bytes32 encryptedAmount, bytes inputProof) returns (bytes32)",
 ]);
 
+// forge/interfaces/ICleartextHCULimit.sol:21-22 and IFHEVMExecutor.sol, so that a refusal has a name
+const LIMIT_ERRORS = parseAbi(["error HCUTransactionLimitExceeded()", "error HCUTransactionDepthLimitExceeded()", "error HCUBlockLimitExceeded()", "error FHECollectionSizeInvalid(uint256 size, uint256 limit)"]);
+
 loadDotEnv();
-const url = rpcUrlFromEnv();
+rpcUrlFromEnv(); // registers the first URL as a secret too
+const url = rpcUrlFromEnv(process.env.RPC_BSC_TESTNET_2 ? "RPC_BSC_TESTNET_2" : "RPC_BSC_TESTNET");
 const transport = http(url, { retryCount: 5, retryDelay: 500, timeout: 30_000 });
 const pub = createPublicClient({ chain: CHAIN.viem, transport });
 const account = (r: Role) => {
@@ -48,6 +52,8 @@ function sdkFor(r: Role): ZamaSDK {
 
 const evidence: Record<string, any> = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { chainId: CHAIN.id };
 const save = (step: string, v: unknown) => {
+  // Re-read first: two steps may run at the same time.
+  if (existsSync(OUT)) Object.assign(evidence, JSON.parse(readFileSync(OUT, "utf8")));
   evidence[step] = v;
   writeJson(OUT, evidence);
   console.log(redact(JSON.stringify({ [step]: v }, (_k, x) => (typeof x === "bigint" ? x.toString() : x), 2)));
@@ -80,6 +86,35 @@ const timed = async <T>(f: () => Promise<T>) => {
 const decrypt = (r: Role, handle: Hex, contract: Address) => timed(async () => (await sdkFor(r).decryption.decryptValues([{ encryptedValue: handle, contractAddress: contract }]))[handle]);
 const decryptAs = (r: Role, delegator: Address, handle: Hex, contract: Address) =>
   timed(async () => (await sdkFor(r).decryption.delegatedDecryptValues([{ encryptedValue: handle, contractAddress: contract }], delegator))[handle]);
+/**
+ * Decrypt through the SDK while recording the signed relayer request, so it can be sent again with other amounts.
+ * The signature covers contracts, key and time window, not the amounts. This bypasses the SDK's own checks, so a refusal
+ * is the network's answer.
+ */
+async function captured(r: Role, handle: Hex, contract: Address, o: { contracts?: Address[]; delegator?: Address } = {}) {
+  const sdk = sdkFor(r);
+  const realFetch = globalThis.fetch;
+  let req: { url: string; init: RequestInit } | undefined;
+  globalThis.fetch = (async (u: any, init?: RequestInit) => {
+    const link = String(u?.url ?? u);
+    if (init?.method === "POST" && link.includes("user-decrypt")) req = { url: link, init: { ...init } };
+    return realFetch(u, init);
+  }) as typeof fetch;
+  try {
+    const result = await timed(async () => {
+      if (o.contracts) await sdk.permits.grantPermit(o.contracts);
+      const input = [{ encryptedValue: handle, contractAddress: contract }];
+      return (o.delegator ? await sdk.decryption.delegatedDecryptValues(input, o.delegator) : await sdk.decryption.decryptValues(input))[handle];
+    });
+    const swap = (h: Hex, c: Address) => {
+      if (!req) throw new Error("no relayer request was recorded");
+      return relay(req, JSON.stringify({ ...JSON.parse(String(req.init.body)), handleContractPairs: [{ handle: h, contractAddress: c }] }));
+    };
+    return { result, swap, endpoint: req ? new URL(req.url).pathname : null, fields: req ? Object.keys(JSON.parse(String(req.init.body))) : [] };
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
 const allowed = (h: Hex, a: Address) => pub.readContract({ ...ACL, functionName: "persistAllowed", args: [h, a] });
 const need = (step: string) => {
   if (!evidence[step]) throw new Error(`run step "${step}" first`);
@@ -103,24 +138,33 @@ const steps: Record<string, () => Promise<void>> = {
     save("preflight", { gasPriceWei: gasPrice, treasuryBalance: formatEther(balance), encryption: enc });
   },
 
-  /** Gas for the payer, test tokens, two contracts, and five confidential payments to the treasury. */
+  /** Gas for the other wallets, test tokens, two contracts, and five confidential payments to the treasury. */
   async setup() {
-    const gas = await send("TREASURY", addr("PAYER"), "0x", parseEther("0.01"));
     const total = 10_000_000_000n;
-    const mint = await send("PAYER", CHAIN.USDCMock, encodeFunctionData({ abi: ERC20, functionName: "mint", args: [addr("PAYER"), total] }));
-    const approve = await send("PAYER", CHAIN.USDCMock, encodeFunctionData({ abi: ERC20, functionName: "approve", args: [TOKEN, total] }));
-    const wrap = await send("PAYER", TOKEN, encodeFunctionData({ abi: WRAPPER, functionName: "wrap", args: [addr("PAYER"), total] }));
-    const [sum, maker] = [await deploy("SumSpike"), await deploy("HandleMaker")];
-    const sdk = sdkFor("PAYER");
-    const payments = [];
-    for (const amount of PAYMENTS) {
-      const e = await sdk.encrypt({ values: [{ value: amount, type: "euint64" }], contractAddress: TOKEN, userAddress: addr("PAYER") });
-      const r = await send("PAYER", TOKEN, encodeFunctionData({ abi: WRAPPER, functionName: "confidentialTransfer", args: [addr("TREASURY"), e.encryptedValues[0] as Hex, e.inputProof] }));
-      const t = r.logs.filter((l) => l.address.toLowerCase() === TOKEN.toLowerCase()).map((l) => decodeTokenLog(l as never)).find((x) => x?.kind === "transfer");
-      if (t?.kind !== "transfer") throw new Error(`no transfer event in ${r.transactionHash}`);
-      payments.push({ amount, handle: t.amount, tx: r.transactionHash, gas: r.gasUsed });
-    }
-    save("setup", { gasTx: gas.transactionHash, mintTx: mint.transactionHash, approveTx: approve.transactionHash, wrapTx: wrap.transactionHash, sum, maker, payments });
+    const code = [artifact("SumSpike"), artifact("HandleMaker")];
+    if (code.length !== 2) throw new Error("run forge build first");
+    const gasPayer = await send("TREASURY", addr("PAYER"), "0x", parseEther("0.02"));
+    const treasurySide = (async () => {
+      const gasOutsider = await send("TREASURY", addr("OUTSIDER"), "0x", parseEther("0.005"));
+      return { gasOutsider, sum: await deploy("SumSpike"), maker: await deploy("HandleMaker") };
+    })();
+    const payerSide = (async () => {
+      const mint = await send("PAYER", CHAIN.USDCMock, encodeFunctionData({ abi: ERC20, functionName: "mint", args: [addr("PAYER"), total] }));
+      const approve = await send("PAYER", CHAIN.USDCMock, encodeFunctionData({ abi: ERC20, functionName: "approve", args: [TOKEN, total] }));
+      const wrap = await send("PAYER", TOKEN, encodeFunctionData({ abi: WRAPPER, functionName: "wrap", args: [addr("PAYER"), total] }));
+      // One proof can cover several values, and each transfer uses one of them.
+      const e = await sdkFor("PAYER").encrypt({ values: PAYMENTS.map((value) => ({ value, type: "euint64" as const })), contractAddress: TOKEN, userAddress: addr("PAYER") });
+      const payments = [];
+      for (const [k, amount] of PAYMENTS.entries()) {
+        const r = await send("PAYER", TOKEN, encodeFunctionData({ abi: WRAPPER, functionName: "confidentialTransfer", args: [addr("TREASURY"), e.encryptedValues[k] as Hex, e.inputProof] }));
+        const t = r.logs.filter((l) => l.address.toLowerCase() === TOKEN.toLowerCase()).map((l) => decodeTokenLog(l as never)).find((x) => x?.kind === "transfer");
+        if (t?.kind !== "transfer") throw new Error(`no transfer event in ${r.transactionHash}`);
+        payments.push({ amount, handle: t.amount, tx: r.transactionHash, gas: r.gasUsed });
+      }
+      return { mint, approve, wrap, payments };
+    })();
+    const [t, p] = await Promise.all([treasurySide, payerSide]);
+    save("setup", { gasTxs: [gasPayer.transactionHash, t.gasOutsider.transactionHash], mintTx: p.mint.transactionHash, approveTx: p.approve.transactionHash, wrapTx: p.wrap.transactionHash, sum: t.sum, maker: t.maker, payments: p.payments });
   },
 
   /** (a) The holder decrypts an amount it received; an unrelated wallet cannot. */
@@ -150,43 +194,77 @@ const steps: Record<string, () => Promise<void>> = {
     const r = await send("TREASURY", sum.address, encodeFunctionData({ abi, functionName: "sumFor", args: [payments.map((p: { handle: Hex }) => p.handle), addr("AUDITOR"), 1] }));
     const total = (parseEventLogs({ abi, logs: r.logs, eventName: "Total" })[0] as unknown as { args: { total: Hex } }).args.total;
     const expected = PAYMENTS.reduce((x, y) => x + y, 0n);
-    const auditorTotal = await decrypt("AUDITOR", total, sum.address);
-    const singles = [];
-    for (const p of payments) singles.push(await decrypt("AUDITOR", p.handle, TOKEN));
-    const outsider = await decrypt("OUTSIDER", total, sum.address);
-    save("c", { sumTx: r.transactionHash, gas: r.gasUsed, total, expected, auditorTotal, auditorSingles: singles, outsider, pass: auditorTotal.ok && String(auditorTotal.value) === String(expected) && singles.every((s) => !s.ok) && !outsider.ok });
+    const auditor = await captured("AUDITOR", total, sum.address, { contracts: [sum.address, TOKEN] });
+    const auditorTotal = auditor.result;
+    const relayer = [];
+    for (const p of payments) relayer.push(await auditor.swap(p.handle, TOKEN));
+    const relayerControl = await auditor.swap(total, sum.address); // the same request shape works for the total
+    const [outsider, ...singles] = await Promise.all([
+      decrypt("OUTSIDER", total, sum.address),
+      ...payments.map((p: { handle: Hex }) => decrypt("AUDITOR", p.handle, TOKEN)),
+    ]);
+    const auditorAllowed = await Promise.all(payments.map((p: { handle: Hex }) => allowed(p.handle, addr("AUDITOR"))));
+    // An outsider asks the contract to total the treasury's payments for the outsider's own eyes.
+    const steal = encodeFunctionData({ abi, functionName: "sumFor", args: [payments.map((p: { handle: Hex }) => p.handle), addr("OUTSIDER"), 1] });
+    const simulated = await timed(() => pub.simulateContract({ address: sum.address, abi, functionName: "sumFor", args: [payments.map((p: { handle: Hex }) => p.handle), addr("OUTSIDER"), 1], account: addr("OUTSIDER") }));
+    const refused = await send("OUTSIDER", sum.address, steal, 0n, 1_000_000n);
+    save("c", {
+      sumTx: r.transactionHash, gas: r.gasUsed, total, expected, auditorTotal, auditorSingles: singles, auditorAllowedOnSingles: auditorAllowed,
+      relayer: { endpoint: auditor.endpoint, fields: auditor.fields, totalAsControl: relayerControl, singles: relayer }, outsider,
+      callerWithoutAccess: { tx: refused.transactionHash, status: refused.status, reason: simulated.ok ? "NOT REFUSED" : simulated.error },
+      pass: relayerControl.outcome === "decrypted" && relayer.length === payments.length && relayer.every((x) => x.outcome === "refused") && auditorTotal.ok && String(auditorTotal.value) === String(expected) && singles.length === payments.length && singles.every((s) => !s.ok) && auditorAllowed.every((x) => !x) && !outsider!.ok && refused.status === "reverted" && !simulated.ok,
+    });
   },
 
-  /** (d) Largest sum per transaction for each strategy: search with eth_call, then send the largest one for real. */
+  /**
+   * (d) Largest sum per transaction for each strategy. The search uses eth_call, then the largest size and the first
+   * failing size are sent for real. PAYER sends, so this can run beside (c).
+   */
   async d() {
     const { sum, maker } = need("setup");
     const N = 130;
+    const SAFE = 100;
+    const m = artifact("HandleMaker").abi;
     const handles: Hex[] = [];
     const makeTxs: Hex[] = [];
-    for (let i = 0; i < N; i += 26) {
-      const values = Array.from({ length: Math.min(26, N - i) }, (_, k) => BigInt(1_000 + i + k));
-      const m = artifact("HandleMaker").abi;
-      const r = await send("TREASURY", maker.address, encodeFunctionData({ abi: m, functionName: "make", args: [values, sum.address] }));
+    for (let i = 0; i < N; i += 65) {
+      const values = Array.from({ length: Math.min(65, N - i) }, (_, k) => BigInt(1_000 + i + k));
+      const r = await send("PAYER", maker.address, encodeFunctionData({ abi: m, functionName: "make", args: [values, addr("PAYER")] }));
       handles.push(...(parseEventLogs({ abi: m, logs: r.logs, eventName: "Made" })[0] as unknown as { args: { amounts: Hex[] } }).args.amounts);
       makeTxs.push(r.transactionHash);
     }
-    const { abi } = artifact("SumSpike");
-    const data = (n: number, s: number) => encodeFunctionData({ abi, functionName: "sumFor", args: [handles.slice(0, n), addr("AUDITOR"), s] });
-    const results = [];
-    for (const [s, name] of ["sequential", "balanced tree", "native FHE.sum"].entries()) {
-      const fits = async (n: number) => (await timed(() => pub.call({ account: addr("TREASURY"), to: sum.address, data: data(n, s) }))).ok;
-      let lo = 1;
-      let hi = N + 1;
-      while (hi - lo > 1) {
-        const mid = (lo + hi) >> 1;
-        if (await fits(mid)) lo = mid;
-        else hi = mid;
-      }
-      const ok = await send("TREASURY", sum.address, data(lo, s));
-      const fail = await timed(() => pub.call({ account: addr("TREASURY"), to: sum.address, data: data(hi, s) }));
-      results.push({ strategy: name, largest: lo, tx: ok.transactionHash, gas: ok.gasUsed, firstFailure: hi, failure: fail.ok ? null : fail.error });
+    // The real flow: the owner allows every amount to the contract, 100 in one transaction and then the rest.
+    const allowTxs = [];
+    for (const part of [handles.slice(0, SAFE), handles.slice(SAFE)]) {
+      const calls = part.map((h) => encodeFunctionData({ abi: ACL_ABI, functionName: "allow", args: [h, sum.address] }));
+      const r = await send("PAYER", CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "multicall", args: [calls] }));
+      allowTxs.push({ amounts: part.length, tx: r.transactionHash, gas: r.gasUsed });
     }
-    save("d", { makeTxs, results });
+    const abi = [...artifact("SumSpike").abi, ...LIMIT_ERRORS];
+    const args = (n: number, s: number) => [handles.slice(0, n), addr("AUDITOR"), s] as const;
+    const data = (n: number, s: number) => encodeFunctionData({ abi, functionName: "sumFor", args: args(n, s) });
+    const sim = (n: number, s: number) => timed(() => pub.simulateContract({ address: sum.address, abi, functionName: "sumFor", args: args(n, s), account: addr("PAYER") }));
+    const found = await Promise.all(
+      ["sequential", "balanced tree", "native FHE.sum"].map(async (strategy, s) => {
+        let lo = 1;
+        let hi = N + 1;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if ((await sim(mid, s)).ok) lo = mid;
+          else hi = mid;
+        }
+        const f = await sim(hi, s);
+        return { strategy, s, largest: lo, firstFailure: hi, failure: f.ok ? "none" : f.error };
+      }),
+    );
+    const results = [];
+    for (const { s, ...f } of found) {
+      const ok = await send("PAYER", sum.address, data(f.largest, s));
+      const bad = f.firstFailure <= N ? await send("PAYER", sum.address, data(f.firstFailure, s), 0n, 15_000_000n) : null;
+      results.push({ ...f, tx: ok.transactionHash, gas: ok.gasUsed, failTx: bad?.transactionHash, failStatus: bad?.status });
+    }
+    const safe = await send("PAYER", sum.address, data(SAFE, 1));
+    save("d", { makeTxs, allowTxs, results, safeBatch: { size: SAFE, strategy: "balanced tree", tx: safe.transactionHash, gas: safe.gasUsed } });
   },
 
   /** (e) Delegate, decrypt, revoke, then try again: through the SDK, and by sending the old permit to the relayer. */
