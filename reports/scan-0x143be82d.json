@@ -249,6 +249,42 @@
       ]
     },
     {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 183,
+        "balances": 183,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 361
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It is the contract of another token you have used or received (cUSDCMock), and it can read 361 app values. That is normal if you used the two together. If you do not know this token, look closer.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 361
+          },
+          "via": [],
+          "example": {
+            "handle": "0x9b23613e70324f459a6a643fd54cca958e07bd4524ff00000000000000610500",
+            "block": 149196168,
+            "tx": "0x9ac92eb38e8d95f97f07d11b7311b15da8240c0e601c615210dc4de623ecbd50"
+          }
+        }
+      ]
+    },
+    {
       "account": "0xD95563a3752663aaB4887efDEA296c0016504E0A",
       "kind": "contract",
       "level": "REVIEW",
@@ -3570,26 +3606,6 @@
       "reasons": []
     },
     {
-      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
-      "kind": "contract",
-      "level": "EXPECTED",
-      "roles": [
-        "token"
-      ],
-      "expected": {
-        "amounts": 183,
-        "balances": 183,
-        "appValues": 361
-      },
-      "review": {
-        "amounts": 0,
-        "balances": 0,
-        "appValues": 0
-      },
-      "currentBalanceOf": [],
-      "reasons": []
-    },
-    {
       "account": "0xbF7e89cCcE52C42001696347BaEFb12790EB324D",
       "kind": "contract",
       "level": "EXPECTED",
@@ -5294,14 +5310,21 @@
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
-    "needReview": 3,
+    "needReview": 4,
     "canMove": 0,
-    "canRead": 3,
-    "expectedAccounts": 184,
-    "publicValues": 0,
-    "conclusion": "3 accounts need review: 3 can read your amounts."
+    "canReadPayments": 0,
+    "canReadCurrentBalance": 0,
+    "canReadOnlyAppValues": 4,
+    "canReadNothingYet": 0,
+    "expectedAccounts": 183,
+    "publicValues": {
+      "amounts": 0,
+      "balances": 0,
+      "appValues": 0
+    },
+    "conclusion": "4 accounts need review: 4 can read only values that apps made for you, none of your transfers or balances."
   },
   "hashes": {
-    "report": "0xbaac94f2f2e755ab027ef3b92918ecc53d96829594f2e14f75759d7e2cb0119b"
+    "report": "0xbda97be12c726e7db50172a61a1f115ada24a72bb1605dc400403cf94889c9ae"
   }
 }

@@ -42,7 +42,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P3-A4 Full verdict offline for every event type: `cli/test/verdict.test.ts` (A4), 7 kinds of event, 4 changes each; one limit documented in ADR-012
 - [x] P3-A5 Distinct pairs apart from repeats: `cli/test/verdict.test.ts` (A5)
 - [x] P3-A6 `heimdall stats`: `cli/test/stats.test.ts`, `reports/stats.json` (1,380 wallets, ours left out through `data/labels.json`)
-- [ ] P3-A7 LICENSE, rerun at the old block, corrections in GATE2.md
+- [x] P3-A7 LICENSE, rerun at the old block (5 of 5 PASS, 0 mismatches), corrections in GATE2.md
 - [ ] P3-B1 `ScopedDisclosure`: open, add, close
 - [ ] P3-B2 Every refusal rule
 - [ ] P3-B3 No way to re-share

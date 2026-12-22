@@ -2,6 +2,8 @@
 
 22 Dec 2026, chain 97, pinned block 149,947,527. **Decision: GO.**
 
+> **Corrected on 22 Dec 2026.** Some statements below were wrong. See "Corrections" at the end.
+
 Everything below comes from the saved reports in `reports/`. Nobody's keys or amounts were needed: Heimdall only sees who has access, never the amounts.
 
 ## Does the rebuild match the chain?
@@ -86,3 +88,59 @@ These are testnet accounts, so read them as examples of patterns, not as real tr
 ## Next: P3
 
 The tasks are in `docs/PLAN.md`. Two rules are new, both found while preparing it: a disclosure needs at least two different amounts, because the "total" of one amount is that transfer's own handle, and an amount can be in only one disclosure per auditor, because subtracting two totals reveals a transfer.
+
+## Corrections (22 Dec 2026, after an outside review)
+
+The report above is unchanged. These statements in it were wrong or misleading. Everything was run again **at the same pinned block, 149,947,527, on the same tape**, so every difference below comes from the code.
+
+1. **The 20 whole blocks were not checked by the second provider.** They were compared with the provider that built the tape, so that column proved nothing new. They now come from Sentio, which did not build it.
+2. **Only 1 of 12 blocks per holder had an independent answer about the state,** and only because the pinned block was recent. An hour later it would have been 0 of 12, still with PASS. Now `verify` extends the event list to a recent block and adds a check there, two keyless public endpoints answer for old blocks, and without an independent answer the verdict is INCOMPLETE (ADR-012).
+3. **The classifier had a hole.** Any contract that had ever sent the holder a token was "expected" on all of the holder's values. An attacker could give itself access to a real amount, send one fake transfer, and turn "1 account needs review" into "Nothing needs review". A token is now expected only on its own values. Of 1,380 real wallets, 49 changed, and 5 of those had looked clean.
+4. **The headline said "can read your amounts" about accounts that read only values made by apps.** The three kinds are now counted apart: transfers and balances, the current balance, app values.
+5. **The pair counts were repeats.** 12.4 million counted the same pairs once per block. The table below gives different pairs, and repeats on their own.
+6. **Tamper tests covered one grant only.** All 7 kinds of event are now tested against the full verdict, with all 4 changes each (`cli/test/verdict.test.ts`).
+
+### `verify` again
+
+| Holder | Verdict | Different pairs | Granted | Never granted | Repeats at other blocks | Blocks answered independently | ACL events | Token events | Receipts | Mismatches | Time |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `0x45f1445c…` | **PASS** | 981,360 | 663 | 980,697 | 223,344 | 13 of 13 | 175,501 | 6,592 | 147 | 0 | 72 s |
+| `0xf2fa17aa…` | **PASS** | 60,844 | 1,510 | 59,334 | 730,128 | 12 of 13 | 174,210 | 6,995 | 236 | 0 | 266 s |
+| `0x143be82d…` | **PASS** | 835,486 | 5,979 | 829,507 | 10,025,832 | 13 of 13 | 174,210 | 6,520 | 910 | 0 | 420 s |
+| `0xdcc2680d…` | **PASS** | 2,214 | 86 | 2,128 | 26,568 | 13 of 13 | 174,210 | 6,520 | 24 | 0 | 11 s |
+| `0xe503ee57…` | **PASS** | 37,595 | 1,101 | 36,494 | 451,140 | 13 of 13 | 174,210 | 6,520 | 134 | 0 | 73 s |
+
+- The event counts are higher than above because each run also covers about 12,000 blocks after the pinned one.
+- For `0xf2fa17aa…`, both public endpoints failed at one old block, so the tape's builder answered there. The report says so.
+
+### Scan hashes, old and new
+
+| Holder | Before | Now |
+|---|---|---|
+| `0x45f1445c…` | `0xb40dd705b938c2bd27b824bd1ed2df6b3373ae91b744a8064ab58e45924f3284` | `0x3b6c84013011d12c7e7eaced3e766ba7cd6b538647d6ffa82c10aaafd2d1e62d` |
+| `0xf2fa17aa…` | `0x0f586ba2f8ab57e464754ef86478d5e1ce780e9f73c3c871a1968f2d1150afc7` | `0x68f9e0348d9176b23e569dca84323ac05d6c22d9f9cce715e5779f8867f254f7` |
+| `0x143be82d…` | `0xbaac94f2f2e755ab027ef3b92918ecc53d96829594f2e14f75759d7e2cb0119b` | `0xbda97be12c726e7db50172a61a1f115ada24a72bb1605dc400403cf94889c9ae` |
+| `0xdcc2680d…` | `0x3ca84f66e33d8ecfe4117556b7dbcf69031af4ebe3e23890e697008f01b98c87` | `0x3fd9dd0ffc9d3a85ac53d02db1f26180aa43f3d928f7efc7a8445ca27e635ce7` |
+| `0xe503ee57…` | `0x7aaebcb1881cfe54bb439036070be217e7195bf1b04929cb91b132db6a7a58c1` | `0xe359c500f282c1d861f7af6f0570ab46ca050e40e342ad02c6e3ac8627d42fbf` |
+
+### Headlines, old and new
+
+| Holder | Before | Now |
+|---|---|---|
+| `0x45f1445c…` | 3 accounts need review: 3 can read your amounts. 20 of your amounts are public. | 3 accounts need review: 1 can read some of your transfers or balances, 2 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 20 transfer amounts. |
+| `0xf2fa17aa…` | 21 accounts need review: 10 can move your tokens, 16 can read your amounts. 29 of your amounts are public. | 23 accounts need review: 10 can move your tokens, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 2 transfer amounts, 27 app values. |
+| `0x143be82d…` | 3 accounts need review: 3 can read your amounts. | 4 accounts need review: 4 can read only values that apps made for you, none of your transfers or balances. |
+| `0xdcc2680d…` | 3 accounts need review: 1 can move your tokens, 2 can read your amounts. 6 of your amounts are public. | 3 accounts need review: 1 can move your tokens, 2 can read some of your transfers or balances (2 of them a current balance). Public for everyone: 6 transfer amounts. |
+| `0xe503ee57…` | 11 accounts need review: 11 can read your amounts. | 11 accounts need review: 11 can read some of your transfers or balances. |
+
+### Verify hashes, old and new
+
+A verify report now includes a recent block, so its hash is new on every run. Use the scan hashes to check that a clone gives the same result.
+
+| Holder | Before | Now |
+|---|---|---|
+| `0x45f1445c…` | `0xb145ef38333c3d1f4ef9bfaf253b8fa76d5c87f650bf9f730e97cc0bb4da3fe3` | `0x68e67973202fbec280dd0752564d42ebf6a28ea1cf2b7f47ad106b7a60cfd53d` |
+| `0xf2fa17aa…` | `0xa67e7befff2f8569ff37630c250973cef6edbf4fc031ca46707aa7abf5234742` | `0x2a16a7c6d0e4feb2bec70d24e939efd920c489dc193951383c71a0133fa1b338` |
+| `0x143be82d…` | `0x7eb7cf0fa3c7f2aac2dfddd38ef8d9564b24c3acd5ea25bdff965c97622da58a` | `0x4b3c5374756f7ae919a84b85310dcd82074e549302a71a73770a82e8bac6d223` |
+| `0xdcc2680d…` | `0x91ec5c2a8b739ee5aea053132de84253cef19efca4ed023a66a2363f2dc3de2a` | `0xcfb7bc90f17e8626f2b7f83c3f464b32b51a5f18b8ed3a370309b9d2d40cd2b0` |
+| `0xe503ee57…` | `0x01a80de23cbd782c6cd4fde2f6f2c4024f3bb7946630f89de1cf24296d491808` | `0x9c2fa919e0fcfae25f432e00277e6b0038efb9f2ded9ffb1f5becc9f5a5fe022` |

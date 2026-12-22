@@ -587,12 +587,19 @@
   "summary": {
     "needReview": 11,
     "canMove": 0,
-    "canRead": 11,
+    "canReadPayments": 11,
+    "canReadCurrentBalance": 0,
+    "canReadOnlyAppValues": 0,
+    "canReadNothingYet": 0,
     "expectedAccounts": 7,
-    "publicValues": 0,
-    "conclusion": "11 accounts need review: 11 can read your amounts."
+    "publicValues": {
+      "amounts": 0,
+      "balances": 0,
+      "appValues": 0
+    },
+    "conclusion": "11 accounts need review: 11 can read some of your transfers or balances."
   },
   "hashes": {
-    "report": "0x7aaebcb1881cfe54bb439036070be217e7195bf1b04929cb91b132db6a7a58c1"
+    "report": "0xe359c500f282c1d861f7af6f0570ab46ca050e40e342ad02c6e3ac8627d42fbf"
   }
 }

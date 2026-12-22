@@ -1220,6 +1220,57 @@
       ]
     },
     {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 46,
+        "balances": 50,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 2
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It is the contract of another token you have used or received (cUSDCMock), and it can read 1 app value. That is normal if you used the two together. If you do not know this token, look closer.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 1
+          },
+          "via": [],
+          "example": {
+            "handle": "0x9c13c85296f2854575fef9e2a7ec20965035e2c443ff00000000000000610500",
+            "block": 149065694,
+            "tx": "0x06ee868f57e3864ce7e8c04a5cddf8ff6dea80361f6165f6fb7541d39e2a0b38"
+          }
+        },
+        {
+          "code": "you-allowed",
+          "text": "It is the contract of another token you have used or received (cUSDCMock), and it can read 1 app value. That is normal if you used the two together. If you do not know this token, look closer.",
+          "count": {
+            "amounts": 0,
+            "balances": 0,
+            "appValues": 1
+          },
+          "via": [],
+          "example": {
+            "handle": "0xac29f47d2f983a4e82104fcae6514fa51cdfeb88fe0000000000000000610500",
+            "block": 149337715,
+            "tx": "0x66f8ccccd38f234c4902af450f3111be9c3bf4d04a5c8d9c9a77def3579c8743"
+          }
+        }
+      ]
+    },
+    {
       "account": "0x06a498fBb1f9d8D4EB6EF8E39eE33BC029fb0d16",
       "kind": "contract",
       "level": "REVIEW",
@@ -1251,6 +1302,42 @@
             "handle": "0x760776de7d91e27fd3784679dcf4973aecf9657bccff00000000000000610500",
             "block": 149146024,
             "tx": "0x9667df923982b99ba8b5940859fdf9aecce493251fc8ea07e0899c67c5615373"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x3a72dc1211F4E856C0D227658B69437409586803",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 9,
+        "balances": 10,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 1,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It is the contract of another token you have used or received (cMSFT), and it can read 1 balance. That is normal if you used the two together. If you do not know this token, look closer.",
+          "count": {
+            "amounts": 0,
+            "balances": 1,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x801ea8b7983fdb589255edc9823c4ad012b309e1f5ff00000000000000610500",
+            "block": 148963111,
+            "tx": "0x3f4fe405a358118a953e9435f97018cdbdf520acb431d93515bbb12bbeceabcc"
           }
         }
       ]
@@ -1518,26 +1605,6 @@
       "expected": {
         "amounts": 2,
         "balances": 2,
-        "appValues": 0
-      },
-      "review": {
-        "amounts": 0,
-        "balances": 0,
-        "appValues": 0
-      },
-      "currentBalanceOf": [],
-      "reasons": []
-    },
-    {
-      "account": "0x3a72dc1211F4E856C0D227658B69437409586803",
-      "kind": "contract",
-      "level": "EXPECTED",
-      "roles": [
-        "token"
-      ],
-      "expected": {
-        "amounts": 9,
-        "balances": 11,
         "appValues": 0
       },
       "review": {
@@ -1969,26 +2036,6 @@
       "reasons": []
     },
     {
-      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
-      "kind": "contract",
-      "level": "EXPECTED",
-      "roles": [
-        "token"
-      ],
-      "expected": {
-        "amounts": 46,
-        "balances": 50,
-        "appValues": 2
-      },
-      "review": {
-        "amounts": 0,
-        "balances": 0,
-        "appValues": 0
-      },
-      "currentBalanceOf": [],
-      "reasons": []
-    },
-    {
       "account": "0xc80b62C50C285877040AC6Bb35E15406c7330287",
       "kind": "contract",
       "level": "EXPECTED",
@@ -2209,14 +2256,21 @@
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
-    "needReview": 21,
+    "needReview": 23,
     "canMove": 10,
-    "canRead": 16,
-    "expectedAccounts": 34,
-    "publicValues": 29,
-    "conclusion": "21 accounts need review: 10 can move your tokens, 16 can read your amounts. 29 of your amounts are public."
+    "canReadPayments": 8,
+    "canReadCurrentBalance": 1,
+    "canReadOnlyAppValues": 10,
+    "canReadNothingYet": 0,
+    "expectedAccounts": 32,
+    "publicValues": {
+      "amounts": 2,
+      "balances": 0,
+      "appValues": 27
+    },
+    "conclusion": "23 accounts need review: 10 can move your tokens, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 2 transfer amounts, 27 app values."
   },
   "hashes": {
-    "report": "0x0f586ba2f8ab57e464754ef86478d5e1ce780e9f73c3c871a1968f2d1150afc7"
+    "report": "0x68f9e0348d9176b23e569dca84323ac05d6c22d9f9cce715e5779f8867f254f7"
   }
 }

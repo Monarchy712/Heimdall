@@ -47,6 +47,9 @@
         "balances": 19,
         "appValues": 0
       },
+      "currentBalanceOf": [
+        "cUSDCMock"
+      ],
       "reason": "You let it decrypt everything you can read on cUSDCMock, until 2027-01-20 09:12 UTC: 19 amounts and 19 balances so far.",
       "set": {
         "block": 149742436,
@@ -65,6 +68,9 @@
         "balances": 19,
         "appValues": 0
       },
+      "currentBalanceOf": [
+        "cUSDCMock"
+      ],
       "reason": "You let it decrypt everything you can read on cUSDCMock, until 2027-01-20 01:07 UTC: 19 amounts and 19 balances so far.",
       "set": {
         "block": 149677968,
@@ -178,12 +184,19 @@
   "summary": {
     "needReview": 3,
     "canMove": 1,
-    "canRead": 2,
+    "canReadPayments": 2,
+    "canReadCurrentBalance": 2,
+    "canReadOnlyAppValues": 0,
+    "canReadNothingYet": 0,
     "expectedAccounts": 3,
-    "publicValues": 6,
-    "conclusion": "3 accounts need review: 1 can move your tokens, 2 can read your amounts. 6 of your amounts are public."
+    "publicValues": {
+      "amounts": 6,
+      "balances": 0,
+      "appValues": 0
+    },
+    "conclusion": "3 accounts need review: 1 can move your tokens, 2 can read some of your transfers or balances (2 of them a current balance). Public for everyone: 6 transfer amounts."
   },
   "hashes": {
-    "report": "0x3ca84f66e33d8ecfe4117556b7dbcf69031af4ebe3e23890e697008f01b98c87"
+    "report": "0x3fd9dd0ffc9d3a85ac53d02db1f26180aa43f3d928f7efc7a8445ca27e635ce7"
   }
 }

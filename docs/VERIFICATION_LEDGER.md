@@ -54,6 +54,8 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 - **It had a second bad spell on 22 Dec**, during GATE 1, and failed `heimdall rpc probe` again.
 - **`RPC_BSC_TESTNET_2` (NodeReal) passed the same history check** and serves 50,000 blocks per log call, so a full scan takes 204 calls.
 
+- **Two keyless public endpoints of other companies keep full state** (31 URLs asked, 22 Dec 2026): `bsc-testnet.rpc.sentio.xyz` and `97.rpc.thirdweb.com`. Both return the ACL's code at its deploy block and none one block earlier, run a contract at block 142,000,000, and serve old receipts and block receipts. Sentio takes about 2,000 access checks per call, thirdweb 8,000. thirdweb limits log queries to 1,000 blocks; Sentio answered them with rate limits. See ADR-012.
+
 ## Scan cost, measured
 
 | Scan | Blocks | Calls | Logs | Time |

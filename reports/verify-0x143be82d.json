@@ -10,13 +10,20 @@
     "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
     "events": 184378
   },
+  "live": {
+    "block": 149960000,
+    "hash": "0x3f6beb72c1d0d9fa748309975c534f508c661c9c8c593d578c7e8b2f3a76ceba",
+    "timestamp": 1797942438,
+    "newEvents": 5097
+  },
   "verdict": "PASS",
-  "conclusion": "The rebuild matches the chain: 10,051,088 answers at 12 blocks, 0 mismatches. A second provider returned the same 169,380 ACL events.",
+  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 835,486 different (handle, account) pairs, 5,979 of them granted, at 13 blocks, all 13 answered by a provider that did not build the tape. A second provider returned the same 174,210 ACL events.",
   "states": {
     "checkpoints": [
       {
         "block": 149027978,
         "timestamp": 1797522177,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -30,6 +37,7 @@
       {
         "block": 149027979,
         "timestamp": 1797522177,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -43,6 +51,7 @@
       {
         "block": 149199814,
         "timestamp": 1797599708,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -56,6 +65,7 @@
       {
         "block": 149205656,
         "timestamp": 1797602342,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -69,6 +79,7 @@
       {
         "block": 149213610,
         "timestamp": 1797605929,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -82,6 +93,7 @@
       {
         "block": 149346653,
         "timestamp": 1797665910,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -95,6 +107,7 @@
       {
         "block": 149352217,
         "timestamp": 1797668419,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -108,6 +121,7 @@
       {
         "block": 149355082,
         "timestamp": 1797669709,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -121,6 +135,7 @@
       {
         "block": 149363463,
         "timestamp": 1797673487,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -134,6 +149,7 @@
       {
         "block": 149366939,
         "timestamp": 1797675056,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -147,6 +163,7 @@
       {
         "block": 149490283,
         "timestamp": 1797730662,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -160,6 +177,7 @@
       {
         "block": 149947527,
         "timestamp": 1797936812,
+        "independent": true,
         "handles": 1994,
         "accounts": 419,
         "pairs": 835486,
@@ -167,38 +185,77 @@
         "delegations": 30,
         "operators": 10,
         "balances": 1,
-        "other": 858,
+        "other": 369,
+        "mismatches": 0
+      },
+      {
+        "block": 149960000,
+        "timestamp": 1797942438,
+        "independent": true,
+        "handles": 1994,
+        "accounts": 419,
+        "pairs": 835486,
+        "neverGranted": 829507,
+        "delegations": 30,
+        "operators": 10,
+        "balances": 1,
+        "other": 489,
         "mismatches": 0
       }
     ],
-    "pairs": 10025832,
-    "neverGranted": 9954084,
-    "answers": 10051088,
+    "independentCheckpoints": 13,
+    "pairs": {
+      "distinct": 835486,
+      "granted": 5979,
+      "neverGranted": 829507,
+      "repeats": 10025832
+    },
     "everyAccount": false,
-    "accountsEver": 3391
+    "accountsEver": 3458
   },
-  "secondPath": {
-    "aclEvents": 169380,
-    "operatorEvents": 0,
+  "eventList": {
+    "aclEvents": 174210,
+    "tokenEvents": 6520,
     "transactions": 910,
     "receiptEvents": 7978,
     "blocks": 20,
     "blockEvents": 46,
+    "blocksIndependent": true,
     "notChecked": []
   },
   "mismatches": [],
   "mismatchCount": 0,
-  "exposureConclusion": "3 accounts need review: 3 can read your amounts.",
+  "exposureConclusion": "4 accounts need review: 4 can read only values that apps made for you, none of your transfers or balances.",
   "run": {
-    "seconds": 446,
-    "viewCalls": 1738,
+    "seconds": 420,
     "logCalls": 0,
-    "receiptCalls": 4546,
-    "archive": "RPC_BSC_TESTNET_2",
-    "independent": "RPC_BSC_TESTNET",
-    "independentCheckpoints": 1
+    "answeredBy": {
+      "149027978": "sentio",
+      "149027979": "sentio",
+      "149199814": "sentio",
+      "149205656": "sentio",
+      "149213610": "sentio",
+      "149346653": "sentio",
+      "149352217": "sentio",
+      "149355082": "sentio",
+      "149363463": "sentio",
+      "149366939": "sentio",
+      "149490283": "sentio",
+      "149947527": "RPC_BSC_TESTNET",
+      "149960000": "RPC_BSC_TESTNET"
+    },
+    "eventListFrom": "RPC_BSC_TESTNET",
+    "receiptsFrom": "sentio",
+    "blocksFrom": "sentio",
+    "viewCalls": 6779,
+    "providers": [
+      "RPC_BSC_TESTNET",
+      "RPC_BSC_TESTNET_2",
+      "sentio",
+      "thirdweb"
+    ]
   },
   "hashes": {
-    "report": "0x7eb7cf0fa3c7f2aac2dfddd38ef8d9564b24c3acd5ea25bdff965c97622da58a"
+    "report": "0x4b3c5374756f7ae919a84b85310dcd82074e549302a71a73770a82e8bac6d223"
   }
 }
