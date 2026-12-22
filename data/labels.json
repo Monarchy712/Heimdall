@@ -1,0 +1,7 @@
+{
+  "0x603f97c527394229058fa69a9cd4d2c82e069ca6": { "name": "Test treasury", "note": "our own test wallet" },
+  "0xb9d3c992961b6242b9504303ccbc79a286230904": { "name": "Test auditor", "note": "our own test wallet" },
+  "0x73abbfe9e6289554769f138eda632af6487507a7": { "name": "Test delegate", "note": "our own test wallet" },
+  "0x4b1c511485ae210b9a983af80f5d527928a9ce37": { "name": "Test payer", "note": "our own test wallet" },
+  "0x14454f31f38184f869284d049f7aaeeb0a810b32": { "name": "Test outsider", "note": "our own test wallet" }
+}

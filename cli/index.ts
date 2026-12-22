@@ -5,6 +5,7 @@ import { checkFacts } from "./commands/facts.js";
 import { probeRpc } from "./commands/rpc-probe.js";
 import { scan } from "./commands/scan.js";
 import { TAMPER_EVENTS, TAMPER_KINDS, tamper } from "./commands/tamper.js";
+import { stats } from "./commands/stats.js";
 import { updateTape } from "./commands/tape.js";
 import { verify } from "./commands/verify.js";
 import { initWallets } from "./commands/wallets.js";
@@ -113,6 +114,20 @@ export function buildProgram(): Command {
         print(r);
         if (o.out) writeJson(o.out, r);
         conclude(`${r.summary.needReview ? NO : OK} ${r.summary.conclusion}`);
+        return ExitCode.OK;
+      }),
+    );
+
+  program
+    .command("stats")
+    .description("How common each kind of exposure is, over every wallet in the saved tape (testnet data, no RPC needed)")
+    .option("--out <file>", "write the JSON here as well")
+    .action((o: { out?: string }) =>
+      run(async () => {
+        const r = stats();
+        print(r);
+        if (o.out) writeJson(o.out, r);
+        conclude(`${OK} ${r.conclusion}`);
         return ExitCode.OK;
       }),
     );
