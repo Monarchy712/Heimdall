@@ -50,6 +50,15 @@ export function Amount({ amount, contract, delegator, unit, decimals, label = "R
       {r?.state === "not read" && (
         <Notice kind={r.why.by && r.why.by !== "your wallet" ? "bad" : "warn"} title={r.why.title} live>
           <p>{r.why.text}</p>
+          {r.why.by === "the SDK's check of the access list" && ready && (
+            <>
+              <p>That check is code in this page. Zama's network makes its own.</p>
+              <button type="button" onClick={() => readAmount(amount, contract, delegator, true)}>
+                Ask Zama's network anyway
+              </button>
+            </>
+          )}
+          {r.anyway && r.why.by === "Zama's relayer" && <p>For this request, the page skipped the SDK's check and sent it, signed by your wallet, to Zama's relayer. This is the relayer's own answer.</p>}
         </Notice>
       )}
     </div>

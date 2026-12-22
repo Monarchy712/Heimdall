@@ -125,7 +125,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P6-A5 Demo line on every SHOWCASE screen: `DemoLine` in `web/app/parts.tsx`, `web/test/pay.web.ts` opens 6 screens by direct link
 - [ ] P6-B1 The real site in Chrome and Firefox
 - [ ] P6-B2 Three scheduled runs in a row
-- [ ] P6-B3 "Ask Zama's network anyway"
+- [ ] P6-B3 "Ask Zama's network anyway": built (`cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`); the real relayer's answer comes with P6-B1
 - [ ] P6-C1 Audit: contract
 - [ ] P6-C2 Audit: scanner
 - [ ] P6-C3 Audit: fixes and wallet

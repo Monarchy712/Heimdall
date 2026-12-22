@@ -1,4 +1,5 @@
 import { createPublicClient, createWalletClient, custom, http, type Address } from "viem";
+import { yesToTheCheck } from "../../cli/core/anyway.js";
 import { low } from "../../cli/core/events.js";
 import { notRead, type NotRead } from "../../cli/core/refusal.js";
 import { CHAIN } from "../../cli/lib/chains.js";
@@ -12,7 +13,7 @@ import { wallet, type Wallet } from "./wallet.js";
  * Reading an amount with Zama's SDK (P5-E1, E2). A decrypted amount exists only in this object, in the memory of this
  * page. It is never written to the address bar, a log, a file or the browser's storage, and is gone when the page closes.
  */
-export type Reading = { state: "asking"; since: number } | { state: "read"; value: bigint; ms: number } | { state: "not read"; why: NotRead; ms: number };
+export type Reading = { state: "asking"; since: number } | { state: "read"; value: bigint; ms: number } | { state: "not read"; why: NotRead; ms: number; anyway: boolean };
 export const readings = new Cell<ReadonlyMap<string, Reading>>(new Map());
 /** By wallet: after a switch to another account, what the first one read is not on screen. */
 export const keyOf = (account: string, amount: Hex) => `${low(account)}|${amount}`;
@@ -29,9 +30,17 @@ class NoAmounts {
 }
 
 const made = new Map<string, Promise<{ decryption: import("@zama-fhe/sdk").ZamaSDK["decryption"] }>>();
-/** One SDK for each account, loaded the first time somebody reads: it is larger than the rest of the page. */
-function sdkFor(w: Wallet) {
-  const key = `${w.found.id}|${low(w.account)}`;
+/** By account, so that asking anyway needs no second signature. */
+const stores = new Map<string, NoAmounts>();
+/**
+ * One SDK for each account, loaded the first time somebody reads: it is larger than the rest of the page.
+ * `anyway`: its own check of the access list always hears "yes", so the request reaches Zama's relayer (P6-B3).
+ */
+function sdkFor(w: Wallet, anyway: boolean) {
+  const account = `${w.found.id}|${low(w.account)}`;
+  const key = `${account}|${anyway}`;
+  const storage = stores.get(account) ?? new NoAmounts();
+  stores.set(account, storage);
   let s = made.get(key);
   if (!s) {
     s = (async () => {
@@ -45,10 +54,12 @@ function sdkFor(w: Wallet) {
         }
       }
       if (!network) throw new Error("no public node answered, so the access list could not be read");
-      const chain = { ...bscTestnet, network };
-      const publicClient = createPublicClient({ chain: CHAIN.viem, transport: http(network) });
+      const real = createPublicClient({ chain: CHAIN.viem, transport: http(network) });
+      const request = async (q: { method: string; params?: unknown }) => yesToTheCheck(q.method, (q.params ?? []) as unknown[]) ?? (await real.request(q as never));
+      const chain = { ...bscTestnet, network: anyway ? ({ request } as never) : network };
+      const publicClient = anyway ? createPublicClient({ chain: CHAIN.viem, transport: custom({ request }) }) : real;
       const walletClient = createWalletClient({ account: w.account, chain: CHAIN.viem, transport: custom(w.found.provider as never) });
-      return new ZamaSDK(createConfig({ chains: [chain], publicClient: publicClient as never, walletClient: walletClient as never, relayers: { [chain.id]: web() } as never, storage: new NoAmounts() as never, telemetry: "off" }));
+      return new ZamaSDK(createConfig({ chains: [chain], publicClient: publicClient as never, walletClient: walletClient as never, relayers: { [chain.id]: web() } as never, storage: storage as never, telemetry: "off" }));
     })();
     made.set(key, s);
     s.catch(() => made.delete(key));
@@ -58,8 +69,8 @@ function sdkFor(w: Wallet) {
 
 const LIMIT = 60_000;
 const answered = new Set<string>();
-/** `delegator`: the holder, when the wallet asks as its delegate. */
-export async function readAmount(amount: Hex, contract: string, delegator: string | null): Promise<Reading | null> {
+/** `delegator`: the holder, when the wallet asks as its delegate. `anyway`: after the SDK's check refused, ask the network too. */
+export async function readAmount(amount: Hex, contract: string, delegator: string | null, anyway = false): Promise<Reading | null> {
   const w = wallet.value;
   if (!w) return null;
   const key = keyOf(w.account, amount);
@@ -68,7 +79,7 @@ export async function readAmount(amount: Hex, contract: string, delegator: strin
   put(key, { state: "asking", since: began });
   let r: Reading;
   try {
-    const { decryption } = await sdkFor(w);
+    const { decryption } = await sdkFor(w, anyway);
     const input = [{ encryptedValue: amount, contractAddress: contract as Address }];
     // The SDK keeps trying while the relayer is busy. A person needs an answer, also if it is "not now".
     const limit = answered.has(w.account) ? LIMIT : LIMIT * 3; // the first time, the wallet waits for a signature
@@ -79,7 +90,7 @@ export async function readAmount(amount: Hex, contract: string, delegator: strin
     answered.add(w.account);
     r = { state: "read", value: BigInt(out[amount] as bigint), ms: Date.now() - began };
   } catch (e) {
-    r = { state: "not read", why: notRead(e), ms: Date.now() - began };
+    r = { state: "not read", why: notRead(e), ms: Date.now() - began, anyway };
   }
   put(key, r);
   return r;

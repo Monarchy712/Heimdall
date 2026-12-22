@@ -48,8 +48,38 @@ describe("payments and totals", () => {
       expect(await v.text()).toContain("no active permission from the holder for your wallet");
       expect(await v.page.$("[data-testid=amount]")).toBeNull();
       expect([...v.hosts]).not.toContain("relayer.testnet.zama.org"); // the request never left the page
+      await v.sees("That check is code in this page");
     }));
 
+  it.each([
+    ["a former delegate", "helper", () => company({ later: (w) => w.tx((x) => x.delegate(TREASURY, HELPER, "T", 0n)) })],
+    ["a stranger", "stranger", () => company()],
+  ] as const)("%s can ask Zama's network anyway: the request goes to the relayer, and its own refusal is shown (P6-B3)", async (_who, name, make) => {
+    const chain = make();
+    chain.relayer = "refuses";
+    await visit({ chain, route: payments, wallet: as(name) }, async (v) => {
+      await v.sees("may read none of these 3 payments");
+      await v.click("Read amount");
+      await v.sees("Refused by the SDK's check of the access list", 15_000);
+      expect([...v.hosts]).not.toContain("relayer.testnet.zama.org");
+      await v.click("Ask Zama's network anyway");
+      await v.sees("Refused by Zama's relayer", 20_000);
+      await v.sees("This is the relayer's own answer");
+      expect([...v.hosts]).toContain("relayer.testnet.zama.org");
+      expect(v.wallet!.asked.filter((m) => m === "eth_signTypedData_v4").length).toBeLessThanOrEqual(1);
+      expect(v.wallet!.asked).not.toContain("eth_sendTransaction");
+      expect(await v.page.$("[data-testid=amount]")).toBeNull();
+    });
+  });
+  it("asking anyway while the relayer is down is no refusal and shows no amount (P6-B3)", () =>
+    visit({ chain: company(), route: payments, wallet: as("stranger") }, async (v) => {
+      await v.sees("may read none of these 3 payments");
+      await v.click("Read amount");
+      await v.click("Ask Zama's network anyway");
+      await v.sees("This is not a refusal", 30_000);
+      expect(await v.text()).not.toContain("Refused by Zama's relayer");
+      expect(await v.page.$("[data-testid=amount]")).toBeNull();
+    }));
   it("the relayer refuses: said as such, and nothing is kept in the browser (E2)", async () => {
     const chain = company();
     chain.relayer = "refuses";
