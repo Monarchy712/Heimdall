@@ -10,7 +10,7 @@
 | `disclosure check` says COMPLETE for the real one and catches a payment left out | **Yes,** both live |
 | `scan` finds every planted exposure | **Yes.** 11 of 11 on each of three treasuries, 0 unexplained. The operator limit is live, no fixture needed |
 | `verify` passes with 0 mismatches and at least 1 independent checkpoint | **Yes,** on SHOWCASE and RECORDING_1, every checkpoint independent |
-| A fresh clone reproduces the new scan hashes | **Yes.** No `.env`, no RPC: 8 of 8 scan reports and the stats are byte-identical. `npm test` there: `Tests 108 passed | 1 skipped (109)` |
+| A fresh clone reproduces the new scan hashes | **Yes.** No `.env`, no RPC: 8 of 8 scan reports and the stats are byte-identical, and `npm test` passes there |
 
 ## Part A: corrections to P2
 
@@ -135,7 +135,7 @@ One event dropped in memory, then the full live check on SHOWCASE:
 | operator | **FAIL** | 1 | yes | event list |
 | public | **FAIL** | 6 | yes | event list, public |
 
-For the delegation and the operator, only the event list shows the gap. The dropped events are the wildcard delegate and the payout app's three-minute approval. No other event names that delegate, so the rebuild does not know to ask the chain about it, and the approval was already over at every block compared. This is why `verify` never says PASS without a second event list.
+For the delegation and the operator, only the second event list shows the gap. The dropped events were the wildcard delegate and the payout app's three-minute approval. The comparison of states asks the chain about every delegate and operator that the events name, plus ten other accounts. Once the only event that names an account is gone, nobody asks about it. This is why `verify` never says PASS without a second event list.
 
 ## Scan hashes at block 149,964,007
 
@@ -171,14 +171,19 @@ Report hash `0x5290578f1b63cd7fc0634f3aa7f7bf1cc3b88be9566a35140e5cd8720328fdb9`
 ```
 $ npm run lint
 > tsc --noEmit
-(exit 0, no output)
+(exit 0)
 
 $ npm test
 Test Files  17 passed (17)
 Tests  126 passed (126)
 
 $ forge test
-Ran 8 test suites in 6.67s (21.77s CPU time): 47 tests passed, 0 failed, 0 skipped (47 total tests)
+Ran 8 test suites in 6.41s (15.59s CPU time): 47 tests passed, 0 failed, 0 skipped (47 total tests)
+
+In the fresh clone, without Foundry's build output:
+$ npm test
+Test Files  17 passed (17)
+Tests  122 passed | 4 skipped (126)
 ```
 
 ## Deviations from the prompt
@@ -192,6 +197,7 @@ Ran 8 test suites in 6.67s (21.77s CPU time): 47 tests passed, 0 failed, 0 skipp
 
 - What a disclosure cannot do is listed in `docs/SPEC.md`, "What it cannot do". The main one: auditors can compare totals, and two totals that differ by one payment reveal it.
 - `verify` needs about 1,000 log calls the first time it sees a new set of tokens, and the free second RPC limits them. SHOWCASE took 57 seconds with half of them already saved. Two runs at the same time can end as INCOMPLETE; running again continues where it stopped.
+- **The state comparison cannot find a delegate or operator that no event names.** The second event list does that, and PASS requires it.
 - For the 5 real holders, `verify` ran at the old block (GATE2.md). At the new block they were scanned, not verified again.
 
 ## Not proven

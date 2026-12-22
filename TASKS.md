@@ -56,3 +56,5 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P3-C3 6 payments in each RECORDING treasury that nobody has decrypted, listed in `data/seed.json`
 - [x] P3-C4 `data/labels.json`, "seeded demo"; `scan` prints it, `stats` leaves them out
 - [x] P3-C5 tape to block 149,964,007; `seed check` 11 of 11, 0 unexplained, on all three; `verify` PASS on SHOWCASE and RECORDING_1, 12 of 12 independent; 4 of 4 live tamper runs FAIL and name the event
+
+`npm test`: `Test Files 17 passed (17)`, `Tests 126 passed (126)`. `forge test`: `47 tests passed, 0 failed, 0 skipped`. **GATE 3: GO**, `docs/reports/GATE3.md`.
