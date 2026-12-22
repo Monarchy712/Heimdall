@@ -1,6 +1,6 @@
 import { isAddress, keccak256, parseEventLogs, toHex, type Address } from "viem";
 import { addCall, allowAll, cancelCall, closeCall, discloseCall, openCall, type Call } from "../core/calls.js";
-import { blocksAt, choose } from "../core/choose.js";
+import { blocksAt, choose, disclosuresIn, usedFor } from "../core/choose.js";
 import { confirmPayments } from "../core/confirm.js";
 import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Disclosure, type DisclosureCheck, type Sure } from "../core/disclosure.js";
 import { low, toEvent, type Addr } from "../core/events.js";
@@ -9,11 +9,13 @@ import { reduce, type State } from "../core/reducer.js";
 import type { Checked } from "../core/site.js";
 import { readTape, type Meta } from "../core/tape.js";
 import { confirmTotal } from "../core/total.js";
+import { weigh } from "../core/weigh.js";
 import { DISCLOSURE_ABI, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { canonicalHash } from "../lib/canonical.js";
 import { deployments, type Deployment } from "../lib/deployments.js";
 import { UsageError } from "../lib/env.js";
+import { messageOf } from "../lib/errors.js";
 import * as live from "../lib/live.js";
 import { log } from "../lib/log.js";
 import { multicall } from "../lib/multicall.js";
@@ -22,6 +24,7 @@ import { checkSources, healthy, jobSources, type Source } from "../lib/sources.j
 import { slim, type SlimLog } from "../lib/windows.js";
 import { VERSION } from "../version.js";
 import { confirmedIn } from "./confirm.js";
+import { savedDisclosures } from "./site.js";
 import { eventsSince } from "./tape.js";
 
 /** Local limit: 123 amounts in one transaction. 100 leaves room (test/ScopedDisclosureLimits.t.sol, GATE3.md). */
@@ -131,6 +134,8 @@ export interface CreateOptions {
   steps?: boolean;
   /** go on although the auditor can or could read some of the payments */
   allowKnownPayments?: boolean;
+  /** do not read the amounts first, for example while Zama's relayer is down */
+  skipAmountCheck?: boolean;
 }
 type Sent = { tx: Hex; gas: bigint };
 export interface Created {
@@ -216,6 +221,19 @@ export async function cancel(id: string, as: string): Promise<Sent & { id: strin
   return { id, contract: sd, tx: r.transactionHash, gas: r.gasUsed };
 }
 
+/**
+ * What this auditor already got from this holder, by amount, from every version of the contract. Each version knows only
+ * its own totals, so two versions together would let an auditor subtract them (P6-C1).
+ */
+async function gotBefore(h: History, holder: Addr, auditor: Addr, resumed?: string): Promise<Map<Hex, string>> {
+  const saved = savedDisclosures();
+  const logs = [...saved.logs];
+  const step = Number(h.source.window);
+  for (let f = saved.block + 1; f <= h.block; f += step) logs.push(...(await h.source.rpc.getLogs({ address: [...CHAIN.disclosureContracts], topics: [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED]] }, BigInt(f), BigInt(Math.min(h.block, f + step - 1)))).map(slim));
+  const here = low(contractInUse().address);
+  return usedFor(disclosuresIn(logs).filter((d) => !(d.contract === here && d.id === resumed)), holder, auditor);
+}
+
 /** Find every payment in the period on chain, then disclose their total. Mints and burns are left out. */
 export async function create(o: CreateOptions, all: Source[]): Promise<Created> {
   for (const [name, a] of [["auditor", o.auditor], ["token", o.token]] as const) if (!isAddress(a, { strict: false })) throw new UsageError(`the ${name} must be an address`);
@@ -225,7 +243,7 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
   const h = await history(all);
   if (o.to > h.block) throw new UsageError(`block ${o.to} is not final yet (finalized: ${h.block})`);
   const auditor = low(o.auditor);
-  const pick = choose(h.state, { holder, auditor, token: low(o.token), direction: o.direction, from: o.from, to: o.to }, h.timestamp, h.meta, new Map(), await expiryBlocks(h, auditor));
+  const pick = choose(h.state, { holder, auditor, token: low(o.token), direction: o.direction, from: o.from, to: o.to }, h.timestamp, h.meta, await gotBefore(h, holder, auditor, o.resume), await expiryBlocks(h, auditor));
   // Payments that the auditor may know can be let through with a flag, and an unfinished disclosure holds some already.
   // Everything else would fail in the contract, or give a wrong total.
   if (pick.problem && pick.problem.code !== "known") throw new UsageError(pick.problem.text);
@@ -238,6 +256,14 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
     if (!d || d.holder !== holder || d.closed || d.cancelled) throw new UsageError(`disclosure ${o.resume} is not an open one of ${o.as}`);
     if (d.auditor !== low(o.auditor) || d.token !== low(o.token) || d.direction !== o.direction || d.firstBlock !== o.from || d.lastBlock !== o.to) throw new UsageError(`disclosure ${o.resume} was opened for another auditor, token, direction or period`);
     amounts = amounts.filter((a) => !d.amounts.includes(a));
+  }
+  if (!o.skipAmountCheck) {
+    // Only the holder can see that a payment is 0 and protects nothing (P6-C1). The amounts are not printed.
+    const w = weigh(await live.readAll(o.as, pick.amounts, o.token as Address).catch((e: unknown) => {
+      throw new Error(`the amounts could not be read first: ${messageOf(e).slice(0, 200)}. Try again, or pass --skip-amount-check`);
+    }));
+    if (w.refuse) throw new UsageError(w.refuse);
+    if (w.warn) log("disclosure.weigh", { text: w.warn });
   }
   return disclose(o, amounts);
 }

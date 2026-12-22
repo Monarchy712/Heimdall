@@ -34,7 +34,7 @@ export const allowAll = (amounts: Hex[], contract: string): Call =>
   call(
     CHAIN.acl,
     encodeFunctionData({ abi: ACL_ABI, functionName: "multicall", args: [amounts.map((h) => encodeFunctionData({ abi: ACL_ABI, functionName: "allow", args: [h, contract as Address] }))] }),
-    `Let the disclosure contract ${contract} use ${amounts.length} payment${amounts.length === 1 ? "" : "s"}. This is permanent, and the contract has no way to pass it on.`,
+    `Let the disclosure contract ${contract} use ${amounts.length} payment${amounts.length === 1 ? "" : "s"}. This is permanent. The contract passes them on to nobody, but anyone you make your delegate for this contract could read them.`,
   );
 
 export interface Scope {

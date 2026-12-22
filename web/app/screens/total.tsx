@@ -9,7 +9,7 @@ import { ConnectButtons } from "../connect.js";
 import { loadTotals, totals } from "../disclose.js";
 import { NeedNetwork } from "../fix-panel.js";
 import { Address, DemoLine, Notice, plural, Spinner, Token, Tx } from "../parts.js";
-import { nameOf, PROVIDERS, SECOND } from "../site.js";
+import { nameOf, PROVIDERS, SECOND, to } from "../site.js";
 import { Status } from "../status.js";
 import { open, treasury, useCell } from "../store.js";
 import { wallet } from "../wallet.js";
@@ -172,6 +172,18 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
       {c.elsewhere.map((w) => (
         <p key={w}>{w}</p>
       ))}
+      {c.apart.length > 0 && (
+        <p>
+          {plural(c.apart.length, "more payment")} in the period {c.apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read {c.apart.length === 1 ? "it" : "them"} without it:{" "}
+          {c.apart.slice(0, 5).map((t, i) => (
+            <>
+              {i > 0 && ", "}
+              <Tx hash={t.tx} />
+            </>
+          ))}
+          {c.apart.length > 5 && " and others"}. See <a href={to.payments(d.holder)}>all payments</a>.
+        </p>
+      )}
       {c.mintsAndBurns.length > 0 && <p>{plural(c.mintsAndBurns.length, "mint or burn", "mints and burns")} in the period {c.mintsAndBurns.length === 1 ? "is" : "are"} not {c.mintsAndBurns.length === 1 ? "a payment" : "payments"} and not in the total.</p>}
     </>
   );

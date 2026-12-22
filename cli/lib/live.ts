@@ -154,6 +154,12 @@ export const decrypt = (name: string, handle: Hex, contract: Address, delegator?
     return (delegator ? await d.delegatedDecryptValues(input, delegator) : await d.decryptValues(input))[handle];
   });
 
+/** Several amounts at once, as one of our wallets. It throws if one of them cannot be read. */
+export async function readAll(name: string, handles: Hex[], contract: Address): Promise<bigint[]> {
+  const out = (await sdkFor(name).decryption.decryptValues(handles.map((h) => ({ encryptedValue: h, contractAddress: contract })))) as Record<Hex, unknown>;
+  return handles.map((h) => BigInt(out[h] as bigint));
+}
+
 /**
  * Decrypt through the SDK while recording the signed relayer request, so it can be sent again with other amounts.
  * The signature covers contracts, key and time window, not the amounts. This bypasses the SDK's own checks, so a refusal

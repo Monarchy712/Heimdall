@@ -217,3 +217,20 @@
   5. The holder's form asks the same questions before it sends anything. It sends nothing while providers differ.
 - **Consequences:** Right after a payment, a total can be NOT CONFIRMED until a second provider answers or the next hourly job has run. Two providers that leave out the same event are not noticed here; `verify` compares more sources.
 
+## ADR-019 What the audit of ScopedDisclosure changed, and why there is no version 3
+- **Date:** 2026-12-24. **Status:** Accepted
+- **Context:** An audit by an agent that did not write the code (P6-C1) found three ways in which a total can show a payment although the contract accepts it, and one way in which a stranger can make every later total impossible. All were reproduced by tests.
+  1. A stranger sends an empty payment. The holder has then "2 payments", and the total is the other one.
+  2. The holder's delegate **for the disclosure contract** can read every payment that the contract may use. SPEC said that nobody can use the contract's access. That was wrong.
+  3. The same number under a new encrypted value, for example a payment that was paid on, lets two totals be subtracted.
+  4. A stranger makes its own empty payment public, or opens it to the auditor. The contract refuses that amount, so every total of the period was refused or called NOT COMPLETE.
+- **Could the contract block them?** No, so the deployed version 2 stays.
+  - (1) A rule "at least 2 amounts above 0" on encrypted values would stop zeros only. One unit from a sender who tells the auditor has the same effect (`test_limit_neitherDoesAPaymentTheAuditorKnows`). No contract can know what an auditor knows.
+  - (2) The ACL has no function that lists the delegates of an account, so the contract cannot find them (`test_limit_theHoldersDelegateForThisContractReadsThePayments`).
+  - (3) Two encrypted values with the same number look unrelated to everybody who cannot read them.
+- **Decision:** the holder's own client does what the contract cannot.
+  1. Before a total is sent, the page and `disclosure create` read the amounts with the holder's wallet (`cli/core/weigh.ts`). Fewer than 2 payments above 0: refused. One payment above 95% of the total, or all payments equal: a warning. No amount is shown, stored or logged. If the amounts cannot be read, the page says what that means and offers to go on without the check; the command line needs `--skip-amount-check`.
+  2. Both refuse while the holder has another active delegate for one of the disclosure contracts, and if the other side of a payment made the auditor its delegate there.
+  3. A payment that the auditor can read for good, or that is public, is left out of the total and listed apart, on both sides. Such a payment tells the auditor nothing new. A delegation that ended or can end does not count for this.
+  4. SPEC names every limit in plain words.
+- **Consequences:** The check costs one more free signature before the first total. A holder who calls the contract without Heimdall has only the contract's rules. The comments in the deployed source still say that nobody can use the contract to pass on an amount: that is true for the contract, not for the holder's delegates. They cannot be changed without a new deployment.

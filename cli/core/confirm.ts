@@ -5,7 +5,7 @@ import { pool } from "../lib/pool.js";
 import type { Hex, LogFilter } from "../lib/rpc.js";
 import { slim, type SlimLog } from "../lib/slim.js";
 import { low, type Addr } from "./events.js";
-import type { Provider } from "./load.js";
+import { patience, type Provider } from "./load.js";
 import type { Checked } from "./site.js";
 import { compareLists } from "./verify.js";
 
@@ -61,7 +61,7 @@ export async function askSecond(q: Ask, providers: Provider[]): Promise<Pick<Con
   for (const p of providers) {
     const ranges = q.gaps.flatMap((g) => windows(g, p.window));
     if (p.name === q.from || ranges.length > MOST_CALLS) continue;
-    const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 400, tries: 3 });
+    const ask = <T>(f: () => Promise<T>) => patient(f, p.rest ? patience(false, p) : { waitMs: 400, tries: 3 });
     try {
       if (Number(await ask(() => p.rpc.blockNumber("finalized"))) < last) continue;
       const same = (a: SlimLog, b: SlimLog) => JSON.stringify(a).toLowerCase() === JSON.stringify(b).toLowerCase();

@@ -265,6 +265,7 @@ export function buildProgram(): Command {
     .option("--batch <n>", "amounts per transaction; up to this many need 2 transactions in all", "100")
     .option("--steps", "open, add and close in separate transactions, also when one would do")
     .option("--resume <id>", "continue an unfinished disclosure")
+    .option("--skip-amount-check", "do not read the amounts first; if all but one of them are 0, the total shows that one")
     .option("--allow-known-payments", "go on although the auditor can or could read some of the payments; it can subtract those from the total")
     .action((o: Omit<CreateOptions, "from" | "to" | "batch"> & { from: string; to: string; batch: string }) =>
       run(async () => {

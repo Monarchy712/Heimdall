@@ -83,6 +83,8 @@ export interface DisclosureCheck {
   token: TokenDoubt | null;
   payments: number;
   missing: (Listed & { reason: string })[];
+  /** payments that are not in the total because the auditor can read them by itself, for good. They are not missing */
+  apart: Listed[];
   extra: { amount: Hex; reason: string }[];
   /** new tokens made for the holder, or its tokens destroyed: not payments, so never counted as missing or extra */
   mintsAndBurns: (Listed & { included: boolean })[];
@@ -100,6 +102,16 @@ export function transfersOf(s: State, d: Pick<Disclosure, "holder" | "token" | "
   const all = (s.transfers.get(d.holder) ?? []).filter((t) => t.token === d.token && (d.direction === "in" ? t.to : t.from) === d.holder && t.pos.block >= d.firstBlock && t.pos.block <= d.lastBlock);
   const isPayment = (t: Transfer) => t.from !== NONE && t.to !== NONE;
   return { payments: all.filter(isPayment), mintsAndBurns: all.filter((t) => !isPayment(t)) };
+}
+
+/**
+ * Payments that the auditor can read by itself, now and for good: it was given access directly, or the amount is public.
+ * The contract refuses them, because they could be subtracted. Anybody can cause this with an empty payment, so they are
+ * told apart: they neither block a total nor make it incomplete (P6-C1).
+ */
+export function splitReadable(s: State, auditor: Addr, all: Transfer[]): { payments: Transfer[]; apart: Transfer[] } {
+  const open = (t: Transfer) => s.public.has(t.amount) || !!s.grants.get(t.amount)?.has(auditor);
+  return { payments: all.filter((t) => !open(t)), apart: all.filter(open) };
 }
 
 export interface TokenDoubt {
@@ -132,8 +144,10 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
   const symbol = meta.tokens[d.token]?.symbol || show(d.token);
   const token = tokenDoubt(d.token, sure.listed);
   const { own } = ownValues(s, d.holder, new Set(meta.contracts));
-  const { payments, mintsAndBurns } = transfersOf(s, d);
+  const { payments: everyPayment, mintsAndBurns } = transfersOf(s, d);
   const included = new Set(d.amounts);
+  const apart = splitReadable(s, d.auditor, everyPayment).apart.filter((t) => !included.has(t.amount));
+  const payments = everyPayment.filter((t) => !apart.includes(t));
   const times = new Map<Hex, number>();
   for (const t of payments) times.set(t.amount, (times.get(t.amount) ?? 0) + 1);
 
@@ -186,11 +200,12 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
         : `NOT COMPLETE: ${[missing.length ? `${plural(missing.length, "payment")} missing` : "", extra.length ? `${plural(extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}, for payments ${scope}.`,
     result === "NOT COMPLETE" ? upTo : "",
     token?.long ?? "",
+    apart.length ? `${plural(apart.length, "more payment")} in the period ${apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read ${apart.length === 1 ? "it" : "them"} without it.` : "",
     special.length ? `${plural(special.length, "mint or burn", "mints and burns")} in the period, listed separately${special.some((x) => x.included) ? ` (${special.filter((x) => x.included).length} in the total)` : ""}.` : "",
     warnings.length ? `Warning: ${warnings.join(" ")}` : "",
     "This cannot show whether the holder has other wallets.",
   ].filter(Boolean).join(" ");
-  return { result, confirmed: sure.payments, disagree: differs.length > 0, differs, token, payments: payments.length, missing, extra, mintsAndBurns: special, warnings, known, elsewhere, conclusion };
+  return { result, confirmed: sure.payments, disagree: differs.length > 0, differs, token, payments: payments.length, missing, apart: apart.map(listed), extra, mintsAndBurns: special, warnings, known, elsewhere, conclusion };
 }
 
 /**

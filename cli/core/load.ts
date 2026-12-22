@@ -48,6 +48,8 @@ export interface Provider {
   window: number;
   /** contracts per log query; null: it also answers without naming a contract */
   contracts: number | null;
+  /** ms after which it answers again when it has refused because of too many questions; asking earlier makes it worse */
+  rest?: number;
   lanes: number;
 }
 
@@ -137,12 +139,12 @@ const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length
 export class TooOld extends Error {}
 
 /** How often to wait for a provider that is too busy: long only if there is no other one left to ask. */
-const patience = (last: boolean): Patience => ({ waitMs: 400, tries: last ? 5 : 1 });
+export const patience = (last: boolean, p: Provider): Patience => (p.rest ? { waitMs: p.rest, tries: last ? 3 : 1, together: true } : { waitMs: 400, tries: last ? 5 : 1 });
 
 export async function loadFresh(s: Saved, p: Provider, clock: () => number = Date.now, onProgress: (done: number, of: number) => void = () => {}, last = true): Promise<Fresh> {
   const { holder, index } = s;
   const { block: from, blockHash } = index.asOf;
-  const ask = <T>(f: () => Promise<T>) => patient(f, patience(last));
+  const ask = <T>(f: () => Promise<T>) => patient(f, patience(last, p));
   const [head, then] = await Promise.all([ask(() => p.rpc.blockNumber("finalized")).then(Number), ask(() => p.rpc.getBlockHeader(BigInt(from)))]);
   if (then.hash !== blockHash) throw new Error(`it has another block ${from} than the saved history`);
   const to = Math.max(head, from);
@@ -198,7 +200,7 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
   const relevant = holderFile(indexHistory(reduce(events, to), all, events, { contracts: [], tokens: {} }), holder, index.asOf, {}).logs;
   const known = addressesNamed([...(s.file?.logs ?? []), ...s.delegations]);
   const unknown = addressesIn(relevant).all.filter((a) => !known.has(a) && !(a in s.tokens));
-  const meta = await readMeta(p.rpc, relevant, BigInt(to), unknown, { ...patience(last), concurrency: p.lanes });
+  const meta = await readMeta(p.rpc, relevant, BigInt(to), unknown, { ...patience(last, p), concurrency: p.lanes });
   return { by: p.name, ...at, logs, meta, unsure: mayBeOlder(late, made) };
 }
 const callersIn = (logs: SlimLog[]): Addr[] => [...new Set(logs.map(toEvent).flatMap((e) => (e.kind === "allow" ? [e.caller] : [])))];
@@ -254,15 +256,15 @@ export function validTokens(answer: unknown): Addr[] | null {
   return pairs && pairs.filter((x) => x.isValid).map((x) => low(x.confidentialTokenAddress));
 }
 export async function checkNow(r: Result, p: Provider, last = true): Promise<Check> {
-  const block = Math.max(r.asOf.block, Number(await patient(() => p.rpc.blockNumber("finalized"), patience(last))));
-  const header = await patient(() => p.rpc.getBlockHeader(BigInt(block)), patience(last), (m) => /not found/.test(m));
+  const block = Math.max(r.asOf.block, Number(await patient(() => p.rpc.blockNumber("finalized"), patience(last, p))));
+  const header = await patient(() => p.rpc.getBlockHeader(BigInt(block)), patience(last, p), (m) => /not found/.test(m));
   const holder = low(r.map.holder);
   const asks = r.plan.findings.flatMap((f) => f.ask.map((ask) => ({ id: f.id, ask })));
   const { latestBalance } = ownValues(r.state, holder, new Set(r.meta.contracts));
   const held = [...latestBalance.keys()];
   const [answers, balances] = await Promise.all([
-    patient(() => askAll(p.rpc, asks.map((a) => a.ask), block, Number(header.timestamp)), patience(last)),
-    patient(() => multicall(p.rpc, [...held.map((to) => ({ to, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [holder] })), REGISTRY_CALL], BigInt(block)), patience(last)),
+    patient(() => askAll(p.rpc, asks.map((a) => a.ask), block, Number(header.timestamp)), patience(last, p)),
+    patient(() => multicall(p.rpc, [...held.map((to) => ({ to, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [holder] })), REGISTRY_CALL], BigInt(block)), patience(last, p)),
   ]);
   const findings: Check["findings"] = {};
   asks.forEach(({ id }, i) => {

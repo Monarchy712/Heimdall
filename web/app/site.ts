@@ -5,11 +5,12 @@ import { makeRpc } from "../../cli/lib/rpc.js";
 /**
  * Where the page gets its data. PublicNode answers 10,000 blocks at once but wants to know the contracts; thirdweb takes
  * any contract, 1,000 blocks at a time. The check comes from others (measured from a browser on 22 Dec 2026).
- * `quick`: one retry only, because the page has a second provider to turn to.
+ * PublicNode takes about 100 questions in 10 seconds from one visitor, and every refusal takes 3 seconds. One view asks
+ * about that many, so after a refusal everything waits together and is asked once more (measured on 22 Dec 2026).
  */
-const provider = (name: PublicRpc, window: number, contracts: number | null, lanes: number, batchLogs = false): Provider => ({ name, window, contracts, lanes, rpc: makeRpc(PUBLIC_RPCS[name], undefined, { retryCount: 1, timeout: 20_000, batchLogs }) });
+const provider = (name: PublicRpc, window: number, contracts: number | null, lanes: number, rest?: number): Provider => ({ name, window, contracts, lanes, ...(rest ? { rest } : {}), rpc: makeRpc(PUBLIC_RPCS[name], undefined, { retryCount: rest ? 0 : 1, timeout: 20_000, batchLogs: !!rest }) });
 export const PROVIDERS = {
-  events: [provider("publicnode", 10_000, 10, 100, true), provider("thirdweb", 1_000, null, 3)],
+  events: [provider("publicnode", 10_000, 10, 100, 6_000), provider("thirdweb", 1_000, null, 3)],
   views: [provider("bnbchain", 1, null, 6), provider("sentio", 100, null, 8), provider("publicnode", 10_000, 10, 6)],
 };
 /** Who can give a second opinion on events: whoever did not supply the first one (P6-A2). */

@@ -12,7 +12,7 @@ import { blocksAt } from "./choose.js";
 import { askSecond, confirmPayments, gapsIn, knownIn, type Confirmation, type Known } from "./confirm.js";
 import { checkDisclosure, expiriesToDate, readDisclosure, type Disclosure, type DisclosureCheck } from "./disclosure.js";
 import { low, type Addr } from "./events.js";
-import { LoadError, type GetJson, type Provider, type View } from "./load.js";
+import { LoadError, patience, type GetJson, type Provider, type View } from "./load.js";
 import { firstAnswer, follow, send, type Pending, type Step, type Tools } from "./send.js";
 import { DISCLOSED, type Shared } from "./site.js";
 import { mergeLogs } from "./slice.js";
@@ -42,7 +42,7 @@ export async function loadDisclosures(get: GetJson, providers: Provider[]): Prom
   for (const p of providers) {
     try {
       const last = p === providers.at(-1);
-      const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 400, tries: last ? 5 : 1 });
+      const ask = <T>(f: () => Promise<T>) => patient(f, patience(last, p));
       const head = Number(await ask(() => p.rpc.blockNumber("finalized")));
       const from = Array.from({ length: Math.max(0, Math.ceil((head - saved.block) / p.window)) }, (_, i) => saved.block + 1 + i * p.window);
       const topics = [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED]];

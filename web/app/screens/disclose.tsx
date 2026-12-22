@@ -8,11 +8,14 @@ import { KEEP_EXPOSED } from "../../../cli/core/fix.js";
 import { LoadError, parseAddress, type View } from "../../../cli/core/load.js";
 import { paymentsOf } from "../../../cli/core/payments.js";
 import { knownFrom, listedIn, MAX_PAYMENTS } from "../../../cli/core/total.js";
+import { weigh, type Weight } from "../../../cli/core/weigh.js";
 import { CHAIN } from "../../../cli/lib/chains.js";
+import type { Hex } from "../../../cli/lib/rpc.js";
 import { afterReload, job, loadTotals, sending, startDisclosure, totals, type Job } from "../disclose.js";
 import { fix, running } from "../fix.js";
 import { NeedWallet, Outcome } from "../fix-panel.js";
-import { Address, Copy, Notice, plural, Token, Tx } from "../parts.js";
+import { Address, Copy, Notice, plural, Spinner, Token, Tx } from "../parts.js";
+import { readTogether } from "../read.js";
 import { nameOf, SECOND, to } from "../site.js";
 import { Status } from "../status.js";
 import { useCell } from "../store.js";
@@ -192,7 +195,7 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
     return (
       <Notice kind="bad" title="This total would give too much away, or be wrong" live>
         <p>{c.problem.text}</p>
-        {c.problem.code === "delegate" && (
+        {(c.problem.code === "delegate" || c.problem.code === "another delegate") && (
           <p>
             <a href={to.overview(w.holder)}>Go to the overview to end it</a>
           </p>
@@ -207,7 +210,7 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
             </button>
           </>
         ) : (
-          ["known", "used", "not readable"].includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
+          ["known", "used", "not readable", "repeated"].includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
         )}
       </Notice>
     );
@@ -236,6 +239,8 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
       <ul class="small">
         <li>The auditor cannot read any of the {n} payments. It can see who paid, and when, like everyone.</li>
         {c.mintsAndBurns > 0 && <li>{plural(c.mintsAndBurns, "mint or burn", "mints and burns")} in this period {c.mintsAndBurns === 1 ? "is" : "are"} left out: they are not payments.</li>}
+        {c.apart.length > 0 && <li>{plural(c.apart.length, "payment")} in this period {c.apart.length === 1 ? "is" : "are"} left out, because the auditor can read {c.apart.length === 1 ? "it" : "them"} already. The auditor's page says so.</li>}
+        <li>Whoever knows all of these payments but one can work out that one. The more payments, the safer.</li>
         {c.knows.elsewhere.map((t) => (
           <li key={t}>{t}</li>
         ))}
@@ -275,15 +280,63 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
         <p class="none">Another transaction is on its way. Wait for it first.</p>
       ) : (
         <NeedWallet holder={w.holder}>
-          <div>
-            <button type="button" class="primary" onClick={() => startDisclosure(w.holder, scope, c.amounts)}>
-              Disclose this total
-            </button>
-          </div>
-          <p class="small">Your wallet asks twice: first to let the contract use these payments, then for the total. It moves no tokens.</p>
+          <Send key={c.amounts.join()} amounts={c.amounts} token={w.token} onSend={() => startDisclosure(w.holder, scope, c.amounts)} />
         </NeedWallet>
       )}
     </section>
+  );
+}
+
+/** The button, after one look at the amounts that only the holder can take (P6-C1). The amounts stay in this function. */
+function Send({ amounts, token, onSend }: { amounts: Hex[]; token: string; onSend: () => void }) {
+  const [s, set] = useState<{ step: "start" | "reading" } | { step: "weighed"; weight: Weight } | { step: "not read"; text: string }>({ step: "start" });
+  const go = async () => {
+    set({ step: "reading" });
+    const r = await readTogether(amounts, token);
+    if (!Array.isArray(r)) return set({ step: "not read", text: r.text });
+    const weight = weigh(r);
+    set({ step: "weighed", weight });
+    if (!weight.refuse && !weight.warn) onSend();
+  };
+  const main = (text: string) => (
+    <button type="button" class="primary" onClick={go}>
+      {text}
+    </button>
+  );
+  if (s.step === "reading") return <Spinner>Your wallet looks at the amounts first, so that the total gives none of them away. It may ask for a free signature.</Spinner>;
+  if (s.step === "not read")
+    return (
+      <Notice kind="warn" title="We could not look at the amounts first" live>
+        <p>{s.text}</p>
+        <p>This matters if some of these payments are 0: the total would then show the others. Anybody can send you an empty payment.</p>
+        <p class="buttons">
+          {main("Try again")}
+          <button type="button" onClick={onSend}>
+            Disclose without this check
+          </button>
+        </p>
+      </Notice>
+    );
+  if (s.step === "weighed" && s.weight.refuse)
+    return (
+      <Notice kind="bad" title="This total would show a payment" live>
+        <p>{s.weight.refuse}</p>
+      </Notice>
+    );
+  if (s.step === "weighed" && s.weight.warn)
+    return (
+      <Notice kind="warn" title="This total would tell more than a sum" live>
+        <p>{s.weight.warn} Choose a longer period, or go on if that is fine with you.</p>
+        <button type="button" onClick={onSend}>
+          Disclose it anyway
+        </button>
+      </Notice>
+    );
+  return (
+    <>
+      <div>{main("Disclose this total")}</div>
+      <p class="small">First your wallet reads the amounts for you, in this tab, to make sure that the total shows none of them. That needs a free signature. Then it asks twice: to let the contract use these payments, and for the total. It moves no tokens.</p>
+    </>
   );
 }
 

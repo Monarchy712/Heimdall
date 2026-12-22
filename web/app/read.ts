@@ -95,6 +95,23 @@ export async function readAmount(amount: Hex, contract: string, delegator: strin
   put(key, r);
   return r;
 }
+/** Several amounts of the wallet's own, at once, for one check in the page. They are returned and kept nowhere. */
+export async function readTogether(amounts: Hex[], contract: string): Promise<bigint[] | NotRead> {
+  const w = wallet.value;
+  if (!w) return notRead(new Error("no wallet is connected"));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { decryption } = await sdkFor(w, false);
+    const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(Object.assign(new Error("no answer"), { name: "TooLate" })), answered.has(w.account) ? LIMIT : LIMIT * 3)));
+    const out = (await Promise.race([decryption.decryptValues(amounts.map((a) => ({ encryptedValue: a, contractAddress: contract as Address }))), late])) as Record<Hex, unknown>;
+    answered.add(w.account);
+    return amounts.map((a) => BigInt(out[a] as bigint));
+  } catch (e) {
+    return notRead(e);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 /** 1234500 with 6 decimals is "1.2345". Without known decimals the plain number is shown. */
 export function amountText(value: bigint, decimals: number | null | undefined): string {
   if (!decimals) return value.toLocaleString("en-US");

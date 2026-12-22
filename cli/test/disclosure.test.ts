@@ -77,6 +77,19 @@ describe("disclosure check", () => {
     expect(r.conclusion).toMatch(/^NOT COMPLETE: 1 payment missing/);
   });
 
+  it("a payment that the auditor can read by itself is not missing, whoever opened it (P6-C1)", () => {
+    const without = [[H("p1"), H("p3")]];
+    for (const f of [(x: World) => x.allow("shop", "auditor", "p2"), (x: World) => x.open("shop", "p2")]) {
+      const r = check(without, {}, base().tx(f));
+      expect(r).toMatchObject({ result: "COMPLETE", payments: 2, missing: [], apart: [expect.objectContaining({ amount: H("p2") })] });
+      expect(r.conclusion).toContain("1 more payment in the period is not in the total, because the auditor can read it without it.");
+    }
+    // Access that ends does not count: the auditor may not have looked.
+    expect(check(without, {}, base().tx((x) => x.delegate("shop", "auditor", "T", FOREVER))).result).toBe("NOT COMPLETE");
+    // Somebody else's access does not either.
+    expect(check(without, {}, base().tx((x) => x.allow("shop", "helper", "p2"))).result).toBe("NOT COMPLETE");
+  });
+
   it.each([
     ["early", "a payment outside the period, in block 1001"],
     ["out", "a payment in the other direction (out)"],

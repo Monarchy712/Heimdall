@@ -25,10 +25,36 @@ describe("which payments a total may contain (P5-E3)", () => {
     expect(pick(four(), { from: 1_050 }).problem).toMatchObject({ code: "too few", text: expect.stringMatching(/no payment/) });
   });
 
-  it("a payment that the auditor can read is refused, and the period after it is offered", () => {
-    const r = pick(four().tx((w) => w.allow("holder", "auditor", "p2")));
+  it("a payment that the auditor can read for good stays out of the total, whoever opened it (P6-C1)", () => {
+    // A stranger pays 0, and makes that amount public or opens it to the auditor. That must not block a year of totals.
+    const read = pick(four().tx((w) => w.allow("payer", "auditor", "p2")));
+    expect(read).toMatchObject({ problem: null, amounts: ["p1", "p3", "p4"].map(H), apart: [expect.objectContaining({ amount: H("p2") })] });
+    expect(pick(four().tx((w) => w.open("payer", "p3")))).toMatchObject({ problem: null, amounts: ["p1", "p2", "p4"].map(H), apart: [expect.objectContaining({ amount: H("p3") })] });
+    const none = pick(four().tx((w) => w.allow("payer", "auditor", "p1").allow("payer", "auditor", "p2").allow("payer", "auditor", "p3")));
+    expect(none.problem).toMatchObject({ code: "too few", text: expect.stringMatching(/only 1 payment in this period that the auditor cannot read already/) });
+  });
+
+  it("a payment the auditor could read for a while is refused, and the period after it is offered", () => {
+    const w = new World().tx((x) => x.delegate("payer", "auditor", "T", FOREVER)).transfer("T", "payer", "holder", "p1").tx((x) => x.delegate("payer", "auditor", "T", 0n)).transfer("T", "shop", "holder", "p2").transfer("T", "shop", "holder", "p3");
+    const r = pick(w);
     expect(r.problem).toMatchObject({ code: "known", text: expect.stringMatching(/subtract them from the total/) });
     expect(r.since).toEqual({ from: 1_003, to: 1_100, payments: 2 });
+  });
+
+  it("somebody else who is the holder's delegate for the disclosure contract could read what it may use (P6-C1)", () => {
+    for (const c of CHAIN.disclosureContracts) {
+      const w = four().tx((x) => x.delegate("holder", "helper", c, FOREVER));
+      expect(pick(w).problem).toMatchObject({ code: "another delegate", text: expect.stringMatching(/is your delegate for Heimdall's own contract.*End that permission first/) });
+      expect(pick(w.tx((x) => x.delegate("holder", "helper", c, 0n))).problem).toBeNull();
+    }
+    // A delegate for the token reads the payments anyway, so the contract opens nothing new to it.
+    expect(pick(four().tx((x) => x.delegate("holder", "helper", CHAIN.disclosureContracts[1]!, FOREVER).delegate("holder", "helper", "T", FOREVER))).problem).toBeNull();
+  });
+
+  it("the other side made the auditor its delegate for the disclosure contract: it could read those payments soon (P6-C1)", () => {
+    const r = pick(four().tx((x) => x.delegate("payer", "auditor", CHAIN.disclosureContracts[1]!, FOREVER)));
+    expect(r.problem).toMatchObject({ code: "known", text: expect.stringMatching(/other side of 2 payments made this auditor its delegate/) });
+    expect(r.since).toBeNull();
   });
 
   it("a former delegate: offers the period since its access ended", () => {
@@ -41,7 +67,8 @@ describe("which payments a total may contain (P5-E3)", () => {
   });
 
   it("offers nothing if fewer than two unknown payments are left", () => {
-    expect(pick(four().tx((w) => w.allow("holder", "auditor", "p3"))).since).toBeNull();
+    const w = new World().transfer("T", "payer", "holder", "p1").tx((x) => x.delegate("holder", "auditor", "T", FOREVER)).transfer("T", "payer", "holder", "p2").tx((x) => x.delegate("holder", "auditor", "T", 0n)).transfer("T", "shop", "holder", "p3");
+    expect(pick(w)).toMatchObject({ problem: { code: "known" }, since: null });
   });
 
   it.each([
@@ -65,6 +92,8 @@ describe("which payments a total may contain (P5-E3)", () => {
     expect(pick(hidden)).toMatchObject({ problem: { code: "not readable" }, since: { from: 1_006, payments: 2 } });
     const twice = four().tx((w) => w.transferEvent("T", "payer", "holder", "p1"));
     expect(pick(twice)).toMatchObject({ problem: { code: "repeated" }, since: null });
+    // One contract can send the same encrypted 0 twice. The period after it stays usable (P6-C1).
+    expect(pick(twice.transfer("T", "shop", "holder", "p8").transfer("T", "shop", "holder", "p9"))).toMatchObject({ problem: { code: "repeated" }, since: { from: 1_006, payments: 2 } });
     expect(pick(four(), { auditor: A("holder") }).problem?.code).toBe("yourself");
   });
 
