@@ -10,8 +10,8 @@
     "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
     "events": 184378
   },
-  "verdict": "INCOMPLETE",
-  "conclusion": "The rebuild matches the chain: 1,168,121 answers at 12 blocks, 0 mismatches. Not checked: transaction receipts: receipt of 0xf9c62efd9218e79cf19a1473287146b19e6f9c27d614951da23c8efb46cb0f91 not found.",
+  "verdict": "PASS",
+  "conclusion": "The rebuild matches the chain: 1,168,121 answers at 12 blocks, 0 mismatches. A second provider returned the same 169,380 ACL events.",
   "states": {
     "checkpoints": [
       {
@@ -180,27 +180,25 @@
   "secondPath": {
     "aclEvents": 169380,
     "operatorEvents": 20,
-    "transactions": null,
-    "receiptEvents": null,
+    "transactions": 137,
+    "receiptEvents": 1300,
     "blocks": 20,
     "blockEvents": 46,
-    "notChecked": [
-      "transaction receipts: receipt of 0xf9c62efd9218e79cf19a1473287146b19e6f9c27d614951da23c8efb46cb0f91 not found"
-    ]
+    "notChecked": []
   },
   "mismatches": [],
   "mismatchCount": 0,
   "exposureConclusion": "3 accounts need review: 3 can read your amounts. 20 of your amounts are public.",
   "run": {
-    "seconds": 246,
+    "seconds": 117,
     "viewCalls": 281,
     "logCalls": 0,
-    "receiptCalls": 0,
+    "receiptCalls": 384,
     "archive": "RPC_BSC_TESTNET_2",
     "independent": "RPC_BSC_TESTNET",
     "independentCheckpoints": 1
   },
   "hashes": {
-    "report": "0xbbd4255fc727f9f88afd09dad48b00ba2cbaef4cbbd1a69180bc0bf826cc8a2e"
+    "report": "0xb145ef38333c3d1f4ef9bfaf253b8fa76d5c87f650bf9f730e97cc0bb4da3fe3"
   }
 }

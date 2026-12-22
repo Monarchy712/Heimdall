@@ -27,9 +27,9 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P2-T2 Reducer: 0 problems on the real tape; `cli/test/reducer.test.ts`
 - [x] P2-T3 Exposure map: `cli/test/exposure.test.ts`; all 19 self-grants shown
 - [x] P2-T4 Classification (ADR-009): fake-token fixture in `cli/test/exposure.test.ts`
-- [ ] P2-T5 `verify`
-- [ ] P2-T6 Second RPC and receipts
-- [ ] P2-T7 Tamper tests
+- [x] P2-T5 `verify`: test holder PASS, 1,163,814 pairs at 12 blocks, 0 mismatches, every handle against every ACL account (`reports/verify-0x45f1445c.json`)
+- [x] P2-T6 Second RPC and receipts: 169,380 of 169,380 ACL events equal; 137 receipts and 20 whole blocks equal
+- [x] P2-T7 Tamper tests: `cli/test/tamper.test.ts` (150 real events, 4 changes) and live, `reports/tamper-*.json`: 4 of 4 FAIL and name the event
 - [ ] P2-T8 CLI, 5 real holders
 - [ ] P2-T9 Fresh clone gives the same hash
 
