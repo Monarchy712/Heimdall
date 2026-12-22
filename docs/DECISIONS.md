@@ -60,6 +60,8 @@
   2. Any other value is the holder's own if the holder was the first wallet to get access. If another wallet came first, it is that wallet's value, shared with the holder, and is counted separately.
   3. EXPECTED: the holder, the token contract, the other side of that same transfer, and the app that created a value, for that value only. Everything else is REVIEW with a reason in one sentence.
   4. An account can be EXPECTED for one amount and REVIEW for another. The report gives both counts.
+- **Correction, 2026-12-22 (P3-A1):** the code did not follow point 3. Any contract that had ever sent the holder a token was EXPECTED on all of the holder's values, so an attacker could hide behind one fake transfer. A token is now EXPECTED on its own values only. Another token that can read a value is REVIEW, with a reason that says when this is normal. Of 1,380 real wallets, 49 changed, and 5 of those had been told that nothing needs review.
+- **The headline** counts three things apart: transfers and balances, the current balance, and values that apps made (P3-A3).
 - **Consequences:** "The app itself" is one role more than the owner's brief listed. Without it, every use of any app would be a finding. The app is still shown, under `apps`.
 
 ## ADR-010 How `verify` stays independent

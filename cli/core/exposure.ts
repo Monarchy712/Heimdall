@@ -63,6 +63,8 @@ export interface Delegate {
   scope: "every contract" | string;
   until: string;
   count: Count;
+  /** tokens whose current balance it can read */
+  currentBalanceOf: string[];
   reason: string;
   set: { block: number; tx: Hex };
 }
@@ -85,7 +87,22 @@ export interface Exposure {
     transfersWithAmountsUnknownToTheAcl: number;
     transfersTheHolderCannotRead: number;
   };
-  summary: { needReview: number; canMove: number; canRead: number; expectedAccounts: number; publicValues: number; conclusion: string };
+  summary: Summary & { conclusion: string };
+}
+/** Accounts to review, by what they can do. One account can be in more than one of the first three. */
+export interface Summary {
+  needReview: number;
+  canMove: number;
+  /** can read at least one transfer amount or balance, old or current */
+  canReadPayments: number;
+  /** of those, how many can read a balance that is still current */
+  canReadCurrentBalance: number;
+  /** can read values that apps made for the holder, and no transfer or balance */
+  canReadOnlyAppValues: number;
+  /** a delegate with nothing to read so far */
+  canReadNothingYet: number;
+  expectedAccounts: number;
+  publicValues: Count;
 }
 
 export interface Own {
@@ -194,11 +211,14 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   let endedDelegations = 0;
   const covered = (d: Delegation) => {
     const c = zero();
+    const current = new Set<string>();
     for (const [h, o] of own) {
       const g = s.grants.get(h)!;
-      if (g.has(d.delegator) && (d.contract === ANY || g.has(d.contract))) c[o.type]++;
+      if (!g.has(d.delegator) || (d.contract !== ANY && !g.has(d.contract))) continue;
+      c[o.type]++;
+      if (latestBalance.get(o.token) === h) current.add(sym(o.token));
     }
-    return c;
+    return { c, current: [...current].sort() };
   };
   for (const d of s.delegations.values()) {
     const mine = d.delegator === holder;
@@ -208,7 +228,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       if (mine) endedDelegations++;
       continue;
     }
-    const c = covered(d);
+    const { c, current } = covered(d);
     if (!mine && total(c) === 0) continue;
     const scope = d.contract === ANY ? "every contract" : sym(d.contract);
     const when = until(d.expiry) === "no expiry" ? "with no expiry" : `until ${until(d.expiry)}`;
@@ -218,7 +238,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       : held.has(d.delegator)
         ? `The token contract ${sym(d.delegator)} lets it read every holder's amounts, ${when}. Only the token's owner can end this.`
         : `Can read ${what} of yours ${when}, because ${show(d.delegator)} can and lets it.`;
-    const entry: Delegate = { delegator: show(d.delegator), account: show(d.delegate), kind: kind(d.delegate), level: "REVIEW", scope, until: until(d.expiry), count: c, reason, set: at(d.pos) };
+    const entry: Delegate = { delegator: show(d.delegator), account: show(d.delegate), kind: kind(d.delegate), level: "REVIEW", scope, until: until(d.expiry), count: c, currentBalanceOf: current, reason, set: at(d.pos) };
     if (mine) delegates.push(entry);
     else if (held.has(d.delegator)) byToken.get(d.delegator)!.push(entry);
     else viaOthers.push(entry);
@@ -239,7 +259,9 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       if (a === holder) continue;
       let r = readers.get(a);
       if (!r) readers.set(a, (r = { roles: new Set(), expected: zero(), review: zero(), current: new Set(), reasons: new Map() }));
-      const role = o.type === "appValues" && a === o.token ? "the app itself" : a === o.token || held.has(a) ? "token" : o.parties.has(a) ? "other side of a transfer" : null;
+      // A token is expected on its own values only. Any contract can send the holder a transfer, so having sent one
+      // says nothing about the holder's other values (ADR-009).
+      const role = a === o.token ? (o.type === "appValues" ? "the app itself" : "token") : o.parties.has(a) ? "other side of a transfer" : null;
       if (role) {
         r.roles.add(role);
         r.expected[o.type]++;
@@ -272,7 +294,11 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       if (code === "re-share" || code === "app-allowed") q.via.add(g.caller);
     }
   }
-  const text = (r: Group): string => {
+  const text = (r: Group, account: Addr): string => {
+    if (held.has(account)) return `It is the contract of another token you have used or received (${sym(account)}), and it can read ${values(r.count)}. That is normal if you used the two together. If you do not know this token, look closer.`;
+    return how(r);
+  };
+  const how = (r: Group): string => {
     const n = values(r.count);
     const via = [...r.via];
     const who = via.length === 1 ? show(via[0]!) : via.every((v) => contracts.has(v)) ? `${via.length} contracts` : `${via.length} accounts`;
@@ -308,7 +334,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       expected: r.expected,
       review: r.review,
       currentBalanceOf: [...r.current].sort(),
-      reasons: [...r.reasons.values()].map((q) => ({ code: q.code, text: text(q), count: q.count, via: [...q.via].map(show).sort(), example: q.example })),
+      reasons: [...r.reasons.values()].map((q) => ({ code: q.code, text: text(q, a), count: q.count, via: [...q.via].map(show).sort(), example: q.example })),
     }))
     .sort((x, y) => (x.level === y.level ? total(y.review) - total(x.review) || (x.account < y.account ? -1 : 1) : x.level === "REVIEW" ? -1 : 1));
 
@@ -330,9 +356,24 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   canMove.sort((x, y) => (x.account < y.account ? -1 : x.account > y.account ? 1 : x.token < y.token ? -1 : 1));
   const tokenLevelReaders = tokens.map((t) => ({ token: show(t), symbol: sym(t), readers: byToken.get(t)!.sort(sortD) }));
   const move = new Set(canMove.map((m) => m.account));
-  const read = new Set([...delegates, ...viaOthers, ...tokenLevelReaders.flatMap((t) => t.readers), ...permanentAccess.filter((r) => r.level === "REVIEW")].map((x) => x.account));
-  const publicValues = total(pub);
-  const counts = { needReview: new Set([...move, ...read]).size, canMove: move.size, canRead: read.size, expectedAccounts: permanentAccess.filter((r) => r.level === "EXPECTED").length, publicValues };
+  const reads = [
+    ...[...delegates, ...viaOthers, ...tokenLevelReaders.flatMap((t) => t.readers)].map((d) => ({ account: d.account, count: d.count, current: d.currentBalanceOf.length > 0 })),
+    ...permanentAccess.filter((r) => r.level === "REVIEW").map((r) => ({ account: r.account, count: r.review, current: r.currentBalanceOf.length > 0 })),
+  ];
+  const who = (f: (r: (typeof reads)[number]) => boolean) => new Set(reads.filter(f).map((r) => r.account));
+  const payments = who((r) => r.count.amounts + r.count.balances > 0);
+  const appOnly = [...who((r) => r.count.appValues > 0)].filter((a) => !payments.has(a));
+  const nothing = [...who(() => true)].filter((a) => !payments.has(a) && !appOnly.includes(a));
+  const counts: Summary = {
+    needReview: new Set([...move, ...who(() => true)]).size,
+    canMove: move.size,
+    canReadPayments: payments.size,
+    canReadCurrentBalance: who((r) => r.current).size,
+    canReadOnlyAppValues: appOnly.length,
+    canReadNothingYet: nothing.length,
+    expectedAccounts: permanentAccess.filter((r) => r.level === "EXPECTED").length,
+    publicValues: pub,
+  };
   return {
     holder: show(holder),
     tokens: tokens.map((t) => ({ token: show(t), symbol: sym(t), amounts: held.get(t)!.amounts, balances: held.get(t)!.balances, observer: observerNow(t, holder) && show(observerNow(t, holder)!) })),
@@ -350,11 +391,18 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
 
 const at = (p: Pos) => ({ block: p.block, tx: p.hash });
 
-/** The one line a person reads first. */
-export function conclusion(c: { needReview: number; canMove: number; canRead: number; publicValues: number }, hasTokens: boolean): string {
+/** The one line a person reads first. It never says "your amounts" about values that an app made. */
+export function conclusion(c: Summary, hasTokens: boolean): string {
   if (!hasTokens && !c.needReview) return "This address has no confidential token history on this chain.";
-  const open = c.publicValues ? ` ${plural(c.publicValues, "of your amounts is", "of your amounts are")} public.` : "";
-  if (!c.needReview) return `Nothing needs review: only you, your tokens and the other side of each transfer have access.${open}`;
-  const parts = [c.canMove ? `${c.canMove} can move your tokens` : "", c.canRead ? `${c.canRead} can read your amounts` : ""].filter(Boolean);
+  const p = c.publicValues;
+  const kinds = [p.amounts ? plural(p.amounts, "transfer amount") : "", p.balances ? plural(p.balances, "balance") : "", p.appValues ? plural(p.appValues, "app value") : ""].filter(Boolean);
+  const open = kinds.length ? ` Public for everyone: ${kinds.join(", ")}.` : "";
+  if (!c.needReview) return `Nothing needs review: only you, each token for its own values, the other side of each transfer and the apps you used have access.${open}`;
+  const parts = [
+    c.canMove ? `${c.canMove} can move your tokens` : "",
+    c.canReadPayments ? `${c.canReadPayments} can read some of your transfers or balances${c.canReadCurrentBalance ? ` (${c.canReadCurrentBalance} of them a current balance)` : ""}` : "",
+    c.canReadOnlyAppValues ? `${c.canReadOnlyAppValues} can read only values that apps made for you, none of your transfers or balances` : "",
+    c.canReadNothingYet ? `${c.canReadNothingYet} can read nothing yet but has standing permission` : "",
+  ].filter(Boolean);
   return `${plural(c.needReview, "account needs", "accounts need")} review: ${parts.join(", ")}.${open}`;
 }

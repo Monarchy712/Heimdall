@@ -15,7 +15,7 @@ describe("exposure map", () => {
     expect(x.tokens).toEqual([{ token: up("T"), symbol: "T", amounts: 2, balances: 2, observer: null }]);
     expect(reviewed(x)).toEqual([]);
     expect(x.permanentAccess.map((r) => r.roles[0]).sort()).toEqual(["other side of a transfer", "other side of a transfer", "token"]);
-    expect(x.summary.conclusion).toBe("Nothing needs review: only you, your tokens and the other side of each transfer have access.");
+    expect(x.summary.conclusion).toBe("Nothing needs review: only you, each token for its own values, the other side of each transfer and the apps you used have access.");
     expect(x.tokenLevelReaders).toEqual([{ token: up("T"), symbol: "T", readers: [] }]);
   });
 
@@ -61,7 +61,7 @@ describe("exposure map", () => {
     expect(x.tokenLevelReaders[0]!.readers[0]!.reason).toContain("Only the token's owner can end this");
     expect(x.delegatesOfOthers).toEqual([expect.objectContaining({ account: up("accountant"), count: { amounts: 1, balances: 0, appValues: 0 } })]);
     expect(x.notCounted.endedDelegations).toBe(2); // the revoked one, and the one that expires this very second
-    expect(x.summary).toMatchObject({ needReview: 4, canMove: 0, canRead: 4 });
+    expect(x.summary).toMatchObject({ needReview: 4, canMove: 0, canReadPayments: 4, canReadCurrentBalance: 3 });
   });
 
   it("reports an ex-observer as leftover access, with the block it ended", () => {
@@ -103,10 +103,46 @@ describe("exposure map", () => {
     expect(x.public.count.amounts).toBe(1);
     expect(x.public.reasons[0]!.text).toBe("Unwrapping or burning T publishes the amount.");
     expect(x.notCounted.transfersWithAmountsUnknownToTheAcl).toBe(1);
-    expect(x.summary.conclusion).toBe("Nothing needs review: only you, your tokens and the other side of each transfer have access. 1 of your amounts is public.");
+    expect(x.summary.conclusion).toBe("Nothing needs review: only you, each token for its own values, the other side of each transfer and the apps you used have access. Public for everyone: 1 transfer amount.");
   });
 
   it("says so when the address has no history", () => {
     expect(map(new World()).summary.conclusion).toBe("This address has no confidential token history on this chain.");
+  });
+
+  it("A1: a contract that sent one fake transfer is still reviewed for a real amount it can read", () => {
+    const attack = new World().transfer("T", "payer", "holder", "a1").tx((w) => w.allow("fake", "fake", "a1"));
+    const before = map(attack, undefined, ["T", "fake"]);
+    expect(before.summary.needReview).toBe(1);
+    const after = map(attack.transfer("fake", "thief", "holder", "junk"), undefined, ["T", "fake"]);
+    const r = reviewed(after).find((x) => x.account === up("fake"));
+    expect(r).toMatchObject({ review: { amounts: 1, balances: 0, appValues: 0 }, expected: { amounts: 1, balances: 1, appValues: 0 }, roles: ["token"] });
+    expect(r!.reasons[0]!.text).toBe("It is the contract of another token you have used or received (fake), and it can read 1 amount. That is normal if you used the two together. If you do not know this token, look closer.");
+    expect(r!.reasons[0]!.code).toBe("self-grant");
+    expect(after.summary.conclusion).toBe("1 account needs review: 1 can read some of your transfers or balances.");
+  });
+
+  it("A3: an account that reads only app values is never said to read your transfers or balances", () => {
+    const x = map(new World().transfer("T", "payer", "holder", "a1").tx((w) => w.allow("engine", "engine", "v").allow("app", "app", "v").allow("app", "holder", "v")));
+    expect(x.summary).toMatchObject({ canReadPayments: 0, canReadCurrentBalance: 0, canReadOnlyAppValues: 1 });
+    expect(x.summary.conclusion).toBe("1 account needs review: 1 can read only values that apps made for you, none of your transfers or balances.");
+  });
+
+  it("A3: counts transfers and balances, the current balance and app values apart", () => {
+    const x = map(
+      new World()
+        .transfer("T", "payer", "holder", "a1", (w) => w.allow("T", "old-reader", "holder:a1"))
+        .transfer("T", "payer", "holder", "a2")
+        .tx((w) => w.allow("holder", "auditor", "holder:a2"))
+        .tx((w) => w.allow("engine", "engine", "v").allow("app", "app", "v").allow("app", "holder", "v"))
+        .tx((w) => w.delegate("holder", "bob", "T", FOREVER))
+        .tx((w) => w.delegate("holder", "later", "app-never-used", FOREVER))
+        .tx((w) => w.operator("T", "holder", "op", 2 ** 48 - 1)),
+    );
+    expect(x.delegates.find((d) => d.account === up("bob"))!.currentBalanceOf).toEqual(["T"]);
+    expect(x.summary).toMatchObject({ needReview: 6, canMove: 1, canReadPayments: 3, canReadCurrentBalance: 2, canReadOnlyAppValues: 1, canReadNothingYet: 1 });
+    expect(x.summary.conclusion).toBe(
+      "6 accounts need review: 1 can move your tokens, 3 can read some of your transfers or balances (2 of them a current balance), 1 can read only values that apps made for you, none of your transfers or balances, 1 can read nothing yet but has standing permission.",
+    );
   });
 });

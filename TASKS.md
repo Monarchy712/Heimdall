@@ -36,9 +36,9 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 `npm test`: `Test Files 13 passed (13)`, `Tests 70 passed (70)`. `forge test`: `13 tests passed, 0 failed`. **GATE 2: GO**, `docs/reports/GATE2.md`.
 
 ## P3 Corrections, ScopedDisclosure, demo treasury
-- [ ] P3-A1 A token is EXPECTED only on its own values
+- [x] P3-A1 A token is EXPECTED only on its own values: `cli/test/exposure.test.ts` (A1), failed before the fix. 49 of 1,380 real wallets change, 5 of them looked clean before
 - [ ] P3-A2 At least one checkpoint and all sampled blocks from the independent provider; ADR
-- [ ] P3-A3 Headline separates transfers and balances, current balance, app values
+- [x] P3-A3 Headline separates transfers and balances, current balance, app values: `cli/test/exposure.test.ts` (A3)
 - [ ] P3-A4 Full verdict offline for every event type
 - [ ] P3-A5 Distinct pairs apart from repeats
 - [ ] P3-A6 `heimdall stats`
