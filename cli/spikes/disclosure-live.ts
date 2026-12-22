@@ -1,13 +1,16 @@
 /**
- * P3-B5 and B7, live on chain 97. Evidence goes to reports/p3-disclosure.json.
- *   npx tsx cli/spikes/disclosure-live.ts limits | setup | disclose | refuse | leftout
+ * P4-B3 and B4, live on chain 97 with version 2 of the contract. Evidence goes to reports/p4-disclosure.json.
+ *   npx tsx cli/spikes/disclosure-live.ts limits | oneTransaction | cancel | refuse | check
+ * The payments are those of GATE 3 (reports/p3-disclosure.json, made by this script at commit a598b80).
  */
 import { existsSync, readFileSync } from "node:fs";
-import { encodeFunctionData, parseAbi, parseEther, parseEventLogs, stringToHex, toFunctionSelector, type Address } from "viem";
-import { check, contractInUse, create, disclose } from "../commands/disclosure.js";
+import { encodeFunctionData, parseAbi, parseEventLogs, stringToHex, toFunctionSelector, type Address } from "viem";
+import { cancel, check, contractInUse, create, history } from "../commands/disclosure.js";
 import { initWallets } from "../commands/wallets.js";
+import { addCall, openCall } from "../core/calls.js";
 import { DISCLOSURE_ABI } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
+import { deployments } from "../lib/deployments.js";
 import { loadDotEnv, redact } from "../lib/env.js";
 import { writeJson } from "../lib/files.js";
 import * as live from "../lib/live.js";
@@ -15,12 +18,11 @@ import { errorMessage } from "../lib/log.js";
 import type { Hex } from "../lib/rpc.js";
 import { sources } from "../lib/sources.js";
 
-const OUT = "reports/p3-disclosure.json";
+const OUT = "reports/p4-disclosure.json";
 const TOKEN = CHAIN.cUSDCMock as Address;
-const PAYMENTS = [1_250_000_000n, 980_000_000n, 2_475_500_000n, 310_250_000n, 1_600_000_000n]; // 6 decimals
 loadDotEnv();
 /** A holder and an auditor that no earlier test has touched. */
-initWallets(".env", ["BOOKS", "REVIEWER", "REVIEWER2"]);
+initWallets(".env", ["BOOKS", "REVIEWER", "REVIEWER2", "REVIEWER3", "REVIEWER4"]);
 const at = live.addressOf;
 const sd = () => contractInUse().address as Address;
 const load = (): Record<string, any> => (existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { chainId: CHAIN.id });
@@ -50,8 +52,26 @@ async function open(from: string, auditor: Address, label: string): Promise<bigi
   return parseEventLogs({ abi: DISCLOSURE_ABI, logs: r.logs, eventName: "Opened" })[0]!.args.id;
 }
 
+const gate3 = JSON.parse(readFileSync("reports/p3-disclosure.json", "utf8")) as { setup: { payments: { handle: Hex; block: number; amount: string }[] }; refuse: { freshPayment: { handle: Hex } } };
+const payments = gate3.setup.payments;
+const fresh = gate3.refuse.freshPayment.handle;
+const period = { from: payments[0]!.block, to: payments.at(-1)!.block, expected: payments.reduce((n, p) => n + BigInt(p.amount), 0n) };
+const scope = { token: TOKEN, direction: "in" as const, from: period.from, to: period.to, label: "P4" };
+const discloseArgs = (auditor: Address, amounts: Hex[]) => [auditor, TOKEN, 0, BigInt(period.from), BigInt(period.to), stringToHex("P4", { size: 32 }), amounts] as const;
+type Target = { what: string; handle: Hex; contract: Address };
+/** Ask for each value through the SDK, and from the relayer directly with a signed request that is known to work. */
+async function refused(name: string, swap: Awaited<ReturnType<typeof live.captured>>["swap"], targets: Target[]) {
+  const out = [];
+  for (const t of targets) {
+    const [sdk, relayer, onChain] = await Promise.all([live.decrypt(name, t.handle, t.contract), swap(t.handle, t.contract), live.allowed(t.handle, at(name))]);
+    out.push({ who: name, ...t, sdk: sdk.ok ? "DECRYPTED" : sdk.error, relayer, allowedOnChain: onChain });
+  }
+  return out;
+}
+const allRefused = (rs: Awaited<ReturnType<typeof refused>>) => rs.every((r) => r.sdk !== "DECRYPTED" && r.relayer.outcome === "refused" && !r.allowedOnChain);
+
 const steps: Record<string, () => Promise<void>> = {
-  /** B5: gas of a batch of 100, the largest batch that works, and the first one that fails. */
+  /** Gas of 100 payments in one transaction, the most that work, and the first number that fails. */
   async limits() {
     const N = 126;
     const maker = JSON.parse(readFileSync("reports/p1-permissions.json", "utf8")).setup.maker.address as Address;
@@ -66,99 +86,104 @@ const steps: Record<string, () => Promise<void>> = {
       const r = await live.aclCalls("TREASURY", part.map((h) => ({ functionName: "allow" as const, args: [h, sd()] })));
       allow.push({ amounts: part.length, tx: r.transactionHash, gas: r.gasUsed });
     }
-    // Every ID gets its own auditor, because an amount can be used once per auditor.
-    const a = await open("TREASURY", at("REVIEWER"), "limits: 100");
-    const b = await open("TREASURY", at("REVIEWER2"), "limits: most");
-    await live.settled(async () => (await live.pub().readContract({ address: sd(), abi: DISCLOSURE_ABI, functionName: "count" })) >= b, true);
-    let lo = 1;
+    let lo = 2;
     let hi = N + 1;
     while (hi - lo > 1) {
       const mid = (lo + hi) >> 1;
-      if ((await refusal("TREASURY", "add", [b, amounts.slice(0, mid)])) === "ACCEPTED") lo = mid;
+      if ((await refusal("TREASURY", "disclose", discloseArgs(at("REVIEWER2"), amounts.slice(0, mid)))) === "ACCEPTED") lo = mid;
       else hi = mid;
     }
-    const why = hi <= N ? await refusal("TREASURY", "add", [b, amounts.slice(0, hi)]) : "none";
-    const hundred = await live.send("TREASURY", sd(), add(a, amounts.slice(0, 100)));
-    const tooMany = hi <= N ? await live.send("TREASURY", sd(), add(b, amounts.slice(0, hi)), 0n, 15_000_000n) : null;
-    const most = await live.send("TREASURY", sd(), add(b, amounts.slice(0, lo)));
-    save("limits", { allow, batchOf100: { tx: hundred.transactionHash, gas: hundred.gasUsed }, most: { amounts: lo, tx: most.transactionHash, gas: most.gasUsed }, firstFailure: tooMany && { amounts: hi, tx: tooMany.transactionHash, status: tooMany.status, reason: why } });
+    const go = (auditor: Address, n: number, gas?: bigint) => live.send("TREASURY", sd(), encodeFunctionData({ abi: DISCLOSURE_ABI, functionName: "disclose", args: discloseArgs(auditor, amounts.slice(0, n)) }), 0n, gas);
+    const why = hi <= N ? await refusal("TREASURY", "disclose", discloseArgs(at("REVIEWER2"), amounts.slice(0, hi))) : "none";
+    // Every size gets its own auditor, because an amount can be used once per auditor.
+    const hundred = await go(at("REVIEWER"), 100);
+    const tooMany = hi <= N ? await go(at("REVIEWER2"), hi, 15_000_000n) : null;
+    const most = await go(at("REVIEWER2"), lo);
+    save("limits", { allow, discloseOf100: { tx: hundred.transactionHash, gas: hundred.gasUsed }, most: { amounts: lo, tx: most.transactionHash, gas: most.gasUsed }, firstFailure: tooMany && { amounts: hi, tx: tooMany.transactionHash, status: tooMany.status, reason: why } });
   },
 
-  /** Gas, test tokens, and five confidential payments to a holder with no history. */
-  async setup() {
-    const erc20 = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function wrap(address to, uint256 amount) returns (bytes32)"]);
-    const total = 10_000_000_000n;
-    const call = (to: Address, functionName: "mint" | "approve" | "wrap", args: readonly unknown[]) => live.send("PAYER", to, encodeFunctionData({ abi: erc20, functionName, args } as never));
-    await live.send("OUTSIDER", at("BOOKS"), "0x", parseEther("0.003"));
-    await call(CHAIN.USDCMock, "mint", [at("PAYER"), total]);
-    await call(CHAIN.USDCMock, "approve", [TOKEN, total]);
-    await call(TOKEN, "wrap", [at("PAYER"), total]);
-    const payments = await live.pay("PAYER", TOKEN, at("BOOKS"), PAYMENTS);
-    save("setup", { holder: at("BOOKS"), auditor: at("REVIEWER"), payer: at("PAYER"), payments });
-  },
-
-  /** B7: one disclosure in 2 batches. Who can read what, asked through the SDK and from the relayer directly. */
-  async disclose() {
-    const { payments } = need("setup") as { payments: { handle: Hex; block: number; amount: string }[] };
-    const from = payments[0]!.block;
-    const to = payments.at(-1)!.block;
-    while ((await live.pub().getBlock({ blockTag: "finalized" })).number < BigInt(to)) await live.sleep(1_000);
-    const made = await create({ as: "BOOKS", auditor: at("REVIEWER"), token: TOKEN, direction: "in", from, to, label: "Q4 2026 incoming", batch: 3 }, sources());
-    const expected = PAYMENTS.reduce((x, y) => x + y, 0n);
-    await live.settled(() => live.allowed(made.total, at("REVIEWER")), true);
-    const auditor = await live.captured("REVIEWER", made.total, sd(), { contracts: [sd(), TOKEN] });
+  /** Two transactions for the holder: the grants, then `disclose`. Who can read what, through the SDK and the relayer. */
+  async oneTransaction() {
+    const { from, to, expected } = period;
+    const made = await create({ as: "BOOKS", auditor: at("REVIEWER3"), token: TOKEN, direction: "in", from, to, label: "Q4 2026 incoming" }, sources());
+    await live.settled(() => live.allowed(made.total, at("REVIEWER3")), true);
+    const auditor = await live.captured("REVIEWER3", made.total, sd(), { contracts: [sd(), TOKEN] });
     const control = await auditor.swap(made.total, sd()); // the same request shape works for the total
     const [holder, outsider] = await Promise.all([live.decrypt("BOOKS", made.total, sd()), live.decrypt("OUTSIDER", made.total, sd())]);
-    // The disclosure contract is allowed on the payments too, so each one is tried in both contexts.
-    const targets = [
-      ...payments.flatMap((p, i) => [{ what: `payment ${i + 1}, through the token`, handle: p.handle, contract: TOKEN }, { what: `payment ${i + 1}, through the disclosure`, handle: p.handle, contract: sd() }]),
-      ...made.running.slice(0, -1).map((h, i) => ({ what: `running total ${i + 1}`, handle: h, contract: sd() })),
-    ];
-    const refusals = [];
-    for (const t of targets) {
-      const [sdk, relayer, onChain] = [await live.decrypt("REVIEWER", t.handle, t.contract), await auditor.swap(t.handle, t.contract), await live.allowed(t.handle, at("REVIEWER"))];
-      refusals.push({ ...t, sdk: sdk.ok ? "DECRYPTED" : sdk.error, relayer, allowedOnChain: onChain });
-    }
-    const pass = auditor.result.ok && String(auditor.result.value) === String(expected) && control.outcome === "decrypted" && holder.ok && !outsider.ok && made.addTxs.length === 2 && refusals.every((r) => r.sdk !== "DECRYPTED" && r.relayer.outcome === "refused" && !r.allowedOnChain);
-    save("disclose", { ...made, expected, auditorReads: auditor.result, relayerControl: control, holderReads: holder, outsider, refusals, pass });
+    const targets = payments.flatMap((p, i) => [{ what: `payment ${i + 1}, through the token`, handle: p.handle, contract: TOKEN }, { what: `payment ${i + 1}, through the disclosure`, handle: p.handle, contract: sd() }]);
+    const refusals = await refused("REVIEWER3", auditor.swap, targets);
+    const pass = made.transactions === 2 && auditor.result.ok && String(auditor.result.value) === String(expected) && control.outcome === "decrypted" && holder.ok && !outsider.ok && allRefused(refusals);
+    save("oneTransaction", { ...made, expected, auditorReads: auditor.result, relayerControl: control, holderReads: holder, outsider, refusals, pass });
   },
 
-  /** An old total plus one new payment, for the same auditor and for another one: both revert on chain. */
+  /** Open, add two payments, cancel. Nobody can read the running total, nothing can go on, and the payments are free. */
+  async cancel() {
+    const { from, to, expected } = period;
+    const amounts = payments.map((p) => p.handle);
+    const r0 = await live.send("BOOKS", sd(), openCall(sd(), { ...scope, auditor: at("REVIEWER4") }).data);
+    const id = parseEventLogs({ abi: DISCLOSURE_ABI, logs: r0.logs, eventName: "Opened" })[0]!.args.id;
+    const added = await live.send("BOOKS", sd(), addCall(sd(), id, amounts.slice(0, 2)).data);
+    const running = (await live.pub().readContract({ address: sd(), abi: DISCLOSURE_ABI, functionName: "disclosures", args: [id], blockNumber: added.blockNumber }))[6];
+    await live.settled(async () => (await refusal("BOOKS", "disclose", discloseArgs(at("REVIEWER4"), amounts))) === "AmountUsedBefore", true);
+    const cancelled = await cancel(String(id), "BOOKS");
+    await live.settled(async () => (await live.pub().readContract({ address: sd(), abi: DISCLOSURE_ABI, functionName: "disclosures", args: [id] }))[3], true);
+    const after = [];
+    for (const [what, name, args] of [["add after cancel", "add", [id, amounts.slice(2, 3)]], ["close after cancel", "close", [id]], ["cancel twice", "cancel", [id]]] as const) {
+      const reason = await refusal("BOOKS", name, args);
+      const r = await live.send("BOOKS", sd(), encodeFunctionData({ abi: DISCLOSURE_ABI, functionName: name, args } as never), 0n, 1_500_000n);
+      after.push({ attack: what, tx: r.transactionHash, status: r.status, reason });
+    }
+    // The holder's own payment gives a working request; the running total is then asked for with it.
+    const holder = await live.captured("BOOKS", amounts[0]!, TOKEN, { contracts: [TOKEN, sd()] });
+    const made = await create({ as: "BOOKS", auditor: at("REVIEWER4"), token: TOKEN, direction: "in", from, to, label: "after a cancel" }, sources());
+    await live.settled(() => live.allowed(made.total, at("REVIEWER4")), true);
+    const auditor = await live.captured("REVIEWER4", made.total, sd(), { contracts: [sd(), TOKEN] });
+    const target = [{ what: "running total of the cancelled disclosure", handle: running, contract: sd() }];
+    const refusals = [...(await refused("REVIEWER4", auditor.swap, [...target, { what: "payment 1", handle: amounts[0]!, contract: TOKEN }])), ...(await refused("BOOKS", holder.swap, target))];
+    const reopened = await refusal("BOOKS", "close", [id]);
+    const pass = after.every((x) => x.status === "reverted" && x.reason === "AlreadyCancelled") && reopened === "AlreadyCancelled" && holder.result.ok && auditor.result.ok && String(auditor.result.value) === String(expected) && allRefused(refusals);
+    save("cancel", { id: String(id), openTx: r0.transactionHash, addTx: added.transactionHash, cancelTx: cancelled.tx, cancelGas: cancelled.gas, running, after, disclosedAgain: { id: made.id, tx: made.discloseTx?.tx, transactions: made.transactions, auditorReads: auditor.result }, refusals, pass });
+  },
+
+  /** The attempts that would give a payment away, through `add` and through `disclose`. All must revert on chain. */
   async refuse() {
-    const d = need("disclose") as { total: Hex; id: string };
-    const { payments } = need("setup") as { payments: { handle: Hex }[] };
-    const [fresh] = await live.pay("PAYER", TOKEN, at("BOOKS"), [77_000_000n]);
-    await live.settled(() => live.allowed(fresh!.handle, at("BOOKS")), true);
-    const allow = await live.aclCalls("BOOKS", [d.total, fresh!.handle].map((h) => ({ functionName: "allow" as const, args: [h, sd()] })));
-    await live.settled(() => live.allowed(fresh!.handle, sd()), true);
+    const d = need("oneTransaction") as { total: Hex; id: string };
+    const allow = await live.aclCalls("BOOKS", [d.total, fresh].map((h) => ({ functionName: "allow" as const, args: [h, sd()] })));
+    await live.settled(() => live.allowed(fresh, sd()), true);
     const out = [];
-    for (const [who, auditor] of [["the same auditor", at("REVIEWER")], ["another auditor", at("REVIEWER2")]] as const) {
+    const cases = [
+      ["an old total plus one new payment, for the same auditor", at("REVIEWER3"), [d.total, fresh], "AmountIsATotal"],
+      ["an old total plus one new payment, for another auditor", at("REVIEWER"), [d.total, fresh], "AmountIsATotal"],
+      ["a payment that is already in a total for this auditor", at("REVIEWER3"), [payments[0]!.handle, fresh], "AmountUsedBefore"],
+      ["the same payment twice", at("REVIEWER"), [fresh, fresh], "AmountRepeated"],
+      ["one payment alone", at("REVIEWER"), [fresh], "TooFewAmounts"],
+    ] as const;
+    for (const [attack, auditor, amounts, want] of cases) {
+      const args = discloseArgs(auditor, [...amounts]);
+      const reason = await refusal("BOOKS", "disclose", args);
+      const r = await live.send("BOOKS", sd(), encodeFunctionData({ abi: DISCLOSURE_ABI, functionName: "disclose", args }), 0n, 2_500_000n);
+      out.push({ route: "disclose", attack, tx: r.transactionHash, status: r.status, reason, want });
+      if (want === "TooFewAmounts") continue; // step by step, that one is refused by close
       const id = await open("BOOKS", auditor, "must be refused");
       await live.settled(async () => (await live.pub().readContract({ address: sd(), abi: DISCLOSURE_ABI, functionName: "disclosures", args: [id] }))[0] === at("BOOKS"), true);
-      const reason = await refusal("BOOKS", "add", [id, [d.total, fresh!.handle]]);
-      const r = await live.send("BOOKS", sd(), add(id, [d.total, fresh!.handle]), 0n, 2_000_000n);
-      out.push({ attack: `old total plus one payment, for ${who}`, id: String(id), tx: r.transactionHash, status: r.status, reason });
-      if (auditor === at("REVIEWER")) {
-        const again = await refusal("BOOKS", "add", [id, [payments[0]!.handle, fresh!.handle]]);
-        const r2 = await live.send("BOOKS", sd(), add(id, [payments[0]!.handle, fresh!.handle]), 0n, 2_000_000n);
-        out.push({ attack: "a payment that is already in a total for this auditor", id: String(id), tx: r2.transactionHash, status: r2.status, reason: again });
-      }
+      const reason2 = await refusal("BOOKS", "add", [id, amounts]);
+      const r2 = await live.send("BOOKS", sd(), add(id, [...amounts]), 0n, 2_500_000n);
+      out.push({ route: "add", attack, tx: r2.transactionHash, status: r2.status, reason: reason2, want });
     }
-    save("refuse", { allowTx: allow.transactionHash, freshPayment: fresh, attempts: out, pass: out.every((x) => x.status === "reverted") });
+    save("refuse", { allowTx: allow.transactionHash, attempts: out, pass: out.every((x) => x.status === "reverted" && x.reason === x.want) });
   },
 
-  /** A disclosure for another auditor with one payment left out, and what `check` says about both. */
-  async leftout() {
-    const { payments } = need("setup") as { payments: { handle: Hex; block: number }[] };
-    const d = need("disclose") as { id: string };
-    const from = payments[0]!.block;
-    const to = payments.at(-1)!.block;
-    const bad = await disclose({ as: "BOOKS", auditor: at("REVIEWER2"), token: TOKEN, direction: "in", from, to, label: "one payment left out" }, payments.filter((_, i) => i !== 2).map((p) => p.handle));
-    while ((await live.pub().getBlock({ blockTag: "finalized" })).number < BigInt(bad.closedInBlock)) await live.sleep(1_000);
-    const [good, wrong] = [await check(d.id, sources()), await check(bad.id, sources())];
-    writeJson("reports/disclosure-complete.json", good);
-    writeJson("reports/disclosure-left-out.json", wrong);
-    save("leftout", { id: bad.id, closeTx: bad.closeTx.tx, leftOut: payments[2]!.handle, complete: { id: d.id, result: good.result, conclusion: good.conclusion }, incomplete: { id: bad.id, result: wrong.result, conclusion: wrong.conclusion, missing: wrong.missing }, pass: good.result === "COMPLETE" && wrong.result === "NOT COMPLETE" && wrong.missing.length === 1 && wrong.missing[0]!.amount === payments[2]!.handle.toLowerCase() });
+  /** `disclosure check` on the new disclosures, and on the two of GATE 3 at the earlier contract. */
+  async check() {
+    const [one, again] = [need("oneTransaction") as { id: string; closedInBlock: number }, need("cancel") as { id: string; disclosedAgain: { id: string } }];
+    const h = await history(sources());
+    const v1 = deployments().ScopedDisclosureV1!.address;
+    const out: Record<string, unknown> = {};
+    for (const [name, id, contract, want] of [["one transaction", one.id, undefined, "COMPLETE"], ["cancelled", again.id, undefined, "CANCELLED"], ["after the cancel", again.disclosedAgain.id, undefined, "COMPLETE"], ["GATE 3, complete", "3", v1, "COMPLETE"], ["GATE 3, one left out", "5", v1, "NOT COMPLETE"]] as const) {
+      const r = await check(id, sources(), h, contract);
+      out[name] = { contract: r.disclosure.contract, id, result: r.result, ok: r.result === want, conclusion: r.conclusion, warnings: r.warnings };
+    }
+    save("check", { ...out, pass: Object.values(out).every((x) => (x as { ok: boolean }).ok) });
   },
 };
 

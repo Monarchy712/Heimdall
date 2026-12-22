@@ -5,6 +5,7 @@ import { MemoryStorage, ZamaSDK } from "@zama-fhe/sdk";
 import { bscTestnet as fheChain } from "@zama-fhe/sdk/chains";
 import { node } from "@zama-fhe/sdk/node";
 import { createConfig } from "@zama-fhe/sdk/viem";
+import { KEEP_EXPOSED } from "../core/fix.js";
 import { ACL_ABI, decodeTokenLog } from "./abi.js";
 import { CHAIN } from "./chains.js";
 import { redact, registerSecret, rpcUrlFromEnv, UsageError } from "./env.js";
@@ -38,8 +39,13 @@ export async function requireTestnet(): Promise<void> {
   const id = await pub().getChainId();
   if (id !== CHAIN.id) throw new Error(`refusing to send: chain ${id} is not ${CHAIN.id}`);
 }
+/** The demo treasury that stays exposed is finished: nothing may be sent from it again (ADR-013). */
+export function refuseShowcase(sender: string): void {
+  if (KEEP_EXPOSED.includes(sender.toLowerCase())) throw new Error("refusing to send: SHOWCASE stays as it is");
+}
 /** Broadcast without waiting. Refuses any chain but 97. */
 export async function broadcast(from: string, to: Address | null, data: Hex, value = 0n, gas?: bigint): Promise<Hex> {
+  refuseShowcase(addressOf(from));
   await requireTestnet();
   return wallet(from).sendTransaction({ to, data, value, ...(gas ? { gas } : {}) } as never);
 }

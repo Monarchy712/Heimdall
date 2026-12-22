@@ -50,7 +50,10 @@ export interface Reader {
 export interface Mover {
   account: Addr;
   kind: Kind;
+  /** the symbol, which any contract can copy; `tokenAddress` cannot be copied */
   token: string;
+  tokenAddress: Addr;
+  layout: 1 | 2;
   level: "REVIEW";
   until: string;
   /** null: no limit. Otherwise the encrypted limit, which the holder can decrypt */
@@ -64,6 +67,8 @@ export interface Delegate {
   kind: Kind;
   level: "REVIEW";
   scope: "every contract" | string;
+  /** the contract the delegation names, or the ACL's address for "every contract" */
+  contract: Addr;
   until: string;
   count: Count;
   /** tokens whose current balance it can read */
@@ -131,7 +136,7 @@ const FOREVER = 4_102_444_800; // 1 Jan 2100: anything later is shown as "no exp
 export const show = (a: Addr) => getAddress(a);
 export const until = (t: number | bigint) => (Number(t) >= FOREVER ? "no expiry" : new Date(Number(t) * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC");
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const values = (c: Count) => {
+export const values = (c: Count) => {
   const parts = [c.amounts ? plural(c.amounts, "amount") : "", c.balances ? plural(c.balances, "balance") : "", c.appValues ? plural(c.appValues, "app value") : ""].filter(Boolean);
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : (parts[0] ?? "nothing yet");
 };
@@ -220,7 +225,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     else {
       const t = until(o.until);
       const amount = o.limit ? `up to an encrypted limit of your ${sym(o.token)}` : `any amount of your ${sym(o.token)}`;
-      canMove.push({ account: show(o.operator), kind: kind(o.operator), token: sym(o.token), level: "REVIEW", until: t, limit: o.limit, reason: `Can move ${amount}${t === "no expiry" ? ", with no expiry" : ` until ${t}`}.`, set: at(o.pos) });
+      canMove.push({ account: show(o.operator), kind: kind(o.operator), token: sym(o.token), tokenAddress: show(o.token), layout: o.layout, level: "REVIEW", until: t, limit: o.limit, reason: `Can move ${amount}${t === "no expiry" ? ", with no expiry" : ` until ${t}`}.`, set: at(o.pos) });
     }
   }
 
@@ -258,7 +263,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       : held.has(d.delegator)
         ? `The token contract ${sym(d.delegator)} lets it read every holder's amounts, ${when}. Only the token's owner can end this.`
         : `Can read ${what} of yours ${when}, because ${show(d.delegator)} can and lets it.`;
-    const entry: Delegate = { delegator: show(d.delegator), account: show(d.delegate), kind: kind(d.delegate), level: "REVIEW", scope, until: until(d.expiry), count: c, currentBalanceOf: current, reason, set: at(d.pos) };
+    const entry: Delegate = { delegator: show(d.delegator), account: show(d.delegate), kind: kind(d.delegate), level: "REVIEW", scope, contract: show(d.contract), until: until(d.expiry), count: c, currentBalanceOf: current, reason, set: at(d.pos) };
     if (mine) delegates.push(entry);
     else if (held.has(d.delegator)) byToken.get(d.delegator)!.push(entry);
     else viaOthers.push(entry);

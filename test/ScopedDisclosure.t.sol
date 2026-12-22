@@ -108,7 +108,7 @@ abstract contract DisclosureBase is TestFhevm {
     }
 
     function _total(uint256 id) internal view returns (euint64 total) {
-        (,,,,, total) = sd.disclosures(id);
+        (,,,,,, total) = sd.disclosures(id);
     }
 
     function _list(euint64 a) internal pure returns (euint64[] memory l) {
@@ -134,12 +134,415 @@ abstract contract DisclosureBase is TestFhevm {
         vm.expectRevert();
         this.readAs(h, contractAddress, who.key);
     }
+
+    function _pick(euint64[] memory hs, uint256 mask) internal pure returns (euint64[] memory l) {
+        l = new euint64[](hs.length);
+        uint256 n;
+        for (uint256 i = 0; i < hs.length; ++i) {
+            if (mask & (1 << i) != 0) l[n++] = hs[i];
+        }
+        assembly {
+            mstore(l, n)
+        }
+    }
+
+    function _delegate(address from, address contractAddress, uint64 expiry) internal {
+        vm.prank(from);
+        acl.delegateForUserDecryption(auditor.addr, contractAddress, expiry);
+    }
+
+    /// Every delegation to the auditor that the contract can name.
+    function _delegations() internal view returns (address[2][5] memory) {
+        return [
+            [holder.addr, address(token)],
+            [holder.addr, address(sd)],
+            [holder.addr, ANY],
+            [address(token), address(sd)],
+            [address(token), ANY]
+        ];
+    }
+
+    /// The permanent grants in the recorded logs. All of them must come from the disclosure contract.
+    function _grantsMade() internal returns (address[] memory accounts, bytes32[] memory handles) {
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        accounts = new address[](logs.length);
+        handles = new bytes32[](logs.length);
+        uint256 n;
+        for (uint256 i = 0; i < logs.length; ++i) {
+            if (logs[i].emitter != address(acl) || logs[i].topics[0] != IAcl.Allowed.selector) continue;
+            assertEq(address(uint160(uint256(logs[i].topics[1]))), address(sd), "caller");
+            accounts[n] = address(uint160(uint256(logs[i].topics[2])));
+            handles[n++] = abi.decode(logs[i].data, (bytes32));
+        }
+        assembly {
+            mstore(accounts, n)
+            mstore(handles, n)
+        }
+    }
 }
 
-contract ScopedDisclosureTest is DisclosureBase {
+/// Every rule, run once through open, add and close, and once through `disclose` in one transaction.
+abstract contract DisclosureRules is DisclosureBase {
+    /// One whole disclosure. External, so that a refusal at any step takes back all of it.
+    function run(address who, address to, uint256 first, uint256 last, euint64[] calldata hs)
+        external
+        virtual
+        returns (uint256 id);
+
+    function _run(address who, address to, euint64[] memory hs) internal returns (uint256 id) {
+        return this.run(who, to, 1, 999, hs);
+    }
+
+    function _refusesRun(address who, address to, euint64[] memory hs, bytes memory err) internal {
+        uint256 before = sd.count();
+        vm.expectRevert(err);
+        this.run(who, to, 1, 999, hs);
+        assertEq(sd.count(), before);
+    }
+
+    function _mine(uint256 n) internal returns (euint64[] memory hs, uint64 clear) {
+        (hs, clear) = _payments(n);
+        _allowAll(holder.addr, hs);
+    }
+
     // ---------------------------------------------------------------- what it is for
 
     function test_auditorReadsTheTotalAndNothingElse() public {
+        (euint64[] memory hs, uint64 clear) = _mine(5);
+        euint64 total = _total(_run(holder.addr, auditor.addr, hs));
+        assertEq(decrypt(total, address(sd), auditor.key), clear);
+        assertEq(decrypt(total, address(sd), holder.key), clear);
+        _cannotRead(total, address(sd), auditor2);
+        _cannotRead(total, address(sd), payer);
+        for (uint256 i = 0; i < 5; ++i) {
+            _cannotRead(hs[i], address(token), auditor);
+            _cannotRead(hs[i], address(sd), auditor);
+        }
+    }
+
+    /// With a real OpenZeppelin token: the amounts are the ones in its ConfidentialTransfer events.
+    function test_worksWithARealToken() public {
+        ObserverToken real = new ObserverToken();
+        real.mint(payer.addr, 1_000);
+        euint64[] memory hs = new euint64[](3);
+        uint64[3] memory x = [uint64(100), 250, 9];
+        for (uint256 i = 0; i < 3; ++i) {
+            (externalEuint64 e, bytes memory proof) = encryptUint64(x[i], address(real), payer.addr);
+            vm.prank(payer.addr);
+            hs[i] = real.confidentialTransfer(holder.addr, e, proof);
+        }
+        _allowAll(holder.addr, hs);
+        assertEq(decrypt(_total(_run(holder.addr, auditor.addr, hs)), address(sd), auditor.key), 359);
+        for (uint256 i = 0; i < 3; ++i) {
+            _cannotRead(hs[i], address(real), auditor);
+        }
+    }
+
+    function test_storesAndPublishesTheScope() public {
+        (euint64[] memory hs,) = _mine(2);
+        vm.expectEmit(address(sd));
+        emit ScopedDisclosure.Opened(
+            1, holder.addr, auditor.addr, address(token), ScopedDisclosure.Direction.In, 10, 20, "Q4"
+        );
+        vm.expectEmit(address(sd));
+        emit ScopedDisclosure.Added(1, hs);
+        vm.recordLogs();
+        uint256 id = this.run(holder.addr, auditor.addr, 10, 20, hs);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        Vm.Log memory last = logs[logs.length - 1];
+        assertEq(last.topics[0], ScopedDisclosure.Closed.selector);
+        assertEq(last.data, abi.encode(_total(id), 2));
+        (address h, uint64 n, bool closed, bool cancelled, address a, address t,) = sd.disclosures(id);
+        assertEq(
+            abi.encode(h, n, closed, cancelled, a, t),
+            abi.encode(holder.addr, 2, true, false, auditor.addr, address(token))
+        );
+        assertEq(sd.count(), 1);
+    }
+
+    function test_nothingChangesAfterClosing() public {
+        (euint64[] memory hs,) = _mine(3);
+        uint256 id = _run(holder.addr, auditor.addr, _list(hs[0], hs[1]));
+        euint64 total = _total(id);
+        bytes memory closed = abi.encodeWithSelector(ScopedDisclosure.AlreadyClosed.selector, id);
+        _refuses(holder.addr, id, _list(hs[2]), closed);
+        vm.startPrank(holder.addr);
+        vm.expectRevert(closed);
+        sd.close(id);
+        vm.expectRevert(closed);
+        sd.cancel(id);
+        vm.stopPrank();
+        assertEq(euint64.unwrap(_total(id)), euint64.unwrap(total));
+    }
+
+    // ---------------------------------------------------------------- who
+
+    function test_refusesAnAmountTheCallerCannotRead() public {
+        (euint64[] memory hs,) = _mine(2); // the contract itself has access, the stranger has not
+        _refusesRun(makeAddr("stranger"), auditor.addr, hs, _err(ScopedDisclosure.HolderCannotRead.selector, hs[0]));
+    }
+
+    function test_refusesABadAuditor() public {
+        (euint64[] memory hs,) = _mine(2);
+        bytes4 e = ScopedDisclosure.BadAuditor.selector;
+        _refusesRun(holder.addr, address(0), hs, abi.encodeWithSelector(e, address(0)));
+        _refusesRun(holder.addr, holder.addr, hs, abi.encodeWithSelector(e, holder.addr));
+    }
+
+    function test_refusesAPeriodThatIsNotOverOrIsBackwards() public {
+        (euint64[] memory hs,) = _mine(2);
+        vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.BadPeriod.selector, 1, 1_000));
+        this.run(holder.addr, auditor.addr, 1, 1_000, hs);
+        vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.BadPeriod.selector, 5, 4));
+        this.run(holder.addr, auditor.addr, 5, 4, hs);
+    }
+
+    // ---------------------------------------------------------------- which amounts
+
+    function test_refusesFewerThanTwoAmounts() public {
+        (euint64[] memory hs,) = _mine(1);
+        bytes memory none = abi.encodeWithSelector(ScopedDisclosure.NoAmounts.selector);
+        _refusesRun(holder.addr, auditor.addr, new euint64[](0), none);
+        bytes memory one = abi.encodeWithSelector(ScopedDisclosure.TooFewAmounts.selector, 1);
+        _refusesRun(holder.addr, auditor.addr, hs, one);
+    }
+
+    function test_refusesARepeatedAmount() public {
+        (euint64[] memory hs,) = _mine(1);
+        bytes memory err = _err(ScopedDisclosure.AmountRepeated.selector, hs[0]);
+        _refusesRun(holder.addr, auditor.addr, _list(hs[0], hs[0]), err);
+    }
+
+    function test_refusesAnEmptyAmount() public {
+        (euint64[] memory hs,) = _mine(1);
+        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.EmptyAmount.selector);
+        _refusesRun(holder.addr, auditor.addr, _list(hs[0], euint64.wrap(0)), err);
+    }
+
+    /// {a, b} and {a, b, c} for one auditor would give c away.
+    function test_refusesAnAmountUsedBeforeForTheSameAuditor() public {
+        (euint64[] memory hs,) = _mine(3);
+        uint256 first = _run(holder.addr, auditor.addr, _list(hs[0], hs[1]));
+        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[1], first);
+        _refusesRun(holder.addr, auditor.addr, _list(hs[2], hs[1]), err);
+        // the same in an open disclosure, whichever route closed the first one
+        uint256 second = _open(holder.addr, auditor.addr);
+        _refuses(holder.addr, second, _list(hs[2], hs[1]), err);
+        // another auditor may get the same amounts
+        _run(holder.addr, auditor2.addr, hs);
+    }
+
+    /// The first disclosure is not closed yet: its amounts are taken all the same.
+    function test_refusesAnAmountOfAnOpenDisclosure() public {
+        (euint64[] memory hs,) = _mine(3);
+        uint256 first = _open(holder.addr, auditor.addr);
+        _add(holder.addr, first, _list(hs[0]));
+        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[0], first);
+        _refusesRun(holder.addr, auditor.addr, hs, err);
+    }
+
+    function test_theOtherSideOfAPaymentCannotBlockTheHolder() public {
+        (euint64[] memory hs, uint64 clear) = _payments(2);
+        _allowAll(payer.addr, hs);
+        _run(payer.addr, auditor.addr, hs);
+        assertEq(decrypt(_total(_run(holder.addr, auditor.addr, hs)), address(sd), auditor.key), clear);
+    }
+
+    function test_refusesAPublicAmount() public {
+        (euint64[] memory hs,) = _mine(2);
+        bytes32[] memory open = new bytes32[](1);
+        open[0] = euint64.unwrap(hs[1]);
+        vm.prank(holder.addr);
+        acl.allowForDecryption(open);
+        _refusesRun(holder.addr, auditor.addr, hs, _err(ScopedDisclosure.AmountIsPublic.selector, hs[1]));
+    }
+
+    function test_refusesAnAmountTheAuditorCanAlreadyRead() public {
+        (euint64[] memory hs,) = _mine(2);
+        vm.prank(holder.addr);
+        acl.allow(euint64.unwrap(hs[1]), auditor.addr);
+        _refusesRun(holder.addr, auditor.addr, hs, _err(ScopedDisclosure.AuditorCanRead.selector, hs[1]));
+        // the other side of the payments can read them too, so it cannot be the auditor
+        _refusesRun(holder.addr, payer.addr, hs, _err(ScopedDisclosure.AuditorCanRead.selector, hs[0]));
+    }
+
+    function test_refusesAnAuditorWhoIsADelegate() public {
+        (euint64[] memory hs,) = _mine(2);
+        address[2][5] memory cases = _delegations();
+        for (uint256 i = 0; i < cases.length; ++i) {
+            uint256 snap = vm.snapshotState();
+            _delegate(cases[i][0], cases[i][1], uint64(block.timestamp + 1 days));
+            bytes4 e = ScopedDisclosure.AuditorIsDelegate.selector;
+            _refusesRun(holder.addr, auditor.addr, hs, abi.encodeWithSelector(e, cases[i][0], cases[i][1]));
+            vm.warp(block.timestamp + 1 days - 1);
+            _refusesRun(holder.addr, auditor.addr, hs, abi.encodeWithSelector(e, cases[i][0], cases[i][1]));
+            // over in the second it expires
+            vm.warp(block.timestamp + 1);
+            _run(holder.addr, auditor.addr, hs);
+            vm.revertToState(snap);
+        }
+    }
+
+    /// The contract cannot see past delegations. `heimdall disclosure create` looks at the history for that.
+    function test_limit_acceptsAnAuditorWhoseDelegationWasRevoked() public {
+        (euint64[] memory hs,) = _mine(2);
+        _delegate(holder.addr, ANY, type(uint64).max);
+        vm.roll(block.number + 1);
+        vm.prank(holder.addr);
+        acl.revokeDelegationForUserDecryption(auditor.addr, ANY);
+        _run(holder.addr, auditor.addr, hs);
+    }
+
+    // ---------------------------------------------------------------- the attack: an old total plus one new payment
+
+    function _closedTotal() internal returns (euint64 total, euint64 fresh) {
+        (euint64[] memory hs,) = _mine(3);
+        total = _total(_run(holder.addr, auditor.addr, _list(hs[0], hs[1])));
+        fresh = hs[2];
+        _allowAll(holder.addr, _list(total));
+    }
+
+    /// The auditor can read the old total, so two rules refuse it. The clearer one answers first.
+    function test_attack_oldTotalPlusOnePaymentForTheSameAuditor() public {
+        (euint64 total, euint64 fresh) = _closedTotal();
+        bytes memory err = _err(ScopedDisclosure.AmountIsATotal.selector, total);
+        _refusesRun(holder.addr, auditor.addr, _list(total, fresh), err);
+    }
+
+    /// Here only the rule about old totals helps: this auditor cannot read the old total, the first auditor can.
+    function test_attack_oldTotalPlusOnePaymentForAnotherAuditor() public {
+        (euint64 total, euint64 fresh) = _closedTotal();
+        assertFalse(acl.persistAllowed(euint64.unwrap(total), auditor2.addr));
+        bytes memory err = _err(ScopedDisclosure.AmountIsATotal.selector, total);
+        _refusesRun(holder.addr, auditor2.addr, _list(fresh, total), err);
+    }
+
+    function test_attack_runningTotalCannotBeAdded() public {
+        (euint64[] memory hs,) = _mine(3);
+        uint256 id = _open(holder.addr, auditor.addr);
+        _add(holder.addr, id, _list(hs[0], hs[1]));
+        euint64 running = _total(id);
+        bytes memory err = _err(ScopedDisclosure.HolderCannotRead.selector, running);
+        _refusesRun(holder.addr, auditor2.addr, _list(running, hs[2]), err);
+    }
+
+    /// Known limit, written down in docs/SPEC.md: a holder who copies the total through another contract gets a new
+    /// value that this contract cannot recognise. `heimdall disclosure check` reports it as "extra".
+    function test_limit_aCopiedTotalIsNotRecognised() public {
+        (euint64 total, euint64 fresh) = _closedTotal();
+        Launderer l = new Launderer();
+        vm.startPrank(holder.addr);
+        acl.allow(euint64.unwrap(total), address(l));
+        euint64 copy = l.copy(total);
+        vm.stopPrank();
+        _allowAll(holder.addr, _list(copy));
+        _run(holder.addr, auditor2.addr, _list(copy, fresh));
+    }
+
+    /// Known limit: like every encrypted 64-bit addition, the total wraps around at 2^64, and nobody is told.
+    function test_limit_totalWrapsAroundAt64Bits() public {
+        euint64[] memory hs = new euint64[](3);
+        hs[0] = _pay(type(uint64).max);
+        hs[1] = _pay(1);
+        hs[2] = _pay(41);
+        _allowAll(holder.addr, hs);
+        assertEq(decrypt(_total(_run(holder.addr, auditor.addr, hs)), address(sd), auditor.key), 41);
+    }
+
+    // ---------------------------------------------------------------- no way to pass on access
+
+    /// Every permanent grant in one run: the total to the contract itself, the holder and the auditor. Nothing else,
+    /// and never on a payment.
+    function test_everyAllowedEventOfOneRun() public {
+        (euint64[] memory hs,) = _mine(5);
+        vm.recordLogs();
+        bytes32 total = euint64.unwrap(_total(_run(holder.addr, auditor.addr, hs)));
+        (address[] memory accounts, bytes32[] memory handles) = _grantsMade();
+        assertEq(accounts.length, 3);
+        address[3] memory want = [address(sd), holder.addr, auditor.addr];
+        for (uint256 i = 0; i < 3; ++i) {
+            assertEq(accounts[i], want[i], "account");
+            assertEq(handles[i], total, "handle");
+        }
+    }
+
+    // ---------------------------------------------------------------- fuzz
+
+    /// forge-config: default.fuzz.runs = 64
+    function testFuzz_theTotalIsTheSum(uint64[] calldata xs, uint256 seed) public {
+        uint256 n = bound(xs.length, 2, 12);
+        euint64[] memory hs = new euint64[](n);
+        uint64 clear;
+        for (uint256 i = 0; i < n; ++i) {
+            uint64 x = i < xs.length ? xs[i] : uint64(uint256(keccak256(abi.encode(seed, i))));
+            unchecked {
+                clear += x; // wraps around exactly like the encrypted sum
+            }
+            hs[i] = _pay(x);
+        }
+        _allowAll(holder.addr, hs);
+        assertEq(decrypt(_total(_run(holder.addr, auditor.addr, hs)), address(sd), auditor.key), clear);
+        for (uint256 i = 0; i < n; ++i) {
+            assertFalse(acl.persistAllowed(euint64.unwrap(hs[i]), auditor.addr));
+        }
+    }
+
+    /// Two disclosures of the same holder for the same auditor never share an amount, whatever the overlap tried.
+    /// forge-config: default.fuzz.runs = 64
+    function testFuzz_twoRunsNeverOverlap(uint8 maskA, uint8 maskB) public {
+        (euint64[] memory hs,) = _mine(8);
+        maskA |= 3; // at least two amounts
+        maskB |= 192;
+        uint256 a = _run(holder.addr, auditor.addr, _pick(hs, maskA));
+        uint256 common = maskA & maskB;
+        if (common == 0) {
+            _run(holder.addr, auditor.addr, _pick(hs, maskB));
+            return;
+        }
+        uint256 i;
+        while (common & (1 << i) == 0) ++i;
+        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[i], a);
+        _refusesRun(holder.addr, auditor.addr, _pick(hs, maskB), err);
+    }
+}
+
+contract StepByStepTest is DisclosureRules {
+    function run(address who, address to, uint256 first, uint256 last, euint64[] calldata hs)
+        external
+        override
+        returns (uint256 id)
+    {
+        vm.startPrank(who);
+        id = sd.open(to, address(token), ScopedDisclosure.Direction.In, first, last, "Q4");
+        sd.add(id, hs);
+        sd.close(id);
+        vm.stopPrank();
+    }
+}
+
+contract OneTransactionTest is DisclosureRules {
+    function run(address who, address to, uint256 first, uint256 last, euint64[] calldata hs)
+        external
+        override
+        returns (uint256 id)
+    {
+        vm.prank(who);
+        id = sd.disclose(to, address(token), ScopedDisclosure.Direction.In, first, last, "Q4", hs);
+    }
+
+    /// A refusal takes back everything: nothing is opened, and no amount counts as used.
+    function test_aRefusalLeavesNothingBehind() public {
+        (euint64[] memory hs,) = _mine(2);
+        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.EmptyAmount.selector);
+        _refusesRun(holder.addr, auditor.addr, _list(hs[0], euint64.wrap(0)), err);
+        assertEq(sd.usedIn(keccak256(abi.encode(holder.addr, auditor.addr, hs[0]))), 0);
+        assertEq(_run(holder.addr, auditor.addr, hs), 1);
+    }
+}
+
+/// What only the longer route can do: several batches, a wait between them, and giving up.
+contract ScopedDisclosureTest is DisclosureBase {
+    function test_batchesGiveTheTotalAndNoRunningTotal() public {
         (euint64[] memory hs, uint64 clear) = _payments(5);
         _allowAll(holder.addr, hs);
         uint256 id = _open(holder.addr, auditor.addr);
@@ -162,29 +565,6 @@ contract ScopedDisclosureTest is DisclosureBase {
         }
     }
 
-    /// With a real OpenZeppelin token: the amounts are the ones in its ConfidentialTransfer events.
-    function test_worksWithARealToken() public {
-        ObserverToken real = new ObserverToken();
-        real.mint(payer.addr, 1_000);
-        euint64[] memory hs = new euint64[](3);
-        uint64[3] memory x = [uint64(100), 250, 9];
-        for (uint256 i = 0; i < 3; ++i) {
-            (externalEuint64 e, bytes memory proof) = encryptUint64(x[i], address(real), payer.addr);
-            vm.prank(payer.addr);
-            hs[i] = real.confidentialTransfer(holder.addr, e, proof);
-        }
-        _allowAll(holder.addr, hs);
-        vm.startPrank(holder.addr);
-        uint256 id = sd.open(auditor.addr, address(real), ScopedDisclosure.Direction.In, 1, 999, "");
-        sd.add(id, hs);
-        sd.close(id);
-        vm.stopPrank();
-        assertEq(decrypt(_total(id), address(sd), auditor.key), 359);
-        for (uint256 i = 0; i < 3; ++i) {
-            _cannotRead(hs[i], address(real), auditor);
-        }
-    }
-
     function test_openStoresAndPublishesTheScope() public {
         vm.expectEmit();
         emit ScopedDisclosure.Opened(
@@ -192,30 +572,12 @@ contract ScopedDisclosureTest is DisclosureBase {
         );
         vm.prank(holder.addr);
         uint256 id = sd.open(auditor.addr, address(token), ScopedDisclosure.Direction.Out, 10, 20, "2026");
-        (address h, uint64 n, bool closed, address a, address t,) = sd.disclosures(id);
+        (address h, uint64 n, bool closed,, address a, address t,) = sd.disclosures(id);
         assertEq(abi.encode(h, n, closed, a, t), abi.encode(holder.addr, 0, false, auditor.addr, address(token)));
         assertEq(sd.count(), 1);
     }
 
-    // ---------------------------------------------------------------- nothing changes after closing
-
-    function test_nothingChangesAfterClosing() public {
-        (euint64[] memory hs,) = _payments(3);
-        _allowAll(holder.addr, hs);
-        uint256 id = _open(holder.addr, auditor.addr);
-        _add(holder.addr, id, _list(hs[0], hs[1]));
-        euint64 total = _close(holder.addr, id);
-        bytes memory closed = abi.encodeWithSelector(ScopedDisclosure.AlreadyClosed.selector, id);
-        _refuses(holder.addr, id, _list(hs[2]), closed);
-        vm.prank(holder.addr);
-        vm.expectRevert(closed);
-        sd.close(id);
-        assertEq(euint64.unwrap(_total(id)), euint64.unwrap(total));
-    }
-
-    // ---------------------------------------------------------------- who
-
-    function test_onlyTheHolderCanAddOrClose() public {
+    function test_onlyTheHolderCanAddCloseOrCancel() public {
         (euint64[] memory hs,) = _payments(2);
         _allowAll(holder.addr, hs);
         uint256 id = _open(holder.addr, auditor.addr);
@@ -226,38 +588,16 @@ contract ScopedDisclosureTest is DisclosureBase {
         vm.prank(auditor.addr);
         vm.expectRevert(err);
         sd.close(id);
+        vm.prank(payer.addr);
+        vm.expectRevert(err);
+        sd.cancel(id);
         vm.prank(holder.addr);
         vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.NotYourDisclosure.selector, 99));
         sd.close(99);
+        vm.prank(holder.addr);
+        vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.NotYourDisclosure.selector, 99));
+        sd.cancel(99);
     }
-
-    function test_refusesAnAmountTheCallerCannotRead() public {
-        (euint64[] memory hs,) = _payments(2);
-        _allowAll(holder.addr, hs); // the contract itself has access, the stranger has not
-        address stranger = makeAddr("stranger");
-        uint256 id = _open(stranger, auditor.addr);
-        _refuses(stranger, id, hs, _err(ScopedDisclosure.HolderCannotRead.selector, hs[0]));
-    }
-
-    function test_refusesABadAuditor() public {
-        vm.startPrank(holder.addr);
-        vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.BadAuditor.selector, address(0)));
-        sd.open(address(0), address(token), ScopedDisclosure.Direction.In, 1, 2, "");
-        vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.BadAuditor.selector, holder.addr));
-        sd.open(holder.addr, address(token), ScopedDisclosure.Direction.In, 1, 2, "");
-        vm.stopPrank();
-    }
-
-    function test_refusesAPeriodThatIsNotOverOrIsBackwards() public {
-        vm.startPrank(holder.addr);
-        vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.BadPeriod.selector, 1, 1_000));
-        sd.open(auditor.addr, address(token), ScopedDisclosure.Direction.In, 1, 1_000, "");
-        vm.expectRevert(abi.encodeWithSelector(ScopedDisclosure.BadPeriod.selector, 5, 4));
-        sd.open(auditor.addr, address(token), ScopedDisclosure.Direction.In, 5, 4, "");
-        vm.stopPrank();
-    }
-
-    // ---------------------------------------------------------------- which amounts
 
     function test_refusesFewerThanTwoAmounts() public {
         (euint64[] memory hs,) = _payments(1);
@@ -283,79 +623,10 @@ contract ScopedDisclosureTest is DisclosureBase {
         _refuses(holder.addr, id, _list(hs[1], hs[0]), err);
     }
 
-    function test_refusesAnEmptyAmount() public {
-        uint256 id = _open(holder.addr, auditor.addr);
-        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.EmptyAmount.selector);
-        _refuses(holder.addr, id, _list(euint64.wrap(0)), err);
-    }
-
-    /// {a, b} and {a, b, c} for one auditor would give c away.
-    function test_refusesAnAmountUsedBeforeForTheSameAuditor() public {
+    function test_refusesAnAuditorWhoBecameADelegateInBetween() public {
         (euint64[] memory hs,) = _payments(3);
         _allowAll(holder.addr, hs);
-        uint256 first = _open(holder.addr, auditor.addr);
-        _add(holder.addr, first, _list(hs[0], hs[1]));
-        // refused whether the first disclosure is still open or already closed
-        uint256 second = _open(holder.addr, auditor.addr);
-        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[1], first);
-        _refuses(holder.addr, second, _list(hs[2], hs[1]), err);
-        _close(holder.addr, first);
-        _refuses(holder.addr, second, _list(hs[2], hs[1]), err);
-        // another auditor may get the same amounts
-        uint256 other = _open(holder.addr, auditor2.addr);
-        _add(holder.addr, other, hs);
-        _close(holder.addr, other);
-    }
-
-    function test_theOtherSideOfAPaymentCannotBlockTheHolder() public {
-        (euint64[] memory hs, uint64 clear) = _payments(2);
-        _allowAll(payer.addr, hs);
-        uint256 id = _open(payer.addr, auditor.addr);
-        _add(payer.addr, id, hs);
-        _close(payer.addr, id);
-        uint256 mine = _open(holder.addr, auditor.addr);
-        _add(holder.addr, mine, hs);
-        assertEq(decrypt(_close(holder.addr, mine), address(sd), auditor.key), clear);
-    }
-
-    function test_refusesAPublicAmount() public {
-        (euint64[] memory hs,) = _payments(2);
-        _allowAll(holder.addr, hs);
-        bytes32[] memory open = new bytes32[](1);
-        open[0] = euint64.unwrap(hs[1]);
-        vm.prank(holder.addr);
-        acl.allowForDecryption(open);
-        uint256 id = _open(holder.addr, auditor.addr);
-        _refuses(holder.addr, id, hs, _err(ScopedDisclosure.AmountIsPublic.selector, hs[1]));
-    }
-
-    function test_refusesAnAmountTheAuditorCanAlreadyRead() public {
-        (euint64[] memory hs,) = _payments(2);
-        _allowAll(holder.addr, hs);
-        vm.prank(holder.addr);
-        acl.allow(euint64.unwrap(hs[1]), auditor.addr);
-        uint256 id = _open(holder.addr, auditor.addr);
-        _refuses(holder.addr, id, hs, _err(ScopedDisclosure.AuditorCanRead.selector, hs[1]));
-        // the other side of the payments can read them too, so it cannot be the auditor
-        uint256 toPayer = _open(holder.addr, payer.addr);
-        _refuses(holder.addr, toPayer, hs, _err(ScopedDisclosure.AuditorCanRead.selector, hs[0]));
-    }
-
-    function _delegate(address from, address contractAddress, uint64 expiry) internal {
-        vm.prank(from);
-        acl.delegateForUserDecryption(auditor.addr, contractAddress, expiry);
-    }
-
-    function test_refusesAnAuditorWhoIsADelegate() public {
-        (euint64[] memory hs,) = _payments(3);
-        _allowAll(holder.addr, hs);
-        address[2][5] memory cases = [
-            [holder.addr, address(token)],
-            [holder.addr, address(sd)],
-            [holder.addr, ANY],
-            [address(token), address(sd)],
-            [address(token), ANY]
-        ];
+        address[2][5] memory cases = _delegations();
         uint256 id = _open(holder.addr, auditor.addr);
         _add(holder.addr, id, _list(hs[0], hs[1]));
         for (uint256 i = 0; i < cases.length; ++i) {
@@ -375,85 +646,142 @@ contract ScopedDisclosureTest is DisclosureBase {
         }
     }
 
-    function test_acceptsAnAuditorWhoseDelegationWasRevoked() public {
-        (euint64[] memory hs,) = _payments(2);
-        _allowAll(holder.addr, hs);
-        uint256 id = _open(holder.addr, auditor.addr);
-        _delegate(holder.addr, ANY, type(uint64).max);
-        vm.roll(block.number + 1);
-        vm.prank(holder.addr);
-        acl.revokeDelegationForUserDecryption(auditor.addr, ANY);
-        _add(holder.addr, id, hs);
-        _close(holder.addr, id);
+    // ---------------------------------------------------------------- cancel
+
+    function _cancel(address who, uint256 id) internal {
+        vm.prank(who);
+        sd.cancel(id);
     }
 
-    // ---------------------------------------------------------------- the attack: an old total plus one new payment
+    function _oneTx(address to, euint64[] memory hs) internal returns (uint256 id) {
+        vm.prank(holder.addr);
+        id = sd.disclose(to, address(token), ScopedDisclosure.Direction.In, 1, 999, "Q4", hs);
+    }
 
-    function _closedTotal() internal returns (euint64 total, euint64 fresh) {
+    function _refusesOneTx(address to, euint64[] memory hs, bytes memory err) internal {
+        vm.prank(holder.addr);
+        vm.expectRevert(err);
+        sd.disclose(to, address(token), ScopedDisclosure.Direction.In, 1, 999, "Q4", hs);
+    }
+
+    function test_cancel_isForGood() public {
         (euint64[] memory hs,) = _payments(3);
         _allowAll(holder.addr, hs);
         uint256 id = _open(holder.addr, auditor.addr);
         _add(holder.addr, id, _list(hs[0], hs[1]));
-        total = _close(holder.addr, id);
-        fresh = hs[2];
-        _allowAll(holder.addr, _list(total));
+        vm.expectEmit(address(sd));
+        emit ScopedDisclosure.Cancelled(id);
+        _cancel(holder.addr, id);
+        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.AlreadyCancelled.selector, id);
+        _refuses(holder.addr, id, _list(hs[2]), err);
+        vm.startPrank(holder.addr);
+        vm.expectRevert(err);
+        sd.close(id);
+        vm.expectRevert(err);
+        sd.cancel(id);
+        vm.stopPrank();
+        (, uint64 n, bool closed, bool cancelled,,,) = sd.disclosures(id);
+        assertEq(abi.encode(n, closed, cancelled), abi.encode(2, false, true));
     }
 
-    function test_attack_oldTotalPlusOnePaymentForTheSameAuditor() public {
-        (euint64 total, euint64 fresh) = _closedTotal();
-        uint256 id = _open(holder.addr, auditor.addr);
-        // The auditor can read the old total, so two rules refuse it. The clearer one answers first.
-        _refuses(holder.addr, id, _list(total, fresh), _err(ScopedDisclosure.AmountIsATotal.selector, total));
-    }
-
-    /// Here only the rule about old totals helps: this auditor cannot read the old total, the first auditor can.
-    function test_attack_oldTotalPlusOnePaymentForAnotherAuditor() public {
-        (euint64 total, euint64 fresh) = _closedTotal();
-        assertFalse(acl.persistAllowed(euint64.unwrap(total), auditor2.addr));
-        uint256 id = _open(holder.addr, auditor2.addr);
-        _refuses(holder.addr, id, _list(fresh, total), _err(ScopedDisclosure.AmountIsATotal.selector, total));
-    }
-
-    function test_attack_runningTotalCannotBeAdded() public {
+    /// Cancelling makes no grant, and nobody can read the running total before or after it, the holder included.
+    function test_cancel_givesNobodyAccess() public {
         (euint64[] memory hs,) = _payments(3);
         _allowAll(holder.addr, hs);
         uint256 id = _open(holder.addr, auditor.addr);
         _add(holder.addr, id, _list(hs[0], hs[1]));
         euint64 running = _total(id);
-        uint256 id2 = _open(holder.addr, auditor2.addr);
-        _refuses(holder.addr, id2, _list(running, hs[2]), _err(ScopedDisclosure.HolderCannotRead.selector, running));
+        vm.recordLogs();
+        _cancel(holder.addr, id);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        assertEq(logs.length, 1);
+        assertEq(logs[0].topics[0], ScopedDisclosure.Cancelled.selector);
+        Account[4] memory all = [holder, auditor, auditor2, payer];
+        for (uint256 i = 0; i < all.length; ++i) {
+            _cannotRead(running, address(sd), all[i]);
+        }
+        // and it cannot be put into another disclosure either
+        bytes memory err = _err(ScopedDisclosure.HolderCannotRead.selector, running);
+        _refusesOneTx(auditor2.addr, _list(running, hs[2]), err);
+        _refusesOneTx(auditor.addr, _list(running, hs[2]), err);
     }
 
-    /// Known limit, written down in docs/SPEC.md: a holder who copies the total through another contract gets a new
-    /// value that this contract cannot recognise. `heimdall disclosure check` reports it as "extra".
-    function test_limit_aCopiedTotalIsNotRecognised() public {
-        (euint64 total, euint64 fresh) = _closedTotal();
-        Launderer l = new Launderer();
-        vm.startPrank(holder.addr);
-        acl.allow(euint64.unwrap(total), address(l));
-        euint64 copy = l.copy(total);
-        vm.stopPrank();
-        _allowAll(holder.addr, _list(copy));
-        uint256 id = _open(holder.addr, auditor2.addr);
-        _add(holder.addr, id, _list(copy, fresh));
-        _close(holder.addr, id);
+    function test_cancel_freesTheAmountsForTheSameAuditorOnce() public {
+        (euint64[] memory hs, uint64 clear) = _payments(3);
+        _allowAll(holder.addr, hs);
+        uint256 id = _open(holder.addr, auditor.addr);
+        _add(holder.addr, id, _list(hs[0], hs[1]));
+        _refusesOneTx(auditor.addr, hs, abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[0], id));
+        _cancel(holder.addr, id);
+        uint256 next = _oneTx(auditor.addr, hs);
+        assertEq(decrypt(_total(next), address(sd), auditor.key), clear);
+        // now they are used again, by the new disclosure
+        uint256 third = _open(holder.addr, auditor.addr);
+        bytes memory err = abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[0], next);
+        _refuses(holder.addr, third, _list(hs[0]), err);
     }
 
-    // ---------------------------------------------------------------- overflow
+    /// Cancelling one disclosure must not free the amounts of another one.
+    function test_cancel_freesNothingOfAnotherDisclosure() public {
+        (euint64[] memory hs,) = _payments(4);
+        _allowAll(holder.addr, hs);
+        uint256 done = _oneTx(auditor.addr, _list(hs[0], hs[1]));
+        uint256 id = _open(holder.addr, auditor.addr);
+        _add(holder.addr, id, _list(hs[2]));
+        _cancel(holder.addr, id);
+        euint64[] memory l = _list(hs[2], hs[0]);
+        _refusesOneTx(auditor.addr, l, abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[0], done));
+        // an amount that moved from a cancelled to an open disclosure stays taken, also when the first is long gone
+        uint256 open = _open(holder.addr, auditor.addr);
+        _add(holder.addr, open, _list(hs[2]));
+        l = _list(hs[3], hs[2]);
+        _refusesOneTx(auditor.addr, l, abi.encodeWithSelector(ScopedDisclosure.AmountUsedBefore.selector, hs[2], open));
+    }
 
-    /// Known limit: like every encrypted 64-bit addition, the total wraps around at 2^64, and nobody is told.
-    function test_limit_totalWrapsAroundAt64Bits() public {
-        euint64[] memory hs = new euint64[](3);
-        hs[0] = _pay(type(uint64).max);
-        hs[1] = _pay(1);
-        hs[2] = _pay(41);
+    /// The other rules look at an amount again after a cancel.
+    function test_cancel_skipsNoOtherRule() public {
+        (euint64[] memory hs,) = _payments(3);
         _allowAll(holder.addr, hs);
         uint256 id = _open(holder.addr, auditor.addr);
         _add(holder.addr, id, hs);
-        assertEq(decrypt(_close(holder.addr, id), address(sd), auditor.key), 41);
+        _cancel(holder.addr, id);
+        uint256 snap = vm.snapshotState();
+        vm.prank(holder.addr);
+        acl.allow(euint64.unwrap(hs[0]), auditor.addr);
+        _refusesOneTx(auditor.addr, hs, _err(ScopedDisclosure.AuditorCanRead.selector, hs[0]));
+        vm.revertToState(snap);
+        _delegate(holder.addr, ANY, type(uint64).max);
+        bytes4 e = ScopedDisclosure.AuditorIsDelegate.selector;
+        _refusesOneTx(auditor.addr, hs, abi.encodeWithSelector(e, holder.addr, ANY));
+        vm.revertToState(snap);
+        _refusesOneTx(auditor.addr, _list(hs[0]), abi.encodeWithSelector(ScopedDisclosure.TooFewAmounts.selector, 1));
+        _refusesOneTx(auditor.addr, _list(hs[0], hs[0]), _err(ScopedDisclosure.AmountRepeated.selector, hs[0]));
     }
 
-    // ---------------------------------------------------------------- no way to pass on access
+    function test_cancel_costDoesNotDependOnTheAmounts() public {
+        (euint64[] memory hs,) = _payments(42);
+        _allowAll(holder.addr, hs);
+        uint256 small = _open(holder.addr, auditor.addr);
+        _add(holder.addr, small, _list(hs[40], hs[41]));
+        uint256 large = _open(holder.addr, auditor.addr);
+        euint64[] memory forty = new euint64[](40);
+        for (uint256 i = 0; i < 40; ++i) {
+            forty[i] = hs[i];
+        }
+        _add(holder.addr, large, forty);
+        vm.startPrank(holder.addr);
+        vm.cool(address(sd));
+        uint256 a = gasleft();
+        sd.cancel(small);
+        a -= gasleft();
+        vm.cool(address(sd));
+        uint256 b = gasleft();
+        sd.cancel(large);
+        b -= gasleft();
+        vm.stopPrank();
+        emit log_named_uint("gas for cancel, without the transaction's own cost", b);
+        assertEq(a, b);
+    }
 
     /// Every permanent grant the contract makes in a whole life cycle: its own running totals, then the final total to
     /// the auditor and the holder. Nothing else, and never on a payment.
@@ -469,19 +797,14 @@ contract ScopedDisclosureTest is DisclosureBase {
         _add(holder.addr, id, b2);
         bytes32 total = euint64.unwrap(_close(holder.addr, id));
 
-        Vm.Log[] memory logs = vm.getRecordedLogs();
+        (address[] memory accounts, bytes32[] memory handles) = _grantsMade();
+        assertEq(accounts.length, 4);
         address[4] memory account = [address(sd), address(sd), holder.addr, auditor.addr];
         bytes32[4] memory handle = [running, total, total, total];
-        uint256 n;
-        for (uint256 i = 0; i < logs.length; ++i) {
-            if (logs[i].emitter != address(acl) || logs[i].topics[0] != IAcl.Allowed.selector) continue;
-            assertLt(n, 4, "one grant too many");
-            assertEq(address(uint160(uint256(logs[i].topics[1]))), address(sd), "caller");
-            assertEq(address(uint160(uint256(logs[i].topics[2]))), account[n], "account");
-            assertEq(abi.decode(logs[i].data, (bytes32)), handle[n], "handle");
-            ++n;
+        for (uint256 i = 0; i < 4; ++i) {
+            assertEq(accounts[i], account[i], "account");
+            assertEq(handles[i], handle[i], "handle");
         }
-        assertEq(n, 4);
     }
 
     /// No code path can run foreign code in this contract's name, or destroy it.
@@ -493,8 +816,6 @@ contract ScopedDisclosureTest is DisclosureBase {
             if (op >= 0x60 && op <= 0x7f) i += op - 0x5f; // skip the data of PUSH1 to PUSH32
         }
     }
-
-    // ---------------------------------------------------------------- fuzz
 
     /// Any payments, split into batches in any way: the total is the sum, and the auditor gets nothing else.
     /// forge-config: default.fuzz.runs = 64
@@ -551,6 +872,115 @@ contract ScopedDisclosureTest is DisclosureBase {
             } else {
                 _add(holder.addr, b, _list(hs[i]));
             }
+        }
+    }
+
+    struct Model {
+        address auditor;
+        uint256 amounts;
+        uint8 state; // 0 open, 1 closed, 2 cancelled
+    }
+
+    Model[] m; // number 0 is not used, like the contract's IDs
+    euint64[] eight;
+
+    /// Any order of open, add, close, cancel and disclose, for two auditors and eight payments. Each call must succeed
+    /// or fail as a small model says. At the end, the totals each auditor got never share a payment and never hold
+    /// fewer than two, and nobody can read a payment or a total that was not closed.
+    /// forge-config: default.fuzz.runs = 96
+    function testFuzz_anyOrderOfCalls(uint256 seed) public {
+        (euint64[] memory hs,) = _payments(8);
+        _allowAll(holder.addr, hs);
+        eight = hs;
+        m.push();
+        for (uint256 step = 0; step < 24; ++step) {
+            resetHCU();
+            _step(uint256(keccak256(abi.encode(seed, step))));
+        }
+        _checkTheEnd();
+    }
+
+    function _step(uint256 x) internal {
+        uint256 kind = x % 8;
+        uint256 mask = (x >> 16) & (x >> 40) & 0xff; // few amounts, so that calls often succeed
+        address to = (x >> 8) % 2 == 0 ? auditor.addr : auditor2.addr;
+        uint256 id = m.length == 1 ? 0 : 1 + ((x >> 64) % (m.length - 1));
+        vm.roll(block.number + ((x >> 72) % 2)); // equal calls in one block give equal handles
+        if (kind == 0 || id == 0) {
+            _open(holder.addr, to);
+            m.push(Model(to, 0, 0));
+        } else if (kind < 4) {
+            _tryAdd(id, mask);
+        } else if (kind == 4) {
+            bool ok = m[id].state == 0 && _bits(m[id].amounts) > 1;
+            if (_try(abi.encodeCall(sd.close, (id)), ok)) m[id].state = 1;
+        } else if (kind == 5) {
+            if (_try(abi.encodeCall(sd.cancel, (id)), m[id].state == 0)) m[id].state = 2;
+        } else {
+            _tryDisclose(to, mask);
+        }
+    }
+
+    /// Call as the holder. It must work exactly when the model says so.
+    function _try(bytes memory data, bool ok) internal returns (bool done) {
+        vm.prank(holder.addr);
+        (done,) = address(sd).call(data);
+        assertEq(done, ok, "not what the model says");
+    }
+
+    function _tryAdd(uint256 id, uint256 mask) internal {
+        bool ok = m[id].state == 0 && mask != 0 && _taken(m[id].auditor) & mask == 0;
+        if (_try(abi.encodeCall(sd.add, (id, _pick(eight, mask))), ok)) m[id].amounts |= mask;
+    }
+
+    function _tryDisclose(address to, uint256 mask) internal {
+        bool ok = _bits(mask) > 1 && _taken(to) & mask == 0;
+        ScopedDisclosure.Direction dir = ScopedDisclosure.Direction.In;
+        bytes memory data = abi.encodeCall(sd.disclose, (to, address(token), dir, 1, 999, "", _pick(eight, mask)));
+        if (_try(data, ok)) m.push(Model(to, mask, 1));
+    }
+
+    function _checkTheEnd() internal view {
+        address[2] memory to = [auditor.addr, auditor2.addr];
+        for (uint256 k = 0; k < 2; ++k) {
+            uint256 seen;
+            for (uint256 i = 1; i < m.length; ++i) {
+                if (m[i].amounts == 0) continue; // nothing added, so there is no total to read
+                bool readable = acl.persistAllowed(euint64.unwrap(_total(i)), to[k]);
+                if (m[i].auditor != to[k] || m[i].state != 1) {
+                    // Only if this auditor also got a closed total of the very same payments, made in the same block.
+                    if (readable) assertTrue(_hasTheSame(i, to[k]), "a total that was not closed is readable");
+                    continue;
+                }
+                assertTrue(readable);
+                assertGe(_bits(m[i].amounts), 2);
+                assertEq(seen & m[i].amounts, 0, "two totals share a payment");
+                seen |= m[i].amounts;
+            }
+            for (uint256 i = 0; i < 8; ++i) {
+                assertFalse(acl.persistAllowed(euint64.unwrap(eight[i]), to[k]), "a payment is readable");
+            }
+        }
+    }
+
+    function _hasTheSame(uint256 i, address to) internal view returns (bool) {
+        for (uint256 j = 1; j < m.length; ++j) {
+            if (m[j].state == 1 && m[j].auditor == to && euint64.unwrap(_total(j)) == euint64.unwrap(_total(i))) {
+                return m[j].amounts == m[i].amounts;
+            }
+        }
+        return false;
+    }
+
+    function _taken(address to) internal view returns (uint256 mask) {
+        for (uint256 i = 1; i < m.length; ++i) {
+            if (m[i].auditor == to && m[i].state != 2) mask |= m[i].amounts;
+        }
+    }
+
+    function _bits(uint256 mask) internal pure returns (uint256 n) {
+        for (; mask != 0; mask &= mask - 1) {
+            ++n;
         }
     }
 }

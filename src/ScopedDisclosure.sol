@@ -6,12 +6,14 @@ import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /// @title Show an auditor the total of some payments, and none of the payments
 /// @notice The holder opens a disclosure for one auditor, adds encrypted transfer amounts in batches, and closes it.
-/// Closing gives the auditor and the holder access to the total. Nothing can change after that.
+/// Closing gives the auditor and the holder access to the total. Nothing can change after that. `disclose` does all of it
+/// in one transaction. A disclosure that is not closed can be cancelled.
 /// @dev What a total can still tell the auditor is written down in docs/SPEC.md. In short: this contract refuses every
 /// amount that would let the auditor subtract their way to a single payment, as far as it can see on chain.
 ///
-/// The contract has no owner, no upgrade and no delegatecall. No function takes a handle together with an account, so
-/// nobody can use it to pass on access. It does keep permanent access to the amounts it was given.
+/// The contract has no owner, no upgrade and no delegatecall. The only value it ever gives access to is a closed total,
+/// and only to that disclosure's holder and auditor. It never gives access to an amount it was handed, so nobody can use
+/// it to pass one on. It does keep permanent access to those amounts itself.
 contract ScopedDisclosure is ZamaMultiChainConfig {
     enum Direction {
         In,
@@ -22,6 +24,7 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
         address holder;
         uint64 count;
         bool closed;
+        bool cancelled;
         address auditor;
         address token;
         /// a running total that only this contract can use, until the disclosure is closed
@@ -41,11 +44,13 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
     );
     event Added(uint256 indexed id, euint64[] amounts);
     event Closed(uint256 indexed id, euint64 total, uint256 count);
+    event Cancelled(uint256 indexed id);
 
     error BadAuditor(address auditor);
     error BadPeriod(uint256 firstBlock, uint256 lastBlock);
     error NotYourDisclosure(uint256 id);
     error AlreadyClosed(uint256 id);
+    error AlreadyCancelled(uint256 id);
     error NoAmounts();
     error TooFewAmounts(uint256 count);
     error EmptyAmount();
@@ -65,6 +70,7 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
     mapping(uint256 id => Disclosure) public disclosures;
     /// @notice The disclosure in which a holder used an amount for an auditor, or 0. The key is
     /// keccak256(abi.encode(holder, auditor, amount)): per holder, so the other side of a payment cannot block it.
+    /// If that disclosure was cancelled, the amount counts as not used.
     mapping(bytes32 key => uint256 id) public usedIn;
     /// @notice True for every total this contract has given to an auditor.
     mapping(euint64 amount => bool) public isTotal;
@@ -81,6 +87,54 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
         uint256 lastBlock,
         bytes32 label
     ) external returns (uint256 id) {
+        return _open(auditor, token, direction, firstBlock, lastBlock, label);
+    }
+
+    /// @notice Add encrypted amounts to the running total. Only this contract can use the running total.
+    /// @dev The holder must first call ACL.allow(amount, address(this)) for each amount.
+    function add(uint256 id, euint64[] calldata amounts) external {
+        _add(id, amounts);
+    }
+
+    /// @notice Give the auditor and the caller access to the total. The disclosure can never change again.
+    function close(uint256 id) external {
+        _close(id);
+    }
+
+    /// @notice Open, add and close in one transaction, for as many amounts as fit in one. Every rule is the same,
+    /// because this runs the same code. If any amount is refused, nothing happens at all.
+    /// @dev The holder must first call ACL.allow(amount, address(this)) for each amount.
+    function disclose(
+        address auditor,
+        address token,
+        Direction direction,
+        uint256 firstBlock,
+        uint256 lastBlock,
+        bytes32 label,
+        euint64[] calldata amounts
+    ) external returns (uint256 id) {
+        id = _open(auditor, token, direction, firstBlock, lastBlock, label);
+        _add(id, amounts);
+        _close(id);
+    }
+
+    /// @notice Give up a disclosure that is not closed. It can never be changed or closed after that, and its amounts
+    /// can be used again for the same auditor.
+    /// @dev No total of it was ever given to anyone, so there is nothing to subtract from a later total. Nobody gets
+    /// access to the running total: this function makes no ACL call at all. The cost does not depend on the amounts.
+    function cancel(uint256 id) external {
+        _mine(id).cancelled = true;
+        emit Cancelled(id);
+    }
+
+    function _open(
+        address auditor,
+        address token,
+        Direction direction,
+        uint256 firstBlock,
+        uint256 lastBlock,
+        bytes32 label
+    ) private returns (uint256 id) {
         if (auditor == address(0) || auditor == msg.sender) revert BadAuditor(auditor);
         if (firstBlock > lastBlock || lastBlock >= block.number) revert BadPeriod(firstBlock, lastBlock);
         id = ++count;
@@ -91,9 +145,7 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
         emit Opened(id, msg.sender, auditor, token, direction, firstBlock, lastBlock, label);
     }
 
-    /// @notice Add encrypted amounts to the running total. Only this contract can use the running total.
-    /// @dev The holder must first call ACL.allow(amount, address(this)) for each amount.
-    function add(uint256 id, euint64[] calldata amounts) external {
+    function _add(uint256 id, euint64[] calldata amounts) private {
         Disclosure storage d = _mine(id);
         address auditor = d.auditor;
         uint256 n = amounts.length;
@@ -115,7 +167,7 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
             bytes32 key = keccak256(abi.encode(msg.sender, auditor, amount));
             uint256 before = usedIn[key];
             if (before == id) revert AmountRepeated(amount);
-            if (before != 0) revert AmountUsedBefore(amount, before);
+            if (before != 0 && !disclosures[before].cancelled) revert AmountUsedBefore(amount, before);
             usedIn[key] = id;
             v[i] = amount;
         }
@@ -127,8 +179,7 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
         emit Added(id, amounts);
     }
 
-    /// @notice Give the auditor and the caller access to the total. The disclosure can never change again.
-    function close(uint256 id) external {
+    function _close(uint256 id) private {
         Disclosure storage d = _mine(id);
         uint256 n = d.count;
         if (n < 2) revert TooFewAmounts(n); // the total of one payment is that payment
@@ -145,6 +196,7 @@ contract ScopedDisclosure is ZamaMultiChainConfig {
         d = disclosures[id];
         if (d.holder != msg.sender) revert NotYourDisclosure(id);
         if (d.closed) revert AlreadyClosed(id);
+        if (d.cancelled) revert AlreadyCancelled(id);
     }
 
     /// @dev A delegate reads whatever its delegator can read. The holder may have delegated for the token, for this

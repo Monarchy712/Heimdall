@@ -27,6 +27,7 @@ export interface Disclosure {
   opened: At;
   batches: (At & { amounts: number })[];
   closed: At | null;
+  cancelled: At | null;
 }
 
 const cleanLabel = (b: Hex) => hexToString(b, { size: 32 }).replace(/[^\x20-\x7e]/g, "");
@@ -40,12 +41,13 @@ export function readDisclosure(logs: SlimLog[], contract: string, id: bigint): D
     const at = { block: l[0], tx: l[3] };
     if (e.eventName === "Opened") {
       const { holder, auditor, token, direction, firstBlock, lastBlock, label } = e.args;
-      d = { id: String(id), contract: low(contract), holder: low(holder), auditor: low(auditor), token: low(token), direction: direction === 0 ? "in" : "out", firstBlock: Number(firstBlock), lastBlock: Number(lastBlock), label: cleanLabel(label), amounts: [], total: null, opened: at, batches: [], closed: null };
+      d = { id: String(id), contract: low(contract), holder: low(holder), auditor: low(auditor), token: low(token), direction: direction === 0 ? "in" : "out", firstBlock: Number(firstBlock), lastBlock: Number(lastBlock), label: cleanLabel(label), amounts: [], total: null, opened: at, batches: [], closed: null, cancelled: null };
     } else if (!d) throw new Error(`disclosure ${id} has events before it was opened`);
     else if (e.eventName === "Added") {
       d.amounts.push(...e.args.amounts.map(low));
       d.batches.push({ ...at, amounts: e.args.amounts.length });
-    } else {
+    } else if (e.eventName === "Cancelled") d.cancelled = at;
+    else {
       d.total = low(e.args.total);
       d.closed = at;
     }
@@ -61,7 +63,7 @@ export interface Listed extends At {
   to: Addr;
 }
 export interface DisclosureCheck {
-  result: "COMPLETE" | "NOT COMPLETE" | "NOT CLOSED";
+  result: "COMPLETE" | "NOT COMPLETE" | "NOT CLOSED" | "CANCELLED";
   payments: number;
   missing: (Listed & { reason: string })[];
   extra: { amount: Hex; reason: string }[];
@@ -129,11 +131,13 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
 
   const special = mintsAndBurns.map((t) => ({ ...listed(t), included: included.has(t.amount) }));
   const { warnings, known, elsewhere } = auditorKnows(s, d, timestamp, meta, over);
-  const result = !d.closed ? "NOT CLOSED" : missing.length || extra.length ? "NOT COMPLETE" : "COMPLETE";
+  const result = d.cancelled ? "CANCELLED" : !d.closed ? "NOT CLOSED" : missing.length || extra.length ? "NOT COMPLETE" : "COMPLETE";
   const scope = `${d.direction === "in" ? "to" : "from"} ${show(d.holder)} in ${symbol}, blocks ${d.firstBlock} to ${d.lastBlock}`;
   const conclusion = [
     result === "COMPLETE"
       ? `COMPLETE: the total holds all ${plural(payments.length, "payment")} ${scope}, and nothing else.`
+      : result === "CANCELLED"
+        ? `CANCELLED in block ${d.cancelled!.block}: the auditor never got a total, and never will from this disclosure.`
       : result === "NOT CLOSED"
         ? `NOT CLOSED: the auditor has no total yet. ${plural(d.amounts.length, "amount")} added so far, for payments ${scope}.`
         : `NOT COMPLETE: ${[missing.length ? `${plural(missing.length, "payment")} missing` : "", extra.length ? `${plural(extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}, for payments ${scope}.`,

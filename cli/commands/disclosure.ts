@@ -1,4 +1,5 @@
-import { encodeFunctionData, isAddress, keccak256, parseEventLogs, stringToHex, toHex, type Address } from "viem";
+import { isAddress, keccak256, parseEventLogs, toHex, type Address } from "viem";
+import { addCall, allowAll, cancelCall, closeCall, discloseCall, openCall, type Call } from "../core/calls.js";
 import { auditorKnows, checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, transfersOf, type Disclosure, type DisclosureCheck } from "../core/disclosure.js";
 import { low, toEvent, type Addr } from "../core/events.js";
 import { reduce, type State } from "../core/reducer.js";
@@ -22,6 +23,14 @@ export const BATCH = 100;
 export function contractInUse(): Deployment {
   const d = deployments().ScopedDisclosure;
   if (!d) throw new UsageError("ScopedDisclosure is not deployed; run: npm run heimdall -- disclosure deploy");
+  return d;
+}
+
+/** The contract at `address`, which must be one of ours: the current one, or an earlier version whose evidence stays valid. */
+export function contractAt(address?: string): Deployment {
+  if (!address) return contractInUse();
+  const d = Object.entries(deployments()).find(([k, v]) => k.startsWith("ScopedDisclosure") && low(v.address) === low(address))?.[1];
+  if (!d) throw new UsageError(`${address} is not a ScopedDisclosure of this project (data/deployments.json)`);
   return d;
 }
 
@@ -62,7 +71,7 @@ const expiryBlocks = (h: History, auditor: Addr) => blocksAt(expiriesToDate(h.st
 async function eventsOf(s: Source, c: Deployment, id: bigint, to: number): Promise<SlimLog[]> {
   const out: SlimLog[] = [];
   const step = Number(s.window);
-  for (let f = c.block; f <= to; f += step) out.push(...(await s.rpc.getLogs({ address: c.address, topics: [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED], toHex(id, { size: 32 })] }, BigInt(f), BigInt(Math.min(to, f + step - 1)))).map(slim));
+  for (let f = c.block; f <= to; f += step) out.push(...(await s.rpc.getLogs({ address: c.address, topics: [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED], toHex(id, { size: 32 })] }, BigInt(f), BigInt(Math.min(to, f + step - 1)))).map(slim));
   return out;
 }
 
@@ -73,9 +82,9 @@ export interface DisclosureReport extends DisclosureCheck {
   hashes: { report: Hex };
 }
 
-export async function check(id: string, all: Source[], h?: History): Promise<DisclosureReport> {
+export async function check(id: string, all: Source[], h?: History, contract?: string): Promise<DisclosureReport> {
   if (!/^[1-9]\d*$/.test(id)) throw new UsageError("the disclosure ID must be a whole number from 1");
-  const c = contractInUse();
+  const c = contractAt(contract);
   const at = h ?? (await history(all));
   const code = await at.source.rpc.getCode(c.address, BigInt(at.block));
   if (keccak256(code) !== c.codeHash) throw new Error(`the code at ${c.address} is not this repository's ScopedDisclosure`);
@@ -97,62 +106,93 @@ export interface CreateOptions {
   batch?: number;
   /** continue this unfinished disclosure instead of opening a new one */
   resume?: string;
+  /** open, add and close one by one, also when everything fits in one transaction */
+  steps?: boolean;
   /** go on although the auditor can or could read some of the payments */
   allowKnownPayments?: boolean;
 }
+type Sent = { tx: Hex; gas: bigint };
 export interface Created {
   id: string;
   contract: Address;
   amounts: number;
-  allowTxs: { tx: Hex; gas: bigint; amounts: number }[];
-  openTx: { tx: Hex; gas: bigint } | null;
-  addTxs: { tx: Hex; gas: bigint; amounts: number }[];
-  closeTx: { tx: Hex; gas: bigint };
+  /** how many transactions the holder confirmed */
+  transactions: number;
+  allowTxs: (Sent & { amounts: number })[];
+  /** set when everything after the grants was one transaction */
+  discloseTx: Sent | null;
+  openTx: Sent | null;
+  addTxs: (Sent & { amounts: number })[];
+  closeTx: Sent | null;
   total: Hex;
-  /** the running total after each batch */
+  /** the running total after each batch; empty when it was one transaction */
   running: Hex[];
   closedInBlock: number;
 }
 
 const parts = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
-/** Open, add and close with exactly these amounts. `create` finds the amounts; tests pass their own. */
+/**
+ * Disclose exactly these amounts. Up to one batch takes two transactions: the grants, then `disclose`. More amounts, or
+ * an unfinished disclosure, go step by step. `create` finds the amounts; tests pass their own.
+ */
 export async function disclose(o: CreateOptions, amounts: Hex[]): Promise<Created> {
-  const c = contractInUse();
-  const sd = c.address as Address;
+  const sd = contractInUse().address as Address;
   const batch = o.batch ?? BATCH;
-  const call = (functionName: "open" | "add" | "close", args: readonly unknown[]) => live.send(o.as, sd, encodeFunctionData({ abi: DISCLOSURE_ABI, functionName, args } as never));
-  const stored = (id: bigint) => live.pub().readContract({ address: sd, abi: DISCLOSURE_ABI, functionName: "disclosures", args: [id] });
+  const send = async (c: Call) => {
+    log("disclosure.send", { text: c.text });
+    return live.send(o.as, c.to, c.data);
+  };
+  const sent = (r: Awaited<ReturnType<typeof send>>): Sent => ({ tx: r.transactionHash, gas: r.gasUsed });
+  const stored = (id: bigint, blockNumber?: bigint) => live.pub().readContract({ address: sd, abi: DISCLOSURE_ABI, functionName: "disclosures", args: [id], ...(blockNumber ? { blockNumber } : {}) });
 
   const allowTxs: Created["allowTxs"] = [];
   const has = await Promise.all(amounts.map((h) => live.allowed(h, sd)));
-  for (const p of parts(amounts.filter((_, i) => !has[i]), batch)) {
-    const r = await live.aclCalls(o.as, p.map((h) => ({ functionName: "allow" as const, args: [h, sd] })));
-    allowTxs.push({ tx: r.transactionHash, gas: r.gasUsed, amounts: p.length });
-  }
-
-  let id: bigint;
-  let openTx: Created["openTx"] = null;
-  if (o.resume) id = BigInt(o.resume);
-  else {
-    const r = await call("open", [o.auditor, o.token, o.direction === "in" ? 0 : 1, BigInt(o.from), BigInt(o.to), stringToHex(o.label, { size: 32 })]);
-    id = parseEventLogs({ abi: DISCLOSURE_ABI, logs: r.logs, eventName: "Opened" })[0]!.args.id;
-    openTx = { tx: r.transactionHash, gas: r.gasUsed };
-  }
-  log("disclosure.open", { id: String(id), amounts: amounts.length });
+  for (const p of parts(amounts.filter((_, i) => !has[i]), batch)) allowTxs.push({ ...sent(await send(allowAll(p, sd))), amounts: p.length });
 
   const addTxs: Created["addTxs"] = [];
   const running: Hex[] = [];
-  for (const p of parts(amounts, batch)) {
-    const r = await call("add", [id, p]);
-    addTxs.push({ tx: r.transactionHash, gas: r.gasUsed, amounts: p.length });
-    // Read the running total at the block of the transaction, so that a node that lags cannot give an older one.
-    running.push((await live.pub().readContract({ address: sd, abi: DISCLOSURE_ABI, functionName: "disclosures", args: [id], blockNumber: r.blockNumber }))[5]);
+  let discloseTx: Sent | null = null;
+  let openTx: Sent | null = null;
+  let closeTx: Sent | null = null;
+  let last;
+  if (!o.resume && !o.steps && amounts.length <= batch) {
+    last = await send(discloseCall(sd, o, amounts));
+    discloseTx = sent(last);
+  } else {
+    let id: bigint;
+    if (o.resume) id = BigInt(o.resume);
+    else {
+      const r = await send(openCall(sd, o));
+      id = parseEventLogs({ abi: DISCLOSURE_ABI, logs: r.logs, eventName: "Opened" })[0]!.args.id;
+      openTx = sent(r);
+    }
+    for (const p of parts(amounts, batch)) {
+      const r = await send(addCall(sd, id, p));
+      addTxs.push({ ...sent(r), amounts: p.length });
+      // Read the running total at the block of the transaction, so that a node that lags cannot give an older one.
+      running.push((await stored(id, r.blockNumber))[6]);
+    }
+    last = await send(closeCall(sd, id));
+    closeTx = sent(last);
   }
-  const r = await call("close", [id]);
-  const total = parseEventLogs({ abi: DISCLOSURE_ABI, logs: r.logs, eventName: "Closed" })[0]!.args.total;
-  await live.settled(async () => (await stored(id))[2], true);
-  return { id: String(id), contract: sd, amounts: amounts.length, allowTxs, openTx, addTxs, closeTx: { tx: r.transactionHash, gas: r.gasUsed }, total, running, closedInBlock: Number(r.blockNumber) };
+  const closed = parseEventLogs({ abi: DISCLOSURE_ABI, logs: last.logs, eventName: "Closed" })[0]!.args;
+  await live.settled(async () => (await stored(closed.id))[2], true);
+  const transactions = allowTxs.length + addTxs.length + [discloseTx, openTx, closeTx].filter(Boolean).length;
+  return { id: String(closed.id), contract: sd, amounts: amounts.length, transactions, allowTxs, discloseTx, openTx, addTxs, closeTx, total: closed.total, running, closedInBlock: Number(last.blockNumber) };
+}
+
+/** Give up an unfinished disclosure. Its amounts can be used again for the same auditor. */
+export async function cancel(id: string, as: string): Promise<Sent & { id: string; contract: Address }> {
+  if (!/^[1-9]\d*$/.test(id)) throw new UsageError("the disclosure ID must be a whole number from 1");
+  const sd = contractInUse().address as Address;
+  const d = await live.pub().readContract({ address: sd, abi: DISCLOSURE_ABI, functionName: "disclosures", args: [BigInt(id)] });
+  if (low(d[0]) !== low(live.addressOf(as))) throw new UsageError(`disclosure ${id} does not belong to ${as}`);
+  if (d[2]) throw new UsageError(`disclosure ${id} is closed: the auditor has the total, and nobody can take it back`);
+  if (d[3]) throw new UsageError(`disclosure ${id} is already cancelled`);
+  const c = cancelCall(sd, BigInt(id));
+  const r = await live.send(as, c.to, c.data);
+  return { id, contract: sd, tx: r.transactionHash, gas: r.gasUsed };
 }
 
 /** Find every payment in the period on chain, then disclose their total. Mints and burns are left out. */
@@ -172,7 +212,7 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
   if (o.resume) {
     const c = contractInUse();
     const d = readDisclosure(await eventsOf(h.source, c, BigInt(o.resume), h.block), c.address, BigInt(o.resume));
-    if (!d || d.holder !== holder || d.closed) throw new UsageError(`disclosure ${o.resume} is not an open one of ${o.as}`);
+    if (!d || d.holder !== holder || d.closed || d.cancelled) throw new UsageError(`disclosure ${o.resume} is not an open one of ${o.as}`);
     if (d.auditor !== low(o.auditor) || d.token !== low(o.token) || d.direction !== o.direction || d.firstBlock !== o.from || d.lastBlock !== o.to) throw new UsageError(`disclosure ${o.resume} was opened for another auditor, token, direction or period`);
     amounts = amounts.filter((a) => !d.amounts.includes(a));
   }

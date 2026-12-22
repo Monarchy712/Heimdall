@@ -186,7 +186,8 @@ export function buildProgram(): Command {
     .option("--direction <in|out>", "payments to the holder, or from it", "in")
     .option("--label <text>", "PUBLIC text of at most 32 bytes; never put anything secret in it", "")
     .option("--as <wallet>", "test wallet that is the holder", "TREASURY")
-    .option("--batch <n>", "amounts per transaction", "100")
+    .option("--batch <n>", "amounts per transaction; up to this many need 2 transactions in all", "100")
+    .option("--steps", "open, add and close in separate transactions, also when one would do")
     .option("--resume <id>", "continue an unfinished disclosure")
     .option("--allow-known-payments", "go on although the auditor can or could read some of the payments; it can subtract those from the total")
     .action((o: Omit<CreateOptions, "from" | "to" | "batch"> & { from: string; to: string; batch: string }) =>
@@ -197,7 +198,7 @@ export function buildProgram(): Command {
         if (o.direction !== "in" && o.direction !== "out") throw new UsageError("--direction must be in or out");
         const r = await (await load()).create({ ...o, from: Number(o.from), to: Number(o.to), batch }, sources());
         print(r);
-        conclude(`${OK} Disclosure ${r.id}: the auditor can read the total of ${r.amounts} payments, and none of them. Next: npm run heimdall -- disclosure check ${r.id}`);
+        conclude(`${OK} Disclosure ${r.id}, in ${r.transactions} transactions: the auditor can read the total of ${r.amounts} payments, and none of them. Next: npm run heimdall -- disclosure check ${r.id}`);
         return ExitCode.OK;
       }),
     );
@@ -205,15 +206,31 @@ export function buildProgram(): Command {
     .command("check")
     .description("Compare a disclosure with the chain's history: is every payment of the period in the total, and nothing else?")
     .argument("<id>")
+    .option("--contract <address>", "an earlier version of the contract (data/deployments.json); default: the current one")
     .option("--out <file>", "write the JSON here as well")
-    .action((id: string, o: { out?: string }) =>
+    .action((id: string, o: { out?: string; contract?: string }) =>
       run(async () => {
         loadDotEnv();
-        const r = await (await load()).check(id, sources());
+        const r = await (await load()).check(id, sources(), undefined, o.contract);
         print(r);
         if (o.out) writeJson(o.out, r);
         conclude(`${r.result === "COMPLETE" ? OK : NO} ${r.conclusion}`);
         return r.result === "COMPLETE" ? ExitCode.OK : ExitCode.FAILED;
+      }),
+    );
+
+  disclosure
+    .command("cancel")
+    .description("Give up an unfinished disclosure (chain 97, test wallets only). Its payments can then be used again")
+    .argument("<id>")
+    .option("--as <wallet>", "test wallet that is the holder", "TREASURY")
+    .action((id: string, o: { as: string }) =>
+      run(async () => {
+        loadDotEnv();
+        const r = await (await load()).cancel(id, o.as);
+        print(r);
+        conclude(`${OK} Disclosure ${id} is cancelled. The auditor never gets a total from it.`);
+        return ExitCode.OK;
       }),
     );
 

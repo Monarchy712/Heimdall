@@ -42,6 +42,7 @@ export const TOKEN_ABI_V1 = parseAbi([
   "event ConfidentialTransfer(address indexed from, address indexed to, bytes32 indexed amount)",
   "event OperatorSet(address indexed holder, address indexed operator, uint48 until)",
   "function isOperator(address holder, address spender) view returns (bool)",
+  "function setOperator(address operator, uint48 until)",
 ]);
 
 /** OpenZeppelin master at bc5919b, interfaces/IERC7984.sol:15,18,47. A limit of ~0 means "no limit" (ERC7984.sol:49). */
@@ -49,12 +50,14 @@ export const TOKEN_ABI_V2 = parseAbi([
   "event ConfidentialTransfer(address indexed from, address indexed to, bytes32 amount, bytes32 indexed memo)",
   "event OperatorSet(address indexed holder, address indexed operator, uint48 until, bytes32 limit)",
   "function isOperator(address holder, address spender) view returns (bool, bytes32)",
+  "function setOperator(address operator, uint48 until, bytes32 limit, bytes inputProof)",
 ]);
 
 /** OpenZeppelin confidential-contracts 0.5.3, ERC7984ObserverAccess: per-account observers set by the holder. */
 export const OBSERVER_ABI = parseAbi([
   "event ERC7984ObserverAccessObserverSet(address account, address oldObserver, address newObserver)",
   "function observer(address account) view returns (address)",
+  "function setObserver(address account, address newObserver)",
 ]);
 
 export const TOKEN_ABI = parseAbi([
@@ -70,10 +73,12 @@ export const DISCLOSURE_ABI = parseAbi([
   "event Opened(uint256 indexed id, address indexed holder, address indexed auditor, address token, uint8 direction, uint256 firstBlock, uint256 lastBlock, bytes32 label)",
   "event Added(uint256 indexed id, bytes32[] amounts)",
   "event Closed(uint256 indexed id, bytes32 total, uint256 count)",
+  "event Cancelled(uint256 indexed id)",
   "error BadAuditor(address auditor)",
   "error BadPeriod(uint256 firstBlock, uint256 lastBlock)",
   "error NotYourDisclosure(uint256 id)",
   "error AlreadyClosed(uint256 id)",
+  "error AlreadyCancelled(uint256 id)",
   "error NoAmounts()",
   "error TooFewAmounts(uint256 count)",
   "error EmptyAmount()",
@@ -87,8 +92,10 @@ export const DISCLOSURE_ABI = parseAbi([
   "function open(address auditor, address token, uint8 direction, uint256 firstBlock, uint256 lastBlock, bytes32 label) returns (uint256 id)",
   "function add(uint256 id, bytes32[] amounts)",
   "function close(uint256 id)",
+  "function disclose(address auditor, address token, uint8 direction, uint256 firstBlock, uint256 lastBlock, bytes32 label, bytes32[] amounts) returns (uint256 id)",
+  "function cancel(uint256 id)",
   "function count() view returns (uint256)",
-  "function disclosures(uint256 id) view returns (address holder, uint64 count, bool closed, address auditor, address token, bytes32 total)",
+  "function disclosures(uint256 id) view returns (address holder, uint64 count, bool closed, bool cancelled, address auditor, address token, bytes32 total)",
   "function usedIn(bytes32 key) view returns (uint256 id)",
   "function isTotal(bytes32 amount) view returns (bool)",
 ]);
@@ -109,6 +116,7 @@ export const TOPIC = {
   OPENED: sel(DISCLOSURE_ABI, "Opened"),
   ADDED: sel(DISCLOSURE_ABI, "Added"),
   CLOSED: sel(DISCLOSURE_ABI, "Closed"),
+  CANCELLED: sel(DISCLOSURE_ABI, "Cancelled"),
   OBSERVER_SET: sel(OBSERVER_ABI, "ERC7984ObserverAccessObserverSet"),
 } as const;
 

@@ -28,14 +28,15 @@ const base = () =>
     .transfer("T", "holder", NONE, "burn"); // 1009
 const m = meta(["T", "U", "SD"], ["T", "U"]);
 
-function logs(amounts: Hex[][], o: { direction?: 0 | 1; from?: number; to?: number; closed?: boolean } = {}): SlimLog[] {
+function logs(amounts: Hex[][], o: { direction?: 0 | 1; from?: number; to?: number; closed?: boolean; cancelled?: boolean } = {}): SlimLog[] {
   const at = (n: number, topics: unknown, data: Hex): SlimLog => [2_000 + n, 0, 0, `0x${String(n).padStart(64, "0")}`, SD, topics as Hex[], data];
-  const topics = (eventName: "Opened" | "Added" | "Closed") => encodeEventTopics({ abi: DISCLOSURE_ABI, eventName, args: { id: 7n, holder: A("holder"), auditor: A("auditor") } } as never);
+  const topics = (eventName: "Opened" | "Added" | "Closed" | "Cancelled") => encodeEventTopics({ abi: DISCLOSURE_ABI, eventName, args: { id: 7n, holder: A("holder"), auditor: A("auditor") } } as never);
   const t = (types: string[], v: unknown[]) => encodeAbiParameters(types.map((type) => ({ type })), v as never);
   return [
     at(0, topics("Opened"), t(["address", "uint8", "uint256", "uint256", "bytes32"], [A("T"), o.direction ?? 0, BigInt(o.from ?? 1_002), BigInt(o.to ?? 1_009), stringToHex("Q4 \u0007books", { size: 32 })])),
     ...amounts.map((a, i) => at(1 + i, topics("Added"), t(["bytes32[]"], [a]))),
-    ...(o.closed === false ? [] : [at(9, topics("Closed"), t(["bytes32", "uint256"], [H("total"), BigInt(amounts.flat().length)]))]),
+    ...(o.cancelled ? [at(8, topics("Cancelled"), "0x")] : []),
+    ...(o.closed === false || o.cancelled ? [] : [at(9, topics("Closed"), t(["bytes32", "uint256"], [H("total"), BigInt(amounts.flat().length)]))]),
   ];
 }
 const check = (amounts: Hex[][], o: Parameters<typeof logs>[1] = {}, w = base()) => {
@@ -95,6 +96,12 @@ describe("disclosure check", () => {
 
   it("says when the disclosure is not closed", () => {
     expect(check(all, { closed: false })).toMatchObject({ result: "NOT CLOSED" });
+  });
+
+  it("says when the disclosure was cancelled", () => {
+    const r = check(all, { cancelled: true });
+    expect(r.result).toBe("CANCELLED");
+    expect(r.conclusion).toMatch(/^CANCELLED in block 2008: the auditor never got a total, and never will from this disclosure\./);
   });
 
   it("does not trust one payment that was paid twice with the same encrypted amount", () => {
@@ -219,12 +226,11 @@ describe.skipIf(!existsSync(ARTIFACT))("the compiled contract", () => {
     }
   });
 
-  it("can only be changed through open, add and close, and none of them takes an amount and an account (B3)", () => {
+  it("has five ways to change something, and only disclose takes amounts and an account: it opens for the auditor that all of them are checked against", () => {
     const writing = names("function", abi).filter((f) => f.stateMutability !== "view" && f.stateMutability !== "pure");
-    expect(writing.map((f) => f.name).sort()).toEqual(["add", "close", "open"]);
+    expect(writing.map((f) => f.name).sort()).toEqual(["add", "cancel", "close", "disclose", "open"]);
     const withAmount = writing.filter((f) => f.inputs!.some((i) => i.type === "bytes32[]"));
-    expect(withAmount.map((f) => f.name)).toEqual(["add"]);
-    expect(withAmount[0]!.inputs!.map((i) => i.type)).toEqual(["uint256", "bytes32[]"]);
+    expect(Object.fromEntries(withAmount.map((f) => [f.name, f.inputs!.map((i) => i.type).join()]))).toEqual({ add: "uint256,bytes32[]", disclose: "address,address,uint8,uint256,uint256,bytes32,bytes32[]" });
   });
 
   it.skipIf(!deployments().ScopedDisclosure)("is the contract that is deployed", () => {
