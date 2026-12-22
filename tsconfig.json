@@ -27,7 +27,8 @@
     "cli/**/*.ts",
     "web/**/*.ts",
     "web/**/*.tsx",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "vitest.web.config.ts"
   ],
   "exclude": [
     "node_modules",

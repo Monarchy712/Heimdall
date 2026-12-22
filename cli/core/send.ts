@@ -1,0 +1,195 @@
+import { CHAIN } from "../lib/chains.js";
+import { messageOf } from "../lib/errors.js";
+import type { Hex, Rpc } from "../lib/rpc.js";
+import { slim, type SlimLog } from "../lib/slim.js";
+import { confirmEnded, knownChange, lookNow, type Ask, type Confirmation } from "./ask.js";
+import type { Call } from "./calls.js";
+import { low, type Addr } from "./events.js";
+import { refuseFix, type Finding, type Now } from "./fix.js";
+import type { View } from "./load.js";
+
+/**
+ * Sending one transaction from somebody's own wallet, and following it until the chain has decided (P5-D1, D2). Pure but
+ * for the wallet and the providers it is given. It never signs, and never says that something worked because it was sent.
+ */
+export interface Signer {
+  account(): Promise<Addr | null>;
+  chainId(): Promise<number>;
+  send(tx: { from: Addr; to: Addr; data: Hex }): Promise<Hex>;
+}
+type Source = { name: string; rpc: Rpc };
+
+/** What is kept in the browser while a transaction waits, so that a reload loses nothing. Public data only. */
+export interface Pending {
+  holder: Addr;
+  tx: Hex;
+  nonce: number;
+  /** when it was sent, in milliseconds */
+  at: number;
+  call: Call;
+  /** for a fix: the finding it ends */
+  finding: Pick<Finding, "id" | "account" | "what" | "short"> | null;
+  ask: Ask | null;
+}
+export type Step =
+  | { step: "checking" }
+  | { step: "refused"; because: "chain" | "account" | "other"; why: string }
+  | { step: "asking the wallet" }
+  | { step: "rejected"; why: string }
+  | { step: "waiting"; tx: Hex; slow: boolean }
+  /** its number was used by another transaction: sped up, or cancelled, in the wallet */
+  | { step: "replaced"; tx: Hex }
+  | { step: "dropped"; tx: Hex }
+  | { step: "reverted"; tx: Hex; block: number }
+  | { step: "in a block"; tx: Hex; block: number; timestamp: number; logs: SlimLog[]; seconds: number };
+export type FixStep =
+  | Step
+  | { step: "confirming"; tx: Hex; block: number }
+  | { step: "ended"; tx: Hex; by: string; block: number; timestamp: number; logs: SlimLog[]; seconds: { block: number; confirmed: number }; replaced: boolean }
+  | { step: "not confirmed"; tx: Hex; block: number; why: string }
+  | { step: "still there"; tx: Hex; by: string; block: number };
+
+export interface Tools {
+  signer: Signer;
+  /** for reading the chain and for following a transaction: the first one that answers */
+  read: Source[];
+  /** for the independent answer */
+  confirm: Source[];
+  /** keep or forget the waiting transaction */
+  keep: (p: Pending | null) => void;
+  /** a wallet's error in plain words, and whether the person said no */
+  problem: (e: unknown) => { code: number | null; text: string };
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+const sleepFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Ask one provider after the other. Throws only if none of them answers. */
+export async function firstAnswer<T>(sources: Source[], f: (rpc: Rpc) => Promise<T>): Promise<T> {
+  const failed: string[] = [];
+  for (const s of sources) {
+    try {
+      return await f(s.rpc);
+    } catch (e) {
+      failed.push(`${s.name}: ${messageOf(e).slice(0, 120)}`);
+    }
+  }
+  throw new Error(failed.join("; ") || "no provider");
+}
+
+const because = (n: Pick<Now, "chainId" | "signer">, holder: Addr) => (n.chainId !== CHAIN.id ? "chain" : low(n.signer) !== low(holder) ? "account" : "other");
+
+/**
+ * Check, ask the wallet, and follow. `refuse` sees the chain as it is right now and gives a reason not to send. The
+ * wallet is looked at twice, because a person can change the account or the chain while the checks run.
+ */
+export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc, signer: Addr, chainId: number) => Promise<string | null>, note: Pick<Pending, "finding" | "ask">, on: (s: Step) => void): Promise<Step> {
+  const end = (s: Step) => (on(s), s);
+  on({ step: "checking" });
+  const wallet = async () => ({ signer: (await t.signer.account()) ?? ("0x" as Addr), chainId: await t.signer.chainId() });
+  let nonce: number;
+  try {
+    const w = await wallet();
+    if (w.signer === "0x") return end({ step: "refused", because: "account", why: "No wallet is connected." });
+    const why = w.chainId === CHAIN.id && low(w.signer) === low(holder) ? await firstAnswer(t.read, (rpc) => refuse(rpc, w.signer, w.chainId)) : refuseWallet(w, holder);
+    if (why) return end({ step: "refused", because: because(w, holder), why });
+    nonce = await firstAnswer(t.read, (rpc) => rpc.nonce!(w.signer, "latest"));
+    const again = refuseWallet(await wallet(), holder);
+    if (again) return end({ step: "refused", because: "account", why: `The wallet changed while we checked. ${again}` });
+  } catch (e) {
+    return end({ step: "refused", because: "other", why: `The checks before sending did not finish, so nothing was sent. ${messageOf(e).slice(0, 200)}` });
+  }
+  on({ step: "asking the wallet" });
+  let tx: Hex;
+  try {
+    tx = await t.signer.send({ from: low(holder), to: call.to, data: call.data });
+  } catch (e) {
+    return end({ step: "rejected", why: t.problem(e).text });
+  }
+  const pending: Pending = { holder: low(holder), tx, nonce, at: (t.now ?? Date.now)(), call, ...note };
+  t.keep(pending);
+  return follow(pending, t, on);
+}
+export function refuseWallet(w: Pick<Now, "chainId" | "signer">, holder: Addr): string | null {
+  if (w.chainId !== CHAIN.id) return `The wallet is on another network (chain ${w.chainId}). Heimdall only sends on BNB Chain testnet (${CHAIN.id}).`;
+  if (low(w.signer) !== low(holder)) return `The wallet is ${w.signer}, but only ${holder} can do this.`;
+  return null;
+}
+
+const SLOW = 30_000;
+/** A transaction that no provider has seen for this long was dropped. */
+const LOST = 120_000;
+/** Follow a transaction until it is in a block, or can no longer get into one. Also used after a reload. */
+export async function follow(p: Pending, t: Omit<Tools, "signer" | "problem">, on: (s: Step) => void): Promise<Step> {
+  const [now, sleep] = [t.now ?? Date.now, t.sleep ?? sleepFor];
+  const end = (s: Step) => (t.keep(null), on(s), s);
+  const started = now();
+  let lastSeen = started;
+  let gone = 0;
+  let slow: boolean | null = null;
+  for (;;) {
+    const isSlow = now() - p.at > SLOW;
+    if (isSlow !== slow) on({ step: "waiting", tx: p.tx, slow: (slow = isSlow) });
+    try {
+      const f = await firstAnswer(t.read, async (rpc) => {
+        const r = await rpc.follow!(p.tx);
+        if (!r.seen && t.read.length > 1 && rpc !== t.read.at(-1)!.rpc) throw new Error("it does not know this transaction");
+        return r;
+      });
+      if (f.receipt) {
+        const { ok, block, logs } = f.receipt;
+        if (!ok) return end({ step: "reverted", tx: p.tx, block });
+        const header = await firstAnswer(t.read, (rpc) => rpc.getBlockHeader(BigInt(block)));
+        const s: Step = { step: "in a block", tx: p.tx, block, timestamp: Number(header.timestamp), logs: logs.map(slim), seconds: Math.max(0, (now() - p.at) / 1000) };
+        on(s);
+        return s;
+      }
+      if (f.seen) lastSeen = now();
+      // Its number is taken, and it is not in a block: another transaction went through instead. A provider may be a
+      // moment behind with the receipt, so ask three times.
+      gone = (await firstAnswer(t.read, (rpc) => rpc.nonce!(p.holder, "latest"))) > p.nonce ? gone + 1 : 0;
+      if (gone >= 3) return end({ step: "replaced", tx: p.tx });
+      if (now() - lastSeen > LOST) return end({ step: "dropped", tx: p.tx });
+    } catch {
+      // nobody answered this time: the transaction goes on without us, so keep asking
+    }
+    await sleep(gone ? 1_500 : 1_000);
+  }
+}
+
+/** End one permission: every guard of `refuseFix`, then the wallet, then an independent answer (ADR-015). */
+export async function sendFix(view: View, f: Finding, t: Tools, on: (s: FixStep) => void): Promise<FixStep> {
+  const holder = low(view.map.holder);
+  if (view.phase !== "current" || !f.call) {
+    const s: FixStep = { step: "refused", because: "other", why: f.call ? "The newest events are missing, so this page may be out of date. Nothing is sent until it is current." : `Nothing can be sent for this finding: ${f.group}.` };
+    on(s);
+    return s;
+  }
+  const known = { known: knownChange(view.state, holder, f), upTo: view.asOf.block };
+  const refuse = async (rpc: Rpc, signer: Addr, chainId: number) => refuseFix(f, holder, await lookNow(rpc, f, signer, chainId, known));
+  const s = await send(f.call, holder, t, refuse, { finding: { id: f.id, account: f.account, what: f.what, short: f.short }, ask: f.ask[0]! }, on);
+  return after(s, { holder, tx: "tx" in s ? s.tx : "0x", nonce: 0, at: 0, call: f.call, finding: f, ask: f.ask[0]! }, view.saved.index.builtFrom, t, on);
+}
+/** Go on with a fix that was sent before a reload. */
+export async function resumeFix(p: Pending, builtFrom: string[], t: Omit<Tools, "signer" | "problem">, on: (s: FixStep) => void): Promise<FixStep> {
+  return after(await follow(p, t, on), p, builtFrom, t, on);
+}
+async function after(s: Step, p: Pending, builtFrom: string[], t: Omit<Tools, "signer" | "problem">, on: (s: FixStep) => void): Promise<FixStep> {
+  if ((s.step !== "in a block" && s.step !== "replaced") || !p.ask) return s;
+  const now = t.now ?? Date.now;
+  const began = now();
+  const block = s.step === "in a block" ? s.block : Number(await firstAnswer(t.read, (rpc) => rpc.blockNumber("latest")).catch(() => 0n));
+  on({ step: "confirming", tx: s.tx, block });
+  const c: Confirmation = await confirmEnded(p.ask, t.confirm, builtFrom, block);
+  t.keep(null);
+  // A replaced transaction that did not end it changed nothing: say that it was replaced.
+  if (s.step === "replaced" && !c.ended) return on(s), s;
+  const inBlock = s.step === "in a block" ? s : null;
+  const out: FixStep = c.ended
+    ? { step: "ended", tx: s.tx, by: c.by!, block: inBlock?.block ?? c.block!, timestamp: inBlock?.timestamp ?? Math.floor(now() / 1000), logs: inBlock?.logs ?? [], seconds: { block: inBlock?.seconds ?? 0, confirmed: (inBlock?.seconds ?? 0) + (now() - began) / 1000 }, replaced: !inBlock }
+    : c.ended === false
+      ? { step: "still there", tx: s.tx, by: c.by!, block: c.block! }
+      : { step: "not confirmed", tx: s.tx, block, why: c.failed.map((f) => `${f.source}: ${f.error}`).join("; ") || "no independent provider is known" };
+  on(out);
+  return out;
+}

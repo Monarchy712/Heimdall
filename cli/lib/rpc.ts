@@ -32,6 +32,11 @@ export interface BlockHeader {
   timestamp: bigint;
 }
 
+export interface Followed {
+  seen: boolean;
+  receipt: { ok: boolean; block: number; from: Hex; to: Hex | null; logs: RawLog[] } | null;
+}
+
 /** The read-only RPC surface Heimdall uses. Tests supply a mock. */
 export interface Rpc {
   chainId(): Promise<number>;
@@ -43,6 +48,8 @@ export interface Rpc {
   /** Run creation code in an eth_call and return what it returns, without deploying anything. */
   run?(code: Hex, block: bigint | "latest"): Promise<Hex>;
   getReceipt?(hash: Hex): Promise<{ transactionHash: Hex; status: Hex; logs: RawLog[] }>;
+  /** What a node knows about a transaction: its receipt if it is in a block, and whether it has seen it at all. */
+  follow?(hash: Hex): Promise<Followed>;
   /** how many transactions an account has sent; "pending" counts those that wait for a block */
   nonce?(account: Hex, tag: "latest" | "pending"): Promise<number>;
   /** Every receipt of a block: a path to the logs that does not use the node's log index. */
@@ -95,6 +102,13 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?
       const r = await send<{ transactionHash: Hex; status: Hex; logs: RawLog[] } | null>(single, "eth_getTransactionReceipt", [hash]);
       if (!r) throw new Error(`receipt of ${hash} not found`);
       return r;
+    },
+    async follow(hash) {
+      const [r, t] = await Promise.all([
+        req<{ status: Hex; blockNumber: Hex; from: Hex; to: Hex | null; logs: RawLog[] } | null>("eth_getTransactionReceipt", [hash]),
+        req<object | null>("eth_getTransactionByHash", [hash]),
+      ]);
+      return { seen: !!r || !!t, receipt: r && { ok: r.status === "0x1", block: Number(r.blockNumber), from: r.from, to: r.to, logs: r.logs } };
     },
     async nonce(account, tag) {
       return Number(await req<Hex>("eth_getTransactionCount", [account, tag]));

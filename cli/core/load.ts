@@ -1,5 +1,5 @@
 import { isAddress } from "viem";
-import { patient } from "../lib/patient.js";
+import { patient, type Patience } from "../lib/patient.js";
 import { isRateLimit, messageOf } from "../lib/errors.js";
 import { addressesIn, readMeta } from "../lib/meta.js";
 import { multicall } from "../lib/multicall.js";
@@ -119,10 +119,13 @@ const topic = (a: Addr): Hex => `0x${a.slice(2).padStart(64, "0")}`;
 const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, (i + 1) * n));
 export class TooOld extends Error {}
 
-export async function loadFresh(s: Saved, p: Provider, clock: () => number = Date.now, onProgress: (done: number, of: number) => void = () => {}): Promise<Fresh> {
+/** How often to wait for a provider that is too busy: long only if there is no other one left to ask. */
+const patience = (last: boolean): Patience => ({ waitMs: 400, tries: last ? 5 : 1 });
+
+export async function loadFresh(s: Saved, p: Provider, clock: () => number = Date.now, onProgress: (done: number, of: number) => void = () => {}, last = true): Promise<Fresh> {
   const { holder, index } = s;
   const { block: from, blockHash } = index.asOf;
-  const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 400, tries: 5 });
+  const ask = <T>(f: () => Promise<T>) => patient(f, patience(last));
   const [head, then] = await Promise.all([ask(() => p.rpc.blockNumber("finalized")).then(Number), ask(() => p.rpc.getBlockHeader(BigInt(from)))]);
   if (then.hash !== blockHash) throw new Error(`it has another block ${from} than the saved history`);
   const to = Math.max(head, from);
@@ -178,7 +181,7 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
   const relevant = holderFile(indexHistory(reduce(events, to), all, events, { contracts: [], tokens: {} }), holder, index.asOf, {}).logs;
   const known = addressesNamed([...(s.file?.logs ?? []), ...s.delegations]);
   const unknown = addressesIn(relevant).all.filter((a) => !known.has(a) && !(a in s.tokens));
-  const meta = await readMeta(p.rpc, relevant, BigInt(to), unknown, { waitMs: 400, tries: 5, concurrency: p.lanes });
+  const meta = await readMeta(p.rpc, relevant, BigInt(to), unknown, { ...patience(last), concurrency: p.lanes });
   return { by: p.name, ...at, logs, meta, unsure: mayBeOlder(late, made) };
 }
 const callersIn = (logs: SlimLog[]): Addr[] => [...new Set(logs.map(toEvent).flatMap((e) => (e.kind === "allow" ? [e.caller] : [])))];
@@ -217,16 +220,16 @@ export interface Check {
   /** tokens in Zama's own list; null if the list could not be read */
   registry: Addr[] | null;
 }
-export async function checkNow(r: Result, p: Provider): Promise<Check> {
-  const block = Math.max(r.asOf.block, Number(await patient(() => p.rpc.blockNumber("finalized"), { waitMs: 400, tries: 4 })));
-  const header = await patient(() => p.rpc.getBlockHeader(BigInt(block)), { waitMs: 400, tries: 4 }, (m) => /not found/.test(m));
+export async function checkNow(r: Result, p: Provider, last = true): Promise<Check> {
+  const block = Math.max(r.asOf.block, Number(await patient(() => p.rpc.blockNumber("finalized"), patience(last))));
+  const header = await patient(() => p.rpc.getBlockHeader(BigInt(block)), patience(last), (m) => /not found/.test(m));
   const holder = low(r.map.holder);
   const asks = r.plan.findings.flatMap((f) => f.ask.map((ask) => ({ id: f.id, ask })));
   const { latestBalance } = ownValues(r.state, holder, new Set(r.meta.contracts));
   const held = [...latestBalance.keys()];
   const [answers, balances] = await Promise.all([
-    patient(() => askAll(p.rpc, asks.map((a) => a.ask), block, Number(header.timestamp)), { waitMs: 400, tries: 4 }),
-    patient(() => multicall(p.rpc, [...held.map((to) => ({ to, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [holder] })), { to: CHAIN.registry, abi: REGISTRY_ABI, functionName: "getTokenConfidentialTokenPairs", args: [] }], BigInt(block)), { waitMs: 400, tries: 4 }),
+    patient(() => askAll(p.rpc, asks.map((a) => a.ask), block, Number(header.timestamp)), patience(last)),
+    patient(() => multicall(p.rpc, [...held.map((to) => ({ to, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [holder] })), { to: CHAIN.registry, abi: REGISTRY_ABI, functionName: "getTokenConfidentialTokenPairs", args: [] }], BigInt(block)), patience(last)),
   ]);
   const findings: Check["findings"] = {};
   asks.forEach(({ id }, i) => {
@@ -277,7 +280,7 @@ export async function refresh(v: View, providers: { events: Provider[] }, clock?
   let old = false;
   for (const p of providers.events) {
     try {
-      const fresh = await loadFresh(v.saved, p, clock, onProgress);
+      const fresh = await loadFresh(v.saved, p, clock, onProgress, p === providers.events.at(-1));
       return { ...v, ...result(v.saved, fresh), fresh, phase: "current", stale: null, check: null, failed: failed.map((f) => ({ ...f, for: "new events" })) };
     } catch (e) {
       if (e instanceof TooOld) old = true;
@@ -292,9 +295,10 @@ export async function refresh(v: View, providers: { events: Provider[] }, clock?
 /** Ask the chain about every finding. Never the provider that supplied a part of the saved history. */
 export async function recheck(v: View, views: Provider[]): Promise<View> {
   const failed = v.failed.filter((f) => f.for !== "the check");
-  for (const p of views.filter((x) => !v.saved.index.builtFrom.includes(x.name) && x.name !== v.fresh?.by)) {
+  const others = views.filter((x) => !v.saved.index.builtFrom.includes(x.name) && x.name !== v.fresh?.by);
+  for (const p of others) {
     try {
-      return { ...v, check: await checkNow(v, p), failed };
+      return { ...v, check: await checkNow(v, p, p === others.at(-1)), failed };
     } catch (e) {
       failed.push({ provider: p.name, for: "the check", why: why(e) });
     }

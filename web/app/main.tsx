@@ -1,6 +1,8 @@
 import { render } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { WalletBar } from "./connect.js";
+import { FixBanner } from "./fix-panel.js";
+import { resume } from "./fix.js";
 import { Notice, Spinner } from "./parts.js";
 import { DataScreen } from "./screens/data.js";
 import { FindingScreen } from "./screens/finding.js";
@@ -68,7 +70,8 @@ function Treasury({ r }: { r: Extract<Route, { address: string }> }) {
         )}
       </main>
     );
-  if (!t.view || t.address !== r.address)
+  // The same address in other letters is the same treasury: links use the mixed-case form, people paste either.
+  if (!t.view || t.address.toLowerCase() !== r.address.toLowerCase())
     return (
       <main id="main">
         <h1 class="hidden">Loading</h1>
@@ -111,6 +114,7 @@ function App() {
   return (
     <>
       <Head r={r} />
+      <FixBanner here={r.page === "finding" ? r.id : null} />
       {r.page === "start" ? (
         <Start />
       ) : "address" in r ? (
@@ -136,3 +140,4 @@ function App() {
 const root = document.getElementById("app")!;
 root.textContent = "";
 render(<App />, root);
+resume();

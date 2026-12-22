@@ -4,6 +4,8 @@ import { Address, Notice, Tx } from "../parts.js";
 import { to } from "../site.js";
 import { Status } from "../status.js";
 import { FixPanel } from "../fix-panel.js";
+import { fix } from "../fix.js";
+import { useCell } from "../store.js";
 import { Checked } from "./overview.js";
 
 const TITLE = { move: "can move your tokens", "move later": "can move tokens you receive later", "read new": "can read your new payments", "read past": "can read past amounts" } as const;
@@ -15,17 +17,32 @@ export function FindingScreen({ view, id }: { view: View; id: string }) {
       Back to the overview
     </a>
   );
-  if (!f)
+  const x = useCell(fix);
+  if (!f) {
+    // The permission is over, so it is no longer in the result. What happened to it is still worth a screen.
+    const mine = x && x.finding.id === id ? x : null;
     return (
-      <main id="main">
+      <main id="main" class="finding">
         {back}
-        <FixPanel view={view} id={id} f={null} />
-        <Notice kind="info" title="This finding is not in the current result">
-          <p>The permission may have ended, or the link belongs to another address.</p>
-        </Notice>
+        <h1>{mine?.step.step === "ended" ? "This permission has ended" : "This permission is not in the current result"}</h1>
+        {mine ? (
+          <>
+            {mine.finding.account !== "everyone" && (
+              <p class="subject">
+                <Address a={mine.finding.account} view={view} full />
+              </p>
+            )}
+            <FixPanel view={view} id={id} f={null} />
+          </>
+        ) : (
+          <Notice kind="info" title="Nothing to do here">
+            <p>It may have ended, or the link belongs to another address.</p>
+          </Notice>
+        )}
         <Status view={view} />
       </main>
     );
+  }
   const everyone = f.account === "everyone";
   const can = everyone ? [f.short] : waysOf(view.map).filter((w) => w.account === f.account).map((w) => w.text);
   return (

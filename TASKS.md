@@ -95,15 +95,15 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P5-B5 Secret check over the full git history: `cli/spikes/history-secrets.ts`: 502 objects, 39 commits, 124,276 possible keys, 25 secrets looked for. No secret. 3 false alarms were npm file names, now excepted (`cli/test/build-check.test.ts`)
 - [ ] P5-B6 Minimal page on local main, PUSH NOW
 - [x] P5-C1 Loader and its six hard cases: `cli/test/load.test.ts`
-- [ ] P5-C2 Start
-- [ ] P5-C3 Overview
-- [ ] P5-C4 Finding
-- [ ] P5-C5 About this data
-- [ ] P5-C6 Token addresses, registry mark, untrusted text
-- [ ] P5-D1 Wallet connection and its eight cases
-- [ ] P5-D2 Fix screen
-- [ ] P5-D3 Overview updates without a reload
-- [ ] P5-D4 Copy the unsigned call
+- [x] P5-C2 Start: `web/app/screens/start.tsx`, `web/test/load.web.ts` in Chrome and Firefox
+- [x] P5-C3 Overview: `cli/core/overview.ts`, `web/test/load.web.ts` in Chrome and Firefox
+- [x] P5-C4 Finding: `web/app/screens/finding.tsx`, `web/test/load.web.ts` in Chrome and Firefox
+- [x] P5-C5 About this data: `web/app/screens/data.tsx`
+- [x] P5-C6 Token addresses, registry mark, untrusted text: `web/app/parts.tsx`; a symbol with HTML in it stays text: `web/test/load.web.ts` in Chrome and Firefox
+- [x] P5-D1 Wallet connection and its eight cases: `cli/test/send.test.ts` (17 cases), `web/test/fix.web.ts` in Chrome and Firefox
+- [x] P5-D2 Fix screen: `cli/test/send.test.ts` (17 cases), `web/test/fix.web.ts` in Chrome and Firefox
+- [x] P5-D3 Overview updates without a reload: `cli/test/send.test.ts` (17 cases), `web/test/fix.web.ts` in Chrome and Firefox
+- [x] P5-D4 Copy the unsigned call: `cli/test/send.test.ts` (17 cases), `web/test/fix.web.ts` in Chrome and Firefox. Not tested with any multisig product, and the page says so
 - [ ] P5-E1 Payments list and "Read amount"
 - [ ] P5-E2 Who refused
 - [ ] P5-E3 Disclose a total by date
