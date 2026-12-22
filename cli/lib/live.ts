@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, encodeDeployData, encodeFunctionData, http, keccak256, parseAbi, type Abi, type Address, type TransactionReceipt } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { MemoryStorage, ZamaSDK } from "@zama-fhe/sdk";
@@ -74,6 +74,31 @@ export async function deploy(from: string, name: string, args: readonly unknown[
 export const aclCalls = (from: string, calls: { functionName: "allow" | "allowForDecryption" | "delegateForUserDecryption" | "revokeDelegationForUserDecryption"; args: readonly unknown[] }[]) =>
   send(from, CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "multicall", args: [calls.map((c) => encodeFunctionData({ abi: ACL_ABI, functionName: c.functionName, args: c.args } as never))] }));
 
+/**
+ * Zama's public encryption files (4.6 MB, the key's ID is in the URL) are kept in .cache, because every new SDK instance
+ * downloads them again. They only matter for making test payments. A wrong file makes the network refuse the proof.
+ */
+const KEY_FILE = /^https:\/\/[^/]+\.amazonaws\.com\/PUB-p\d+\/(PublicKey|CRS)\/[0-9a-f]{64}$/;
+function cacheKeyFiles() {
+  const real = globalThis.fetch;
+  if ((real as { heimdall?: true }).heimdall) return;
+  const cached = async (u: Parameters<typeof fetch>[0], init?: RequestInit) => {
+    const link = String((u as Request)?.url ?? u);
+    if (!KEY_FILE.test(link) || (init?.method ?? "GET") !== "GET") return real(u, init);
+    const file = `.cache/zama/${link.split("/").slice(-2).join("-")}`;
+    if (existsSync(file)) return new Response(readFileSync(file));
+    const r = await real(u, init);
+    if (!r.ok) return r;
+    const body = Buffer.from(await r.arrayBuffer());
+    if (Number(r.headers.get("content-length") ?? body.length) !== body.length) throw new Error("a Zama key file arrived incomplete");
+    mkdirSync(".cache/zama", { recursive: true });
+    writeFileSync(`${file}.tmp`, body);
+    renameSync(`${file}.tmp`, file);
+    return new Response(body);
+  };
+  globalThis.fetch = Object.assign(cached, { heimdall: true as const }) as typeof fetch;
+}
+
 /** A new SDK instance with empty storage, so no cached value or permit can make a decrypt look successful. */
 export function sdkFor(name: string): ZamaSDK {
   const chain = { ...fheChain, network: url() };
@@ -81,6 +106,7 @@ export function sdkFor(name: string): ZamaSDK {
 }
 /** Encrypt amounts for confidential transfers of one token. One proof covers all of them. `user` is whoever calls the token. */
 export async function encrypt(name: string, contract: Address, values: bigint[], user = addressOf(name)) {
+  cacheKeyFiles();
   const e = await sdkFor(name).encrypt({ values: values.map((value) => ({ value, type: "euint64" as const })), contractAddress: contract, userAddress: user });
   return { handles: e.encryptedValues as Hex[], proof: e.inputProof };
 }

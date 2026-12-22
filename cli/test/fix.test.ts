@@ -106,7 +106,7 @@ describe("what an account can still do (C3)", () => {
     one: "decrypt everything you can read on T, new payments included, as your delegate with no expiry (3 amounts and 3 balances so far)",
     all: "decrypt everything you can read on every contract, new payments included, as your delegate with no expiry (3 amounts and 3 balances so far)",
     move: "move your T as your operator, with no expiry",
-    other: "read 1 amount for good, as the other side of that payment",
+    other: "read 1 amount for good, as the other side of your payments",
     grant: "read 1 amount for good",
   };
 
@@ -126,6 +126,11 @@ describe("what an account can still do (C3)", () => {
     expect(r.text).toMatch(/^This permission is over, but 0x\w+ can still do 4 things: /);
     expect(r.text).toContain(text.all);
     expect(r.text).toContain("Amounts it has already decrypted stay known to it");
+  });
+
+  it("an operator that had a limit can still read that limit", () => {
+    const w = new World().transfer("L", "payer", "holder", "l1").tx((x) => x.allow("L", "holder", "limit").allow("L", "bot", "limit").operator("L", "holder", "bot", NEVER, "limit"));
+    expect(of(w, "bot")[0]!.stillAfter).toEqual(["read 1 app value for good, as the operator whose encrypted limit it was"]);
   });
 
   it("only when every way is gone does it say that no other way was found, and never the bare word fixed", () => {

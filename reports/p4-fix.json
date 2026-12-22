@@ -1,0 +1,380 @@
+{
+  "chainId": 97,
+  "treasury": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
+  "note": "seeded demo",
+  "moves": {
+    "usd": {
+      "tx": "0x5b253fe4265306ef7bd6d57c41696e0ebaf6ffeb2c35f6994139bb3dd2e71fec",
+      "block": 149972298,
+      "status": "success",
+      "amount": "0x4ebe95977a31d1d0f25aef9da43e3385a984ec9d21ff00000000000000610500"
+    },
+    "gbp": {
+      "tx": "0x5944880c57090051822833a74af5ffd207367c0d03501a3fd78099c63902c569",
+      "block": 149972299,
+      "status": "success",
+      "amount": "0xd8b20d03e9fab2e2f0c70df17e8647b299d8812afbff00000000000000610500"
+    }
+  },
+  "before": {
+    "operatorsKeepAccessToTheAmount": [
+      false,
+      false
+    ],
+    "twoDelegations": {
+      "account": "0x73ABbFE9E6289554769F138eDa632AF6487507a7",
+      "tx": "0x6eb0f09ce0525cd951439786deae05cb5d12160cf82698b815d7d782e1eb889a"
+    },
+    "operator": {
+      "tx": "0x5b253fe4265306ef7bd6d57c41696e0ebaf6ffeb2c35f6994139bb3dd2e71fec",
+      "block": 149972298,
+      "status": "success",
+      "amount": "0x4ebe95977a31d1d0f25aef9da43e3385a984ec9d21ff00000000000000610500",
+      "moved": {
+        "ok": true,
+        "value": "1000000",
+        "ms": 4849
+      }
+    },
+    "limited": {
+      "tx": "0x5944880c57090051822833a74af5ffd207367c0d03501a3fd78099c63902c569",
+      "block": 149972299,
+      "status": "success",
+      "amount": "0xd8b20d03e9fab2e2f0c70df17e8647b299d8812afbff00000000000000610500",
+      "moved": {
+        "ok": true,
+        "value": "1000000",
+        "ms": 4829
+      }
+    },
+    "pass": true
+  },
+  "bookkeeper": {
+    "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+    "before": {
+      "payment": {
+        "handle": "0xe93a4cd344f42243ec5d4f694b2b1106cce552ef79ff00000000000000610500",
+        "amount": "7250000000",
+        "tx": "0xd839dfe0be322c9a4dd44153ae3fbc590664f174fb5ea05116ea1388aed674fd",
+        "block": 149963266,
+        "token": "cUSDCMock"
+      },
+      "read": {
+        "ok": true,
+        "value": "7250000000",
+        "ms": 6033
+      }
+    },
+    "revoke": {
+      "tx": "0x754be99f5be5d6c9f3603b7447702a08b9c67c20705be590b5f944d4da908d86",
+      "block": 149972592,
+      "gas": "37923",
+      "confirmedBy": "sentio",
+      "confirmedAtBlock": 149972596,
+      "conclusion": "Ended in block 149972592. Confirmed by sentio, which did not build the history. This permission is over, and we found no other way in which 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known.",
+      "still": []
+    },
+    "after": {
+      "payment": {
+        "handle": "0x320213eec49b9de4ebc4943ddb197660149fdec461ff00000000000000610500",
+        "amount": "23100000000",
+        "tx": "0x1d96d8db69b77c2c91c1c0248dc4a2cca9388177856cd64871dd2c9659126780",
+        "block": 149963272,
+        "token": "cUSDCMock"
+      },
+      "sdk": {
+        "ok": false,
+        "error": "DecryptionFailedError: Failed to decrypt delegated encrypted values (Delegate 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not delegated by 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 to user decrypt handle 0x320213eec49b9de4ebc4943ddb197660149fdec461ff00000000000000610500 on contract 0xb)",
+        "ms": 910
+      },
+      "relayer": {
+        "outcome": "refused",
+        "httpStatus": 400,
+        "detail": "{\"status\":\"failed\",\"requestId\":\"aa1e5205-3fe9-4b37-82ee-e8d1c588d06b\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x320213eec49b9de4ebc4943ddb197660149fdec461ff00000000000000610500 che"
+      }
+    },
+    "secondsFromSending": {
+      "inABlock": 1.613,
+      "refusedBySdk": 2.524,
+      "refusedByRelayer": 4.911,
+      "confirmedIndependently": 4.511
+    },
+    "pass": true
+  },
+  "adviser": {
+    "account": "0x97982917404438d0EB7DEE84dd9DDD556f5204Ed",
+    "before": {
+      "payment": {
+        "handle": "0xc76de2499a2f9133d2f03d4711f9d46d186c4725cfff00000000000000610500",
+        "amount": "64900000000",
+        "tx": "0xf45721f5d3bbe19f6af73ef352e6735175806b81bd0e1fa5a1e041124233cba4",
+        "block": 149963269,
+        "token": "cUSDCMock"
+      },
+      "read": {
+        "ok": true,
+        "value": "64900000000",
+        "ms": 4929
+      }
+    },
+    "revoke": {
+      "tx": "0x5f7fd3e2b0cdffb378944f911b0a7113a3164f1d96abd3f031cd50cf4df20981",
+      "block": 149972671,
+      "gas": "37923",
+      "confirmedBy": "sentio",
+      "confirmedAtBlock": 149972674,
+      "conclusion": "Ended in block 149972671. Confirmed by sentio, which did not build the history. This permission is over, and we found no other way in which 0x97982917404438d0EB7DEE84dd9DDD556f5204Ed can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known.",
+      "still": []
+    },
+    "after": {
+      "payment": {
+        "handle": "0x18ba5f6a5e6a870b39cb4ab559e356005aaee24aa2ff00000000000000610500",
+        "amount": "41780000000",
+        "tx": "0x7f477e7e181f032f4b7667542e87b8025dfebebed42ec8fa99e487a04966121e",
+        "block": 149963275,
+        "token": "cUSDCMock"
+      },
+      "sdk": {
+        "ok": false,
+        "error": "DecryptionFailedError: Failed to decrypt delegated encrypted values (Delegate 0x97982917404438d0EB7DEE84dd9DDD556f5204Ed is not delegated by 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 to user decrypt handle 0x18ba5f6a5e6a870b39cb4ab559e356005aaee24aa2ff00000000000000610500 on contract 0xb)",
+        "ms": 744
+      },
+      "relayer": {
+        "outcome": "refused",
+        "httpStatus": 400,
+        "detail": "{\"status\":\"failed\",\"requestId\":\"b2f456c6-473c-451a-b920-db7b7187c0ca\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x18ba5f6a5e6a870b39cb4ab559e356005aaee24aa2ff00000000000000610500 che"
+      }
+    },
+    "secondsFromSending": {
+      "inABlock": 2.091,
+      "refusedBySdk": 2.836,
+      "refusedByRelayer": 4.22,
+      "confirmedIndependently": 3.734
+    },
+    "pass": true
+  },
+  "operators": {
+    "operator": {
+      "account": "0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e",
+      "revoke": {
+        "tx": "0x6758eba9c2ef546a58d664249542f6a1018844bf6487c4fc2f42698557f496d3",
+        "block": 149972712,
+        "gas": "29262",
+        "confirmedBy": "sentio",
+        "conclusion": "Ended in block 149972712. Confirmed by sentio, which did not build the history. This permission is over, and we found no other way in which 0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known.",
+        "still": []
+      },
+      "secondsFromSending": {
+        "inABlock": 2.07,
+        "confirmedIndependently": 3.897
+      },
+      "transferAfter": {
+        "tx": "0xef3287add60d3ea8b1f3e60d0d2ea921eb718a2171405c7ca36dd6d27b788f29",
+        "block": 149972760,
+        "status": "reverted",
+        "amount": null,
+        "reason": "ERC7984UnauthorizedSpender(0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1, 0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e)"
+      },
+      "pass": true
+    },
+    "limited": {
+      "account": "0x7D559DDde348321DEf33318e691593AFC0370537",
+      "revoke": {
+        "tx": "0x02ebee0199660392c5307eadc52a95d011d78bdef1eb3f16e687cf76d3f3043c",
+        "block": 149972778,
+        "gas": "28632",
+        "confirmedBy": "sentio",
+        "conclusion": "Ended in block 149972778. Confirmed by sentio, which did not build the history. This permission is over, but 0x7D559DDde348321DEf33318e691593AFC0370537 can still read 2 app values for good, as the operator whose encrypted limit it was. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known.",
+        "still": [
+          "read 2 app values for good, as the operator whose encrypted limit it was"
+        ]
+      },
+      "secondsFromSending": {
+        "inABlock": 1.838,
+        "confirmedIndependently": 3.497
+      },
+      "transferAfter": {
+        "tx": "0xbe65a15075f466401cf0255bb5e92df784318a3af08d5df24a4a930a205cdc63",
+        "block": 149972819,
+        "status": "reverted",
+        "amount": null,
+        "reason": "ERC7984UnauthorizedSpender(0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1, 0x7D559DDde348321DEf33318e691593AFC0370537)"
+      },
+      "pass": true
+    },
+    "pass": true
+  },
+  "both": {
+    "account": "0x73ABbFE9E6289554769F138eDa632AF6487507a7",
+    "first": {
+      "tx": "0xab83599db6910b83c51989d9e9e3b1e61ed017052c7b6112c2d916dac24e524d",
+      "conclusion": "Ended in block 149972849. Confirmed by sentio, which did not build the history. This permission is over, but 0x73ABbFE9E6289554769F138eDa632AF6487507a7 can still decrypt everything you can read on every contract, new payments included, as your delegate with no expiry (17 amounts, 17 balances and 2 app values so far). Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known.",
+      "still": [
+        "decrypt everything you can read on every contract, new payments included, as your delegate with no expiry (17 amounts, 17 balances and 2 app values so far)"
+      ]
+    },
+    "readsAfterTheFirst": {
+      "payment": {
+        "handle": "0x3290b4c31ae3bd741bb808323cdf5ef3465b079802ff00000000000000610500",
+        "amount": "15600000000",
+        "tx": "0xddc2edaa41b57af3af0b27b0865a4234bbe004b0913b462970db8c4d784e5ba9",
+        "block": 149963279,
+        "token": "cUSDCMock"
+      },
+      "ok": true,
+      "value": "15600000000",
+      "ms": 4410
+    },
+    "second": {
+      "tx": "0xef1dbd727a31a7d5688824732bddadd58be798ed092c42fdf5e5abf83cf267ad",
+      "conclusion": "Ended in block 149972904. Confirmed by sentio, which did not build the history. This permission is over, and we found no other way in which 0x73ABbFE9E6289554769F138eDa632AF6487507a7 can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known.",
+      "still": []
+    },
+    "readsAfterTheSecond": {
+      "payment": {
+        "handle": "0x9f76c72c85f842ac7f032bc132567db524739f7d4fff00000000000000610500",
+        "amount": "36250000000",
+        "tx": "0x52a8b1c9b480ed1faa0e04c61e7ae1918188e2ff3186ccefda84b6f72ea648d7",
+        "block": 149963283,
+        "token": "cUSDCMock"
+      },
+      "ok": false,
+      "error": "DelegationNotFoundError: No active delegation from 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 to 0x73ABbFE9E6289554769F138eDa632AF6487507a7 for 0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "ms": 253
+    },
+    "pass": true
+  },
+  "reasons": {
+    "pass": true
+  },
+  "replace": {
+    "revokedInBlock": 149972592,
+    "newPayments": [
+      {
+        "amount": "3100000000",
+        "handle": "0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500",
+        "tx": "0xd9d9a45beb5aa58e9145c3f7c9363d5725e7f3517356860e922056840c47383c",
+        "block": 149973065,
+        "gas": "558902"
+      },
+      {
+        "amount": "875500000",
+        "handle": "0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500",
+        "tx": "0x01ae55f9654182fddfb372f7dd6356f152ed76d182c9c4aa777b4aa326770eaa",
+        "block": 149973069,
+        "gas": "558914"
+      },
+      {
+        "amount": "1420000000",
+        "handle": "0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500",
+        "tx": "0xd0382dc687daeefb2973c9cb362f1c152fd5ae207c632fc6ac9d499532d5034e",
+        "block": 149973072,
+        "gas": "558914"
+      }
+    ],
+    "disclosure": {
+      "id": "10",
+      "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+      "transactions": 2,
+      "allowTx": "0x6b7963f33f4b791184952e449750a0e50fc1948de9d749758b97ae299b666918",
+      "discloseTx": "0x5dfe95725757eff81a3d14800389f3344724e37d27cefc690ae081eb0fbd6151",
+      "total": "0xbe2099652896397baab1342aab1a81d7cbf5a7b91bff00000000000000610500"
+    },
+    "expected": "5395500000",
+    "bookkeeperReads": {
+      "ok": true,
+      "value": "5395500000",
+      "ms": 3726
+    },
+    "refusals": [
+      {
+        "payment": "0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "asDelegateOf": null,
+        "sdk": "NotEntitledError: Account 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not entitled to decrypt encrypted value 0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not authorized to decrypt handle 0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)"
+      },
+      {
+        "payment": "0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "asDelegateOf": null,
+        "sdk": "NotEntitledError: Account 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not entitled to decrypt encrypted value 0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not authorized to decrypt handle 0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)"
+      },
+      {
+        "payment": "0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "asDelegateOf": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
+        "sdk": "DelegationNotFoundError: No active delegation from 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 to 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 for 0xbD875FBC6048461f703691793049Da082CeF9e78"
+      },
+      {
+        "payment": "0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "asDelegateOf": null,
+        "sdk": "NotEntitledError: Account 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not entitled to decrypt encrypted value 0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not authorized to decrypt handle 0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)"
+      },
+      {
+        "payment": "0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "asDelegateOf": null,
+        "sdk": "NotEntitledError: Account 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not entitled to decrypt encrypted value 0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not authorized to decrypt handle 0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)"
+      },
+      {
+        "payment": "0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "asDelegateOf": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
+        "sdk": "DelegationNotFoundError: No active delegation from 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 to 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 for 0xbD875FBC6048461f703691793049Da082CeF9e78"
+      },
+      {
+        "payment": "0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "asDelegateOf": null,
+        "sdk": "NotEntitledError: Account 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not entitled to decrypt encrypted value 0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not authorized to decrypt handle 0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)"
+      },
+      {
+        "payment": "0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "asDelegateOf": null,
+        "sdk": "NotEntitledError: Account 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not entitled to decrypt encrypted value 0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 is not authorized to decrypt handle 0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)"
+      },
+      {
+        "payment": "0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "asDelegateOf": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
+        "sdk": "DelegationNotFoundError: No active delegation from 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 to 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 for 0xbD875FBC6048461f703691793049Da082CeF9e78"
+      }
+    ],
+    "relayer": [
+      {
+        "payment": "0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500",
+        "outcome": "refused",
+        "httpStatus": 400,
+        "detail": "{\"status\":\"failed\",\"requestId\":\"4fd13017-83c8-4fa2-b276-7e1355bdc1b1\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xe67d07e8a67d89cb06e03ac50dfbe335ae8360fa0aff00000000000000610500 che"
+      },
+      {
+        "payment": "0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500",
+        "outcome": "refused",
+        "httpStatus": 400,
+        "detail": "{\"status\":\"failed\",\"requestId\":\"9bba3fe9-06c2-4f37-a7ec-a8826d51d5ce\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x010f958a3cfd8c93205e8186bab2b71382858e152cff00000000000000610500 che"
+      },
+      {
+        "payment": "0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500",
+        "outcome": "refused",
+        "httpStatus": 400,
+        "detail": "{\"status\":\"failed\",\"requestId\":\"2a5e19f5-811d-43fc-abe2-c28b4130672e\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xcc2d18789732913b743bdd8c03f361180ce6fa0b7cff00000000000000610500 che"
+      }
+    ],
+    "check": {
+      "result": "COMPLETE",
+      "warnings": [],
+      "elsewhere": [
+        "The auditor could read 22 other amounts and balances of the holder while it was the holder's delegate, until block 149972592."
+      ],
+      "conclusion": "COMPLETE: the total holds all 3 payments to 0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1 in cUSDCMock, blocks 149973065 to 149973072, and nothing else. This cannot show whether the holder has other wallets."
+    },
+    "controls": {
+      "before": "The auditor could read 8 of the 8 payments in this total while it was the holder's delegate, until block 149972592. It may still know them. 1 payment in this total is public. The contract cannot see this, and whoever knows some of the payments can subtract them from the total. Choose a period without them, or pass --allow-known-payments to go on anyway.",
+      "across": "The auditor could read 8 of the 11 payments in this total while it was the holder's delegate, until block 149972592. It may still know them. 1 payment in this total is public. The contract cannot see this, and whoever knows some of the payments can subtract them from the total. Choose a period without them, or pass --allow-known-payments to go on anyway.",
+      "sent": 0
+    },
+    "pass": true
+  }
+}

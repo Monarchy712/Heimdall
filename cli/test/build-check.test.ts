@@ -1,0 +1,43 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
+import { describe, expect, it } from "vitest";
+import { checkBuild } from "../lib/build-check.js";
+
+describe("no key and no private RPC URL in a published build (P4-D2)", () => {
+  const key = generatePrivateKey();
+  const token = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6";
+  const env = { TREASURY_KEY: key, RPC_BSC_TESTNET: `https://node.example-provider.io/v1/${token}`, HOME: "/home/someone-with-a-long-name" };
+  const run = (content: string | Buffer, name = "assets/a.js", e: Record<string, string> = env, ours: string[] = []) => {
+    const dir = mkdtempSync(join(tmpdir(), "heimdall-build-"));
+    mkdirSync(join(dir, "assets"));
+    writeFileSync(join(dir, "index.html"), "<p>nothing here</p>");
+    writeFileSync(join(dir, name), content);
+    return checkBuild(dir, e, ours);
+  };
+  it.each([
+    ["a key", key],
+    ["a key without 0x, in capitals", key.slice(2).toUpperCase()],
+    ["a whole RPC URL", env.RPC_BSC_TESTNET],
+    ["only the token of the URL", `const t="${token}"`],
+    ["only the provider's host", "fetch('//node.example-provider.io')"],
+  ])("finds %s", (_what, text) => {
+    const r = run(`x="${text}";`);
+    expect(r.leaks).not.toEqual([]);
+    expect(JSON.stringify(r)).not.toContain(token); // the report must not repeat the secret
+    expect(JSON.stringify(r)).not.toContain(key.slice(2));
+  });
+  it("finds a key of one of our wallets without any .env", () => {
+    expect(run(`k="${key.slice(2)}"`, "assets/a.js", {}, [privateKeyToAddress(key)]).leaks).toEqual([{ file: "assets/a.js", what: `the private key of ${privateKeyToAddress(key).toLowerCase()}` }]);
+  });
+  it("finds any URL with a token, and looks inside compressed files", () => {
+    expect(run(`u="https://bsc.other.io/v2/${token}"`, "assets/a.js", {}).leaks).toHaveLength(1);
+    expect(run(gzipSync(key), "data.json.gz").leaks).toHaveLength(1);
+  });
+  it("accepts public addresses, handles, topics and keyless RPCs", () => {
+    const fine = `"https://bsc-testnet.rpc.sentio.xyz" "0x${"ab".repeat(32)}" "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36" "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com/PUB-p1/CRS/05${"0".repeat(61)}4" /home/someone-with-a-long-name`;
+    expect(run(fine).leaks).toEqual([]);
+  });
+});

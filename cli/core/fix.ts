@@ -53,6 +53,13 @@ const delegationKey = (d: Pick<Delegate, "delegator" | "account" | "contract">) 
 const observerKey = (token: Addr, account: Addr) => `observer|${token}|${account}`;
 const grantKey = (account: Addr) => `permanent|${account}`;
 
+const ROLE: Record<Reader["roles"][number], string> = {
+  token: "the token they belong to",
+  "other side of a transfer": "the other side of your payments",
+  "the app itself": "the app that made them",
+  "an operator, for its own limit": "the operator whose encrypted limit it was",
+};
+
 /** Every way in which any account can move or read something of the holder's today. */
 export function waysOf(e: Exposure): Way[] {
   const out: Way[] = [];
@@ -62,8 +69,8 @@ export function waysOf(e: Exposure): Way[] {
   for (const d of e.delegatesOfOthers) out.push({ key: delegationKey(d), account: d.account, text: `read ${values(d.count)} of yours, because ${d.delegator} can and lets it` });
   for (const t of e.tokens) if (t.observer) out.push({ key: observerKey(t.token, t.observer), account: t.observer, text: `read every new ${t.symbol} payment and balance of yours, as your observer` });
   for (const r of e.permanentAccess) {
-    const other = r.roles.includes("other side of a transfer") && r.expected.amounts;
-    if (other) out.push({ key: `other-side|${r.account}`, account: r.account, text: `read ${values({ amounts: r.expected.amounts, balances: 0, appValues: 0 })} for good, as the other side of ${r.expected.amounts === 1 ? "that payment" : "those payments"}` });
+    // Expected access is access all the same: whoever asks what an account can still do must see it.
+    if (some(r.expected)) out.push({ key: `expected|${r.account}`, account: r.account, text: `read ${values(r.expected)} for good, as ${r.roles.map((x) => ROLE[x]).join(" and ")}` });
     if (some(r.review)) out.push({ key: grantKey(r.account), account: r.account, text: `read ${values(r.review)} for good${r.currentBalanceOf.length ? `, your current ${r.currentBalanceOf.join(" and ")} balance included` : ""}` });
   }
   return out;
@@ -80,7 +87,7 @@ function helpsWith(r: Reader): string[] {
     "you-allowed": "Do not give this account access to single payments again. To show it numbers, disclose a total of new payments only.",
     observer: "Remove it as your observer to keep new payments from it.",
     "past-observer": "It is no longer your observer, so it gets nothing new this way.",
-    operator: "It gets access to every payment it makes for you. Once it is no longer your operator, it gets nothing new this way.",
+    operator: "The token opened payments to it that it made for you. Once it is no longer your operator, it gets nothing new this way.",
     "probable-payer": "If this is your payer, it set the amount itself and nothing is wrong. If you do not know it, ask whoever runs the contract that paid you.",
     "self-grant": "The contract took this access during a transaction. It can do that again each time you use it, so stop using it if you do not trust it.",
     "re-share": "Whoever shared this can share everything else it can read. Ask why, and give it nothing new.",
@@ -105,7 +112,7 @@ export function fixPlan(e: Exposure): Plan {
       account: m.account,
       kind: m.kind,
       what: m.reason,
-      helps: ["Ending this stops new transfers at once. Tokens it already moved stay moved, and it keeps access to the amounts it moved."],
+      helps: ["Ending this stops new transfers at once. Tokens it already moved stay moved."],
       call: endOperator({ token: m.tokenAddress, symbol: m.token, operator: m.account, layout: m.layout }),
     });
   for (const d of e.delegates)

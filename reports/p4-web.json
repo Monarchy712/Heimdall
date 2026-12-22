@@ -1,0 +1,47 @@
+{
+  "page": {
+    "chrome": "Chrome/159.0.8154.112",
+    "readyMs": 226,
+    "firstLoad": {
+      "the static site": {
+        "requests": 3,
+        "bytes": 250584
+      }
+    },
+    "environment": {
+      "step": "environment",
+      "ms": 0,
+      "path": "/heimdall/",
+      "crossOriginIsolated": false,
+      "sharedArrayBuffer": false,
+      "secureContext": true,
+      "cores": 12
+    },
+    "scan": {
+      "step": "scan",
+      "ms": 72,
+      "events": 316,
+      "loadMs": 52,
+      "scanMs": 19,
+      "hash": "0xc9591cfd75df350bd0065b8acb9a153c104dcab5a326d0656230e81ff63be886",
+      "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount."
+    },
+    "built": {
+      "files": 14,
+      "bytes": 10794657,
+      "gzipped": 6294408
+    },
+    "secretCheck": {
+      "files": 14,
+      "leaks": []
+    },
+    "holderFile": {
+      "address": "0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9",
+      "bytes": 175198,
+      "gzipped": 20540
+    },
+    "cliHash": "0xc9591cfd75df350bd0065b8acb9a153c104dcab5a326d0656230e81ff63be886",
+    "sameHash": true,
+    "pass": true
+  }
+}

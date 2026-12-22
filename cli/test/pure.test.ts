@@ -12,7 +12,7 @@ function imports(entry: string, seen = new Map<string, string[]>()) {
   return seen;
 }
 
-it.each(["cli/core/fix.ts", "cli/core/calls.ts", "cli/core/exposure.ts", "cli/core/reducer.ts", "cli/core/disclosure.ts", "cli/core/report.ts"])("%s can run in a browser: no Node import, no environment, no network, no key (C1)", (entry) => {
+it.each(["cli/core/fix.ts", "cli/core/calls.ts", "cli/core/exposure.ts", "cli/core/reducer.ts", "cli/core/disclosure.ts", "cli/core/report.ts", "cli/core/slice.ts"])("%s can run in a browser: no Node import, no environment, no network, no key (C1)", (entry) => {
   const files = imports(entry);
   const outside = [...new Set([...files.values()].flat().filter((n) => !n.startsWith(".")))].sort();
   expect(outside.every((n) => n === "viem" || n === "viem/chains")).toBe(true);

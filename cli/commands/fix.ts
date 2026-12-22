@@ -108,8 +108,11 @@ export interface ApplyReport {
   conclusion: string;
 }
 
-/** Send one fix from a test wallet, and say that it worked only after an independent provider says so. */
-export async function apply(address: string, id: string, as: string, all: Source[]): Promise<ApplyReport> {
+/**
+ * Send one fix from a test wallet, and say that it worked only after an independent provider says so. `onReceipt` starts
+ * as soon as the transaction is in a block, with a clock that began when it was sent.
+ */
+export async function apply(address: string, id: string, as: string, all: Source[], onReceipt?: (seconds: () => number) => void): Promise<ApplyReport> {
   requireAddress(address);
   const h = await history(all);
   const holder = low(address);
@@ -126,6 +129,7 @@ export async function apply(address: string, id: string, as: string, all: Source
   const since = () => (Date.now() - started) / 1000;
   const r = await live.send(as, f!.call!.to, f!.call!.data);
   const receipt = since();
+  onReceipt?.(since);
   log("fix.sent", { tx: r.transactionHash, block: String(r.blockNumber) });
   const block = Number(r.blockNumber);
   const confirmation = await confirmEnded(q!, [...publicSources(), ...all], builders(readTape().manifest), block);
