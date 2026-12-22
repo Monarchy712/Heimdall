@@ -150,6 +150,8 @@ From the owner's brief of 22 Dec 2026, after an outside review of P3. Nothing he
 ## P5 Web app
 Connect a wallet or paste an address; plain-language findings; one-click fixes; light, dark and phone. Static, on GitHub Pages.
 
+The 7 screens and the 6 steps, in order, are at the end of `docs/reports/GATE4.md`. Hosting, RPCs and data refresh are decided in ADR-011.
+
 ## P6 Audit
 Full audit, clean-clone reproduction, every acceptance criterion in SPEC.md re-run. Freeze on 10 Jan.
 

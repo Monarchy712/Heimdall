@@ -3,21 +3,21 @@
   "holder": "0xdcc2680dee7239f2e00f7c3cb0394961aaf772dd",
   "asOf": {
     "chainId": 97,
-    "block": 149947527,
-    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
-    "timestamp": 1797936812,
-    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
-    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
-    "events": 184378
+    "block": 149973251,
+    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
+    "timestamp": 1797948412,
+    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
+    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
+    "events": 196455
   },
   "live": {
-    "block": 149960000,
-    "hash": "0x3f6beb72c1d0d9fa748309975c534f508c661c9c8c593d578c7e8b2f3a76ceba",
-    "timestamp": 1797942438,
-    "newEvents": 5097
+    "block": 149975000,
+    "hash": "0x7fa3c6cfa03b0dfbc585092c124b643c004f539f2f5b05a9f4581342a4b7c155",
+    "timestamp": 1797949200,
+    "newEvents": 412
   },
   "verdict": "PASS",
-  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 2,214 different (handle, account) pairs, 86 of them granted, at 13 blocks, all 13 answered by a provider that did not build the tape. A second provider returned the same 174,210 ACL events.",
+  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 2,214 different (handle, account) pairs, 86 of them granted, at 13 blocks, all 13 answered by a provider that did not build the tape. A second provider returned the same 181,133 ACL events.",
   "states": {
     "checkpoints": [
       {
@@ -175,8 +175,8 @@
         "mismatches": 0
       },
       {
-        "block": 149947527,
-        "timestamp": 1797936812,
+        "block": 149973251,
+        "timestamp": 1797948412,
         "independent": true,
         "handles": 41,
         "accounts": 54,
@@ -189,8 +189,8 @@
         "mismatches": 0
       },
       {
-        "block": 149960000,
-        "timestamp": 1797942438,
+        "block": 149975000,
+        "timestamp": 1797949200,
         "independent": true,
         "handles": 41,
         "accounts": 54,
@@ -211,15 +211,15 @@
       "repeats": 26568
     },
     "everyAccount": false,
-    "accountsEver": 3458
+    "accountsEver": 3548
   },
   "eventList": {
-    "aclEvents": 174210,
-    "tokenEvents": 6520,
+    "aclEvents": 181133,
+    "tokenEvents": 6871,
     "transactions": 24,
     "receiptEvents": 136,
     "blocks": 20,
-    "blockEvents": 46,
+    "blockEvents": 70,
     "blocksIndependent": true,
     "notChecked": []
   },
@@ -227,8 +227,8 @@
   "mismatchCount": 0,
   "exposureConclusion": "3 accounts need review: 1 can move your tokens, 2 can read some of your transfers or balances (2 of them a current balance). Public for everyone: 6 transfer amounts.",
   "run": {
-    "seconds": 11,
-    "logCalls": 1,
+    "seconds": 28,
+    "logCalls": 0,
     "answeredBy": {
       "149677747": "sentio",
       "149677748": "sentio",
@@ -241,21 +241,20 @@
       "149735108": "sentio",
       "149742697": "sentio",
       "149743010": "sentio",
-      "149947527": "sentio",
-      "149960000": "RPC_BSC_TESTNET"
+      "149973251": "RPC_BSC_TESTNET",
+      "149975000": "RPC_BSC_TESTNET"
     },
     "eventListFrom": "RPC_BSC_TESTNET",
     "receiptsFrom": "sentio",
     "blocksFrom": "sentio",
-    "viewCalls": 83,
+    "viewCalls": 82,
     "providers": [
-      "RPC_BSC_TESTNET",
       "RPC_BSC_TESTNET_2",
       "sentio",
       "thirdweb"
     ]
   },
   "hashes": {
-    "report": "0xcfb7bc90f17e8626f2b7f83c3f464b32b51a5f18b8ed3a370309b9d2d40cd2b0"
+    "report": "0x5b3695cd9384f9d37efac20cdf028261d6d1a98a6fc112701d7ba5a28eacfa6f"
   }
 }

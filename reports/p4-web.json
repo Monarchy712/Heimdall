@@ -1,11 +1,11 @@
 {
   "page": {
     "chrome": "Chrome/159.0.8154.112",
-    "readyMs": 226,
+    "readyMs": 243,
     "firstLoad": {
       "the static site": {
         "requests": 3,
-        "bytes": 250584
+        "bytes": 251953
       }
     },
     "environment": {
@@ -19,17 +19,17 @@
     },
     "scan": {
       "step": "scan",
-      "ms": 72,
-      "events": 316,
-      "loadMs": 52,
-      "scanMs": 19,
-      "hash": "0xc9591cfd75df350bd0065b8acb9a153c104dcab5a326d0656230e81ff63be886",
+      "ms": 42,
+      "events": 322,
+      "loadMs": 9,
+      "scanMs": 32,
+      "hash": "0xc9eaaa34101ab69ef868c1d9d032612c3641f6c58deec4b955190b67b4038215",
       "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount."
     },
     "built": {
       "files": 14,
-      "bytes": 10794657,
-      "gzipped": 6294408
+      "bytes": 10798131,
+      "gzipped": 6295776
     },
     "secretCheck": {
       "files": 14,
@@ -37,10 +37,10 @@
     },
     "holderFile": {
       "address": "0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9",
-      "bytes": 175198,
-      "gzipped": 20540
+      "bytes": 178543,
+      "gzipped": 20832
     },
-    "cliHash": "0xc9591cfd75df350bd0065b8acb9a153c104dcab5a326d0656230e81ff63be886",
+    "cliHash": "0xc9eaaa34101ab69ef868c1d9d032612c3641f6c58deec4b955190b67b4038215",
     "sameHash": true,
     "pass": true
   },
