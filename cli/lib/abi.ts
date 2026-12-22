@@ -50,6 +50,12 @@ export const TOKEN_ABI_V2 = parseAbi([
   "function isOperator(address holder, address spender) view returns (bool, bytes32)",
 ]);
 
+/** OpenZeppelin confidential-contracts 0.5.3, ERC7984ObserverAccess: per-account observers set by the holder. */
+export const OBSERVER_ABI = parseAbi([
+  "event ERC7984ObserverAccessObserverSet(address account, address oldObserver, address newObserver)",
+  "function observer(address account) view returns (address)",
+]);
+
 export const TOKEN_ABI = parseAbi([
   "function name() view returns (string)",
   "function symbol() view returns (string)",
@@ -71,6 +77,7 @@ export const TOPIC = {
   TRANSFER_V2: sel(TOKEN_ABI_V2, "ConfidentialTransfer"),
   OPERATOR_V1: sel(TOKEN_ABI_V1, "OperatorSet"),
   OPERATOR_V2: sel(TOKEN_ABI_V2, "OperatorSet"),
+  OBSERVER_SET: sel(OBSERVER_ABI, "ERC7984ObserverAccessObserverSet"),
 } as const;
 
 export const UNLIMITED: Hex = `0x${"f".repeat(64)}`;

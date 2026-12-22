@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { pathToFileURL } from "node:url";
-import { scanAcl } from "./commands/acl-scan.js";
 import { checkFacts } from "./commands/facts.js";
 import { probeRpc } from "./commands/rpc-probe.js";
 import { initWallets } from "./commands/wallets.js";
@@ -64,21 +63,6 @@ export function buildProgram(): Command {
         print(r);
         if (o.out) writeJson(o.out, r);
         conclude(`${OK} Decoded ${r.recentLogs.aclDecoded} real ACL logs with no unknown events.`);
-        return ExitCode.OK;
-      }),
-    );
-
-  program
-    .command("scan-acl")
-    .description("Download every ACL event since deployment into .cache (resumable)")
-    .option("--to <block>", "last block (default: finalized head)")
-    .action((o: { to?: string }) =>
-      run(async () => {
-        loadDotEnv();
-        const r = makeRpc(rpcUrlFromEnv(CHAIN.rpcEnv));
-        const s = await scanAcl(r, o.to ? BigInt(o.to) : await r.blockNumber("finalized"));
-        print(s);
-        conclude(`${OK} ACL history covered from block ${s.fromBlock} to ${s.toBlock} with no gaps, in ${s.calls} calls.`);
         return ExitCode.OK;
       }),
     );

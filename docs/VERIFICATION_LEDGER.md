@@ -18,9 +18,9 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 | 8 | Proposed scan: follow grants by filtering on caller until nothing new appears | **WRONG** | On a real holder it missed 19 of 663 grants (`reports/p1-filtered-scan.json`). See correction B. It also ignored delegations made by accounts other than the holder: see correction A |
 | 9 | Two OpenZeppelin event layouts | CONFIRMED | Older layout in npm 0.3.1, 0.4.0 and 0.5.3 (`IERC7984.sol:14,17`); newer one only on OZ master (`IERC7984.sol:15,18`). cUSDCMock uses the older: 74 transfers and 5 `OperatorSet` decoded, e.g. tx `0xe29697c5f63bc7505da8768142a5c11c349ba88ee28c19ca7678cf2968ffc97a` |
 | 10 | The SDK's `isDelegated` checks the wildcard for a known pair | CONFIRMED | SDK 3.10.0 `dist/esm/index.js`, `getStatus`: reads the pair's expiry and the wildcard's, and returns whichever is active |
-| 11 | Direct `allow()` grants are permanent | CONFIRMED in source, live test pending (P1 f) | The ACL interface has no function that removes a grant (`IACL.sol:69-113`) |
-| 12 | `ERC7984ObserverAccess` grants its observer balance and transfer handles; removal does not undo them | CONFIRMED in source | OZ master `ERC7984ObserverAccess.sol:33,59-65`. **This does not describe cUSDCMock**: see correction A |
-| 13 | Delegation is a separate record that revoking ends | CONFIRMED in source, live test pending (P1 e) | `revokeDelegationForUserDecryption`, `IACL.sol:109` |
+| 11 | Direct `allow()` grants are permanent | CONFIRMED | No function removes a grant (`IACL.sol:69-113`). Live: it survived everything a holder can do (GATE 1, test f1) |
+| 12 | `ERC7984ObserverAccess` grants its observer balance and transfer handles; removal does not undo them | CONFIRMED | OZ master `ERC7984ObserverAccess.sol:33,59-65`. Live: an ex-observer still decrypts old amounts (GATE 1, test f2). **This does not describe cUSDCMock**: see correction A |
+| 13 | Delegation is a separate record that revoking ends | CONFIRMED | `revokeDelegationForUserDecryption`, `IACL.sol:109`. Live: access ends at the revoke's block (GATE 1, test e) |
 | 14 | npm's latest `@fhevm/solidity` (0.13.4) has no chain 97 config | CONFIRMED | No chain 97 branch in its `config/ZamaConfig.sol`; `sol/config/ZamaConfig.sol:33` has one |
 
 ## Corrections and additions
@@ -31,11 +31,11 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 
 **C. The newer token layout changes more than events.** `isOperator` returns `(bool, euint64)` instead of `bool` (OZ master `IERC7984.sol:47`), so verify must use the right ABI per token. A limit of `~0` means no limit (`ERC7984.sol:43`). A real limit is itself an encrypted handle that the holder and operator can read.
 
-**D. The library has a native sum.** `FHE.sum(euint64[])` (`sol/lib/FHE.sol:7535`). Test (d) should compare it with the sequential and balanced-tree sums.
+**D. The library has a native sum.** `FHE.sum(euint64[])` (`sol/lib/FHE.sol:7535`). It takes at most 60 amounts, so the balanced tree is better for long periods.
 
 **E. Limits on one transaction, deployed:** 20,000,000 homomorphic compute units in total and 5,000,000 along one dependency chain (HCULimit v0.5.0 at `0x7bDfa66E82659de3e47C6bc69E97B82f7142441E`). The per-block cap is the uint48 maximum, so there is none in practice.
 
-**F. The ACL has `multicall`** (`IACL.sol:100`), so a holder can allow many handles in one transaction. Works on the local stack; live test in P1 (b).
+**F. The ACL has `multicall`** (`IACL.sol:100`), so a holder can allow many handles in one transaction. Live: 100 amounts in tx `0x95b5c3d7817f654d8dfd3d4ce94039539fdf61170838488ed9c47cf64e1b524a`, 3,143,405 gas.
 
 **G. Short delegations are accepted.** The deployed ACL accepted a 10-minute expiry in a simulated call, while the SDK rejects anything under one hour.
 
@@ -43,12 +43,16 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 
 **I. Anyone can mint USDCMock.** `mint(address,uint256)` succeeded in a simulated call from an arbitrary address, so test tokens need no faucet.
 
+**J. `isHandleDelegatedForUserDecryption` resolves a wildcard delegation by itself.** It returned true for one contract while only a wildcard delegation was active (GATE 1, test e, wildcard run).
+
 ## RPC findings (22 Dec 2026)
 
 - **`RPC_BSC_TESTNET` serves logs and archive state back to the ACL's deploy block, but not at all times.** From about 09:46 UTC, for at least four minutes, it answered old requests with "pruned history unavailable". Then it recovered and answered every one: 180 of 180 single queries, 245 of 245 single and batched queries, 5 of 5 `heimdall rpc probe` runs, and the whole scan below. Pruned answers are therefore retried, not treated as final (ADR-003).
 - **No silent failure was seen.** Where it returned an empty list, a second public endpoint returned the same. Six old windows were compared, and all six matched.
 - **ACL deploy block: 139,783,775** (30 Oct 2026, 09:45 UTC). The configured RPC confirms code at that block and none one block earlier.
 - **Log range:** 10,000 blocks per call.
+- **It had a second bad spell on 22 Dec**, during GATE 1, and failed `heimdall rpc probe` again.
+- **`RPC_BSC_TESTNET_2` (NodeReal) passed the same history check** and serves 50,000 blocks per log call, so a full scan takes 204 calls.
 
 ## Scan cost, measured
 
@@ -60,13 +64,13 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 
 Over the full history the filtered search would need about 7 times the calls of a full scan, and it would still miss grants.
 
-All 166,923 events decode with no unknown type, no duplicate and none out of order (`reports/p1-acl-history.json`): 150,579 `Allowed`, 16,141 `AllowedForDecryption`, 149 delegations, 46 revocations and 8 administrative events. **There has never been a wildcard delegation on chain 97**, and cUSDCMock has never made a delegation. Those demo cases have to come from the seeded treasury.
+All 166,923 events decode with no unknown type, no duplicate and none out of order (`reports/p1-acl-history.json`): 150,579 `Allowed`, 16,141 `AllowedForDecryption`, 149 delegations, 46 revocations and 8 administrative events. **No wildcard delegation had been made on chain 97 before our own test (e)**, and cUSDCMock has never made a delegation. Those demo cases have to come from the seeded treasury.
 
 Volume is growing: the last 9,000 blocks held about 1,650 events, against 148 per 9,000 blocks on average since deploy.
 
 ## Local limits for one summing transaction
 
-From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the same contract versions and limits as chain 97. To be confirmed live in P1 (d).
+From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the same contract versions and limits as chain 97. **Confirmed live: the same three numbers** (GATE 1, test d).
 
 | Strategy | Most amounts in one transaction |
 |---|---|
@@ -77,6 +81,5 @@ From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the
 ## Not verified
 
 - The deployed ACL, HCULimit and executor implementations have no verified source on Sourcify, and `github.com/zama-ai/fhevm` is not public. Their versions (ACL v0.5.0, HCULimit v0.5.0, FHEVMExecutor v0.6.0) match the ones bundled in `@fhevm-forge` 0.14.1.
-- Whether `isHandleDelegatedForUserDecryption` resolves the wildcard by itself. To be tested in P1 (e).
-- Tests (a) to (f): not run. They need test BNB. The relayer accepted an encryption request without an API key.
+- Whether decryption can be requested without Zama's public relayer. Test (e) measured the relayer's answers.
 - Derived values: an account that can read an amount can compute a new handle from it and share that one. Heimdall follows handles, not computations, so it does not see this. To go in the threat model.

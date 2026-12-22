@@ -20,7 +20,8 @@ export interface RawLog {
 }
 
 export interface LogFilter {
-  address: Hex;
+  /** omitted: logs from every contract */
+  address?: Hex;
   /** topics[0] may be a list of event selectors (OR). */
   topics: (Hex | Hex[] | null)[];
 }
@@ -67,7 +68,7 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
       return { number: BigInt(b.number), hash: b.hash, timestamp: BigInt(b.timestamp) };
     },
     async getLogs(filter, fromBlock, toBlock) {
-      return req<RawLog[]>("eth_getLogs", [{ address: filter.address, topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
+      return req<RawLog[]>("eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
     },
     async call(to, data, block) {
       return req<Hex>("eth_call", [{ to, data }, blk(block)]);

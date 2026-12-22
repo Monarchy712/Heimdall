@@ -40,22 +40,24 @@ If late, cut in this order: Sepolia scan, Claude Code skill, claims-vs-chain mod
 ## P2 Reducer, map, verify
 | ID | Task | Test |
 |---|---|---|
-| P2-T1 | Extend the P1 scan to token events, and index grants by handle | no gaps; resumes after a kill |
-| P2-T2 | Reducer: grants, public handles, delegations, operators, deny list | unit tests per event; replay is deterministic |
-| P2-T3 | Exposure map: movers and readers, including delegates of readers and one-hop re-shares | fixtures for every finding type |
-| P2-T4 | `verify` at 10+ checkpoints and 1,000+ pairs, never-granted pairs included | 0 mismatches |
-| P2-T5 | Second fetch path, compared log by log | identical sets |
-| P2-T6 | Tamper tests: corrupt or drop each event type | verify FAILS every time |
-| P2-T7 | Report with canonical hash | fresh clone gives the same hash |
+| P2-T1 | Tape: full ACL history plus token events, hashed, pinned to a finalized block, with incremental update | no gaps; hash checked on load; works without an RPC |
+| P2-T2 | Reducer: grants, public handles, delegations, operators, observers, deny list | unit tests per event; same result at any block however it is replayed |
+| P2-T3 | Exposure map for one holder: operators, delegates, token-level readers (ADR-006), permanent access, public handles | fixtures for every finding type |
+| P2-T4 | Classify every entry as EXPECTED or REVIEW, with a reason | fixtures; a fake token cannot make an account look expected |
+| P2-T5 | `verify` at 10+ checkpoints and 1,000+ pairs, never-granted pairs and the 19 self-grants included | 0 mismatches |
+| P2-T6 | Second RPC compared log by log, and sampled blocks compared through receipts | identical sets |
+| P2-T7 | Tamper tests: drop, alter, duplicate or reorder one event | verify FAILS and names the event |
+| P2-T8 | CLI `scan` and `verify`, run on 5 real holders | reports in `reports/` |
+| P2-T9 | Report with canonical hash | fresh clone gives the same hash |
 
-**GATE 2:** 0 mismatches, and every tamper test fails verify.
+**GATE 2:** 0 mismatches, every tamper test fails verify, and a fresh clone reproduces the report hash.
 
 ## P3 ScopedDisclosure and demo treasury
 | ID | Task | Test |
 |---|---|---|
 | P3-T1 | `ScopedDisclosure`: sum handles, allow the total to one auditor, no way to re-share | Foundry tests, including a check that no other `allow` path exists |
 | P3-T2 | Batching up to the limit found in P1-T6 | live transaction at the limit |
-| P3-T3 | Seed script that plants every exposure type | scanner finds all of them |
+| P3-T3 | Seed script that plants every exposure type, the wildcard delegation included, all labelled as seeded (ADR-007) | scanner finds all of them |
 
 **GATE 3:** the auditor decrypts the period total, it equals the sum of the transfers, and the auditor cannot decrypt any single transfer.
 

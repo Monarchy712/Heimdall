@@ -23,14 +23,25 @@
 - **Consequences:** This catches a pruned node, not a single lost log. The second fetch path in P2-T5 covers that.
 
 ## ADR-004 Readers include the delegates of every reader
-- **Date:** 2026-12-22. **Status:** Accepted; the wildcard case is to be proven live in P1-T7
+- **Date:** 2026-12-22. **Status:** Accepted; proven live, wildcard included (GATE 1, test e)
 - **Context:** The brief's scan follows `Allowed` grants. A delegation lets a delegate use the access of its delegator, and any account allowed on a handle can be a delegator. The deployed cUSDCMock implements its observers this way: the token contract makes a wildcard delegation with no expiry (`ConfidentialWrapper._addObserver`).
 - **Decision:** After finding the accounts allowed on a holder's handles, collect delegations from **all** of them, the token contract included.
 - **Consequences:** One extra log query, filtered by delegator. Without it, a token-wide observer would be missed.
 
 ## ADR-005 Scan the whole ACL, not a filtered part of it
-- **Date:** 2026-12-22. **Status:** Accepted. Replaces the scan proposed in the brief
+- **Date:** 2026-12-22. **Status:** Accepted, confirmed by the project owner. Replaces the scan proposed in the brief
 - **Context:** The brief proposed following grants by filtering on caller. On a real holder this missed 19 of 663 grants, because contracts with transient access (no event) allow themselves permanently.
-- **Decision:** Download every ACL event since the deploy block, and index it by handle locally. Token events are still filtered by holder.
+- **Decision:** The full ACL scan is the source of truth: every ACL event since the deploy block, indexed by handle locally. The caller-filtered scan is dropped. `cli/spikes/filtered-scan.ts` stays only as evidence.
 - **Evidence:** `reports/p1-filtered-scan.json`, `cli/spikes/filtered-scan.ts`; full scan: 1,016 calls, 151 s, 7.5 MB compressed.
 - **Consequences:** One scan serves every holder. A browser should not repeat it on each visit, so the web app (P5) will need a published snapshot plus a short live scan of recent blocks. The snapshot's size has to be watched, because volume is growing.
+
+## ADR-006 Readers set by the token contract are their own exposure class
+- **Date:** 2026-12-22. **Status:** Accepted, confirmed by the project owner
+- **Context:** cUSDCMock's observers are not `allow()` grants. The token contract itself delegates to them for every contract, with no expiry (`ConfidentialWrapper._addObserver`). The holder did not make that choice and cannot undo it, and a check of the holder's own delegations would miss it.
+- **Decision:** Every report has a "token-level readers" section: active delegations whose delegator is a token contract the holder uses. It is shown for each token even when it is empty, as it is today.
+- **Consequences:** An empty section is a statement that was checked, not a gap. `verify` compares these delegations with the chain like any other.
+
+## ADR-007 The wildcard case is seeded and always labelled so
+- **Date:** 2026-12-22. **Status:** Accepted, confirmed by the project owner
+- **Context:** Before our own tests, nobody had made a wildcard delegation on chain 97 (all 166,923 ACL events up to block 149,939,987).
+- **Decision:** The demo's wildcard delegation comes from our seeded treasury. Every place that shows it (report, web app, README, video) says it is seeded, never that it was found in the wild. Counts of wildcard delegations on the chain exclude our test wallets, or say that they include them.

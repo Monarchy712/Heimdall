@@ -14,8 +14,9 @@
 7. An unknown ACL event is an error, never skipped.
 8. The readers of a handle are the accounts allowed on it plus the active delegates of those accounts, token contracts included (ADR-004).
 9. Support both OpenZeppelin event layouts, detected from topic0. Never say an operator can take everything if it has a limit.
-10. Leftover access means an ex-observer or auditor granted through `allow()`, not an ex-delegate, unless a live test proves otherwise.
-11. Never claim that Zama's SDK misses wildcard delegations. It checks them for a known pair; Heimdall lists the unknown ones.
+10. Leftover access means an ex-observer or auditor granted through `allow()`, not an ex-delegate: live tests proved both (`docs/reports/GATE1.md`).
+11. Token-level readers are their own section, shown even when empty (ADR-006). A seeded example is always labelled as seeded (ADR-007).
+12. Never claim that Zama's SDK misses wildcard delegations. It checks them for a known pair; Heimdall lists the unknown ones.
 
 **Conventions.**
 - TypeScript: strict, ESM, bigint for chain values, decimal strings in JSON. JSON on stdout, JSON-lines logs on stderr, one plain conclusion line on a terminal.

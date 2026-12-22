@@ -14,12 +14,21 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 ## P1 Live spikes
 - [x] P1-T1 RPC probe and history guard: `heimdall rpc probe` exits 0, 5 of 5 runs. The RPC has bad spells (ledger, "RPC findings")
 - [x] P1-T2 Decoded all 166,923 ACL events since deployment, none unknown. cUSDCMock uses the older layout
-- [x] P1-T3 Full scan: 1,016 calls, 151 s. Filtered scan on `0x45f1445c…ed7d`: missed 19 of 663 grants, so it is rejected (ADR-005)
-- [ ] P1-T4 Wallets generated. **WAITING** for test BNB on the TREASURY address
-- [ ] P1-T5 (a) decrypt own transfer, (b) `ACL.allow` from a wallet, (c) contract sum for the auditor
-- [ ] P1-T6 (d) most amounts per transaction. Local result: 31 sequential, 60 native, 124 balanced tree
-- [ ] P1-T7 (e) delegate and revoke, (f) permanence of `allow()`
+- [x] P1-T3 Full scan: 1,016 calls, 151 s. Filtered scan on `0x45f1445c…ed7d`: missed 19 of 663 grants, so it is dropped (ADR-005)
+- [x] P1-T4 Wallets generated and funded
+- [x] P1-T5 (a), (b), (c) pass live, no fallback needed: `docs/reports/GATE1.md`
+- [x] P1-T6 (d) limits confirmed live: 31 sequential, 60 native, 124 balanced tree. Safe batch: 100
+- [x] P1-T7 (e) access ends at the revoke's block; (f) `allow()` is permanent, for an auditor and for an ex-observer
 
-The live steps are written in `cli/spikes/permissions.ts`. Its contract passes 4 tests on the local Zama stack.
+`forge test`: `12 tests passed, 0 failed`. **GATE 1: GO.**
 
-**GATE 1: not reached.**
+## P2 Reducer, map, verify
+- [ ] P2-T1 Tape
+- [ ] P2-T2 Reducer
+- [ ] P2-T3 Exposure map
+- [ ] P2-T4 Classification
+- [ ] P2-T5 `verify`
+- [ ] P2-T6 Second RPC and receipts
+- [ ] P2-T7 Tamper tests
+- [ ] P2-T8 CLI, 5 real holders
+- [ ] P2-T9 Fresh clone gives the same hash

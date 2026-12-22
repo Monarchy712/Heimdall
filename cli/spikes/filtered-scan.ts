@@ -4,7 +4,9 @@
  *   npx tsx cli/spikes/filtered-scan.ts run   <from> <to> <holder>   search over RPC, compare with the full scan
  */
 import { pad, type Address } from "viem";
-import { ACL_CACHE, readScan, WINDOW } from "../commands/acl-scan.js";
+import { readWindows } from "../lib/windows.js";
+
+const WINDOW = 10_000n;
 import { decodeAclLog, decodeTokenLog, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { loadDotEnv, rpcUrlFromEnv } from "../lib/env.js";
@@ -20,7 +22,7 @@ const lc = (x: string) => x.toLowerCase();
 function* cached() {
   const start = CHAIN.aclDeployBlock + ((from - CHAIN.aclDeployBlock) / WINDOW) * WINDOW;
   for (let f: bigint = start; f <= to; f += WINDOW)
-    for (const l of readScan(ACL_CACHE, f, f + WINDOW - 1n)) if (BigInt(l[0]) >= from && BigInt(l[0]) <= to) yield decodeAclLog({ topics: l[4], data: l[5] });
+    for (const l of readWindows(".cache/rpc1", "acl", f, f + WINDOW - 1n, WINDOW)) if (BigInt(l[0]) >= from && BigInt(l[0]) <= to) yield decodeAclLog({ topics: l[5], data: l[6] });
 }
 
 if (mode === "pick") {

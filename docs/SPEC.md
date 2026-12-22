@@ -17,26 +17,27 @@ Sources: the project brief and `docs/research/DECISION.MD` (which calls the proj
 | Operator | `OperatorSet` on the token | Yes: `setOperator` with an expiry of 0 |
 | Delegation for one contract | ACL `DelegatedForUserDecryption` | Yes: revoke |
 | Wildcard delegation | same event, contract `0xFFfF…FFfF` | Yes: revoke |
-| Token-wide observer | a delegation made **by the token contract**, or per-account `allow()` grants (OpenZeppelin `ERC7984ObserverAccess`) | The delegation, only by the token owner. The grants, never |
+| Token-level reader | a delegation made **by the token contract** (ADR-006). Its own section, shown even when empty | Only by the token owner |
+| Account observer | `allow()` grants made by an OpenZeppelin `ERC7984ObserverAccess` token to the observer the holder chose | Removing the observer stops new grants. Old ones stay |
 | Direct grant | ACL `Allowed` on the holder's handles | No |
 | Re-share | `Allowed` whose caller is a reader who is neither the holder nor the token | No |
 | Public | ACL `AllowedForDecryption` | No |
 | Leftover access | a direct grant to someone who is no longer an observer or auditor | No; only future amounts can be protected |
 
-Wording rules: an operator with a limit is never described as able to take everything. An ex-delegate is not reported as leftover access unless a live test proves that access survives.
+Wording rules: an operator with a limit is never described as able to take everything. An ex-delegate is not reported as leftover access: the live test showed that access ends at the revoke's block (`docs/reports/GATE1.md`). A seeded example is always labelled as seeded (ADR-007).
 
 ## Pipeline
-1. **Fetch.** Every ACL event since deployment (ADR-005) and the token's events, with a contiguous range ledger and the history guard (ADR-003).
+1. **Fetch.** Every ACL event since deployment (ADR-005) and every ERC-7984 transfer, operator and observer event from any contract, with no gaps and the history guard (ADR-003). Saved as a hashed tape pinned to a finalized block.
 2. **Reduce.** A pure function from ordered events to state.
 3. **Map.** The holder's handles, then the accounts allowed on them, then the active delegates of those accounts (ADR-004).
 4. **Verify.** Compare with `persistAllowed`, `isAllowedForDecryption`, `getUserDecryptionDelegationExpirationDate`, `isHandleDelegatedForUserDecryption`, `isAccountDenied` and the token's `isOperator`.
-5. **Report.** JSON bound to a canonical hash.
+5. **Report.** Each entry is EXPECTED or REVIEW with a one-line reason. EXPECTED covers the holder, the token contract and the other side of each transfer; everything else is REVIEW. JSON bound to a canonical hash.
 6. **Fix.** Revoke an operator, revoke a delegation, or replace broad access with one FHE-computed total.
 
 ## ScopedDisclosure
 The holder allows a period's transfer handles to the contract. The contract adds them under FHE and allows only the total to the auditor. It has no function that re-shares a handle. The contract itself keeps permanent access to the handles it was given, and the scanner lists that access honestly.
 
-Fallback if a wallet cannot call `ACL.allow` directly: receive payments through a disclosure account (`confidentialTransferAndCall`).
+Sums use a balanced tree in batches of up to 100 amounts. The live limit is 124 per transaction.
 
 ## Acceptance criteria
 1. 0 mismatches at 10+ checkpoints and 1,000+ (handle, account) pairs, including pairs never granted. The event list is cross-checked through a second, independent fetch path.
