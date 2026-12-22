@@ -137,5 +137,5 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P6-D3 Threat model: `docs/THREAT_MODEL.md`, no outside audit said plainly
 - [x] P6-D4 Contract source verified in public: Sourcify, creation and runtime match, ledger
 - [x] P6-D5 Acceptance criteria: evidence table in `docs/SPEC.md`; `verify` PASS for 8 of 8, 0 mismatches; 8 of 8 tampered runs FAIL (`reports/`)
-- [ ] P6-E1 Everything again
-- [ ] P6-E2 Tag v1.0.0-rc1
+- [x] P6-E1 Everything again, in a clean clone on a path with a space: summary lines in `docs/reports/GATE6.md`; three mistakes found and fixed; no secret in the full history
+- [x] P6-E2 Tag v1.0.0-rc1, local. From here on only bug fixes

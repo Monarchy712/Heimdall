@@ -14,7 +14,7 @@
 ## NOT YET PROVEN
 
 1. **Today's page on the real site.** The site shows the page of phase 5. Its hashes, load times over the internet and the live flow there are not measured.
-2. **Scheduled runs.** GitHub has started none since your push on 22 Dec at 18:35 UTC, although the published schedule asks for one at minute 17 of every hour (last look: LASTLOOK). The schedule is written correctly, but GitHub does not guarantee the time. If none starts after your next push either, the smallest fix is a second time in the schedule, or a click on "Run workflow" now and then. An older history does no harm: the page reads newer events itself, and says when it cannot.
+2. **Scheduled runs.** GitHub has started none since your push on 22 Dec at 18:35 UTC, although the published schedule asks for one at minute 17 of every hour (last look: 22:52 UTC, 22 Dec). The schedule is written correctly, but GitHub does not guarantee the time. If none starts after your next push either, the smallest fix is a second time in the schedule, or a click on "Run workflow" now and then. The page reads newer events itself for about one day after the last run. Later than that, it shows the saved state and says "This is not up to date". So the runs matter.
 3. **MetaMask.** No results yet. RECORDING_5 is ready.
 4. **BscScan.** Sourcify has verified the contract's source and passed it on. We could not read the result on BscScan.
 
@@ -237,8 +237,19 @@ The clone was made on another path, in a folder whose name has a space. It found
 ## Test results
 
 ```
-TESTLINES
+npm ci --ignore-scripts   found 0 vulnerabilities
+npm run lint              exit 0
+npm test                  Test Files  44 passed (44)
+                               Tests  528 passed (528)
+forge test                Ran 10 test suites in 26.12s (147.46s CPU time): 96 tests passed, 0 failed, 0 skipped (96 total tests)
+npm run test:web          Test Files  15 passed | 1 skipped (16)
+                               Tests  250 passed | 72 skipped (322)
+site check                4134 files, leaks [], licences true
+page = command line       chrome: 8 of 8 the same, firefox: 8 of 8 the same
+history-secrets           68 commits, 138672 possible keys, leaks []
 ```
+
+All of it ran in the clean clone, except the last line. `npm run test:web` tests in Chrome and Firefox. The 72 skipped tests are screenshots, which are taken only in Chrome. The page also gave the command line's verdict for all 16 totals on the contract, in both browsers.
 
 ## What you must do
 
