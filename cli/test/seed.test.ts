@@ -82,6 +82,7 @@ describe("seeded treasuries (P3-C)", () => {
     expect(r.conclusion).toMatch(/^Seeded demo treasury\. 10 accounts need review/);
     expect(r.found.find((x) => x.what.startsWith("airdrop"))!.says).toMatch(/another token/);
     // Judging ends before April 2027: everything that was planted as active must still be active then.
+    if (readSeed()[name]!.changedAfter) return;
     const report = scan(r.address);
     const ends = [...report.canMove, ...report.delegates, ...report.tokenLevelReaders.flatMap((t) => t.readers)].map((x) => x.until);
     expect(ends).toHaveLength(5);

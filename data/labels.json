@@ -106,5 +106,13 @@
   "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": {
     "name": "Heimdall's ScopedDisclosure contract, version 2",
     "note": "our own contract"
+  },
+  "0xb4a80382aac38cd6d80df9bafeefdd40c240a612": {
+    "name": "Test reviewer 3",
+    "note": "our own test wallet"
+  },
+  "0x05dada6256617a5327ffe30800a11bcd037fd088": {
+    "name": "Test reviewer 4",
+    "note": "our own test wallet"
   }
 }

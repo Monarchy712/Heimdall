@@ -1,13 +1,17 @@
 /**
  * P4-C6 and C7, live on chain 97 with RECORDING_1 (a seeded demo treasury). Evidence goes to reports/p4-fix.json.
- *   npx tsx cli/spikes/fix-live.ts before | bookkeeper | adviser | operators | both | replace
+ *   npx tsx cli/spikes/fix-live.ts before | bookkeeper | adviser | operators | both | replace | after
  * RECORDING_2 is never used, and nothing is ever sent from SHOWCASE.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { decodeErrorResult, encodeFunctionData, parseAbi, parseEther, type Address } from "viem";
+import { decodeErrorResult, encodeFunctionData, getAddress, parseAbi, parseEther, type Address } from "viem";
 import { check, create, history } from "../commands/disclosure.js";
 import { apply, plan } from "../commands/fix.js";
 import { readSeed } from "../commands/seed.js";
+import { toEvent } from "../core/events.js";
+import { exposure, values, type Exposure } from "../core/exposure.js";
+import { reduce } from "../core/reducer.js";
+import { readTape } from "../core/tape.js";
 import { CHAIN, WILDCARD } from "../lib/chains.js";
 import { deployments } from "../lib/deployments.js";
 import { loadDotEnv, redact } from "../lib/env.js";
@@ -164,6 +168,34 @@ const steps: Record<string, () => Promise<void>> = {
     const pass = total.result.ok && String(total.result.value) === String(expected) && d.transactions === 2 && refusals.every((r) => r.sdk !== "DECRYPTED") && relayer.every((r) => r.outcome === "refused") && c.result === "COMPLETE" && !c.warnings.length && /could read 8 of the 8 payments/.test(controls.before) && /could read 8 of the 11 payments/.test(controls.across) && controls.sent === 0;
     save("replace", { revokedInBlock: revoked, newPayments: made, disclosure: { id: d.id, contract: d.contract, transactions: d.transactions, allowTx: d.allowTxs[0]?.tx, discloseTx: d.discloseTx?.tx, total: d.total }, expected, bookkeeperReads: total.result, refusals, relayer, check: { result: c.result, warnings: c.warnings, elsewhere: c.elsewhere, conclusion: c.conclusion }, controls, pass });
   },
+};
+
+/** C8: the saved history before and after the fixes. Every difference is listed, and each one must be one we made. */
+steps.after = async () => {
+  const tape = readTape();
+  const events = tape.logs.map(toEvent);
+  const oldBlock = 149_964_007; // where the history ended at GATE 3
+  const time = Number((await live.pub().getBlock({ blockNumber: BigInt(oldBlock) })).timestamp);
+  const old = exposure(reduce(events, oldBlock), T, time, tape.meta);
+  const now = exposure(reduce(events, tape.manifest.pinned.block), T, tape.manifest.pinned.timestamp, tape.meta);
+  const lines = (e: Exposure) => [
+    ...e.canMove.map((m) => `can move ${m.token}: ${m.account}`),
+    ...e.delegates.map((d) => `delegate for ${d.scope}: ${d.account}`),
+    ...e.tokenLevelReaders.flatMap((t) => t.readers.map((r) => `token-level reader of ${t.symbol}: ${r.account}`)),
+    ...e.delegatesOfOthers.map((d) => `delegate of ${d.delegator}: ${d.account}`),
+    ...e.permanentAccess.flatMap((r) => [...r.reasons.map((x) => `${x.code}: ${r.account}, ${values(x.count)}`), ...r.roles.map((x) => `${x}: ${r.account}`)]),
+    ...e.public.reasons.map((x) => `public: ${x.count}, ${x.text}`),
+  ];
+  const [a, b] = [lines(old), lines(now)];
+  const gone = a.filter((x) => !b.includes(x));
+  const added = b.filter((x) => !a.includes(x));
+  const expected = {
+    gone: [`can move cUSDCMock: ${at("SEED_OPERATOR")}`, `can move demoGBP: ${at("SEED_LIMITED")}`, `delegate for cUSDCMock: ${at("SEED_BOOKKEEPER")}`, `delegate for every contract: ${at("SEED_ADVISER")}`],
+    // C7: the disclosure contract reads the three new payments to add them up, and the former delegate gets the total
+    added: [`Heimdall's disclosure contract: ${getAddress(deployments().ScopedDisclosure!.address)}`, `the app itself: ${getAddress(deployments().ScopedDisclosure!.address)}`, `the auditor of a total you disclosed: ${at("SEED_BOOKKEEPER")}`],
+  };
+  const same = (x: string[], y: string[]) => JSON.stringify([...x].sort()) === JSON.stringify([...y].sort());
+  save("after", { from: oldBlock, to: tape.manifest.pinned.block, before: old.summary.conclusion, now: now.summary.conclusion, gone, added, expected, endedDelegations: now.notCounted.endedDelegations, pass: same(gone, expected.gone) && same(added, expected.added) });
 };
 
 const step = process.argv[2] ?? "";

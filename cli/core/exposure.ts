@@ -1,5 +1,5 @@
 import { getAddress } from "viem";
-import { WILDCARD } from "../lib/chains.js";
+import { CHAIN, WILDCARD } from "../lib/chains.js";
 import type { Hex } from "../lib/rpc.js";
 import { before, low, type Addr, type Pos } from "./events.js";
 import type { Delegation, State, Transfer } from "./reducer.js";
@@ -40,7 +40,7 @@ export interface Reader {
   kind: Kind;
   level: Level;
   /** why some or all of its access is expected */
-  roles: ("token" | "other side of a transfer" | "the app itself" | "an operator, for its own limit")[];
+  roles: ("token" | "other side of a transfer" | "the app itself" | "an operator, for its own limit" | "Heimdall's disclosure contract" | "the auditor of a total you disclosed")[];
   expected: Count;
   review: Count;
   /** tokens whose current balance this account can read, beyond what is expected */
@@ -116,6 +116,8 @@ export interface Summary {
    * the access. Not counted for review, and never left out of the text. `apps` made the first kind.
    */
   sharedValues: { values: number; apps: Addr[]; selfGranted: number };
+  /** totals that the holder gave to auditors with ScopedDisclosure: access it chose, so not for review, but always shown */
+  totalsDisclosed: { totals: number; auditors: Addr[] };
 }
 
 export interface Own {
@@ -132,6 +134,7 @@ const zero = (): Count => ({ amounts: 0, balances: 0, appValues: 0 });
 const total = (c: Count) => c.amounts + c.balances + c.appValues;
 
 const ANY = low(WILDCARD);
+const DISCLOSURE = new Set<Addr>(CHAIN.disclosureContracts);
 const FOREVER = 4_102_444_800; // 1 Jan 2100: anything later is shown as "no expiry"
 export const show = (a: Addr) => getAddress(a);
 export const until = (t: number | bigint) => (Number(t) >= FOREVER ? "no expiry" : new Date(Number(t) * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC");
@@ -292,6 +295,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     last: Pos | null;
   }
   const readers = new Map<Addr, { roles: Set<Reader["roles"][number]>; expected: Count; review: Count; current: Set<string>; reasons: Map<string, Group> }>();
+  const totals = new Set<Hex>();
   for (const [h, o] of own) {
     for (const [a, g] of s.grants.get(h)!) {
       if (a === holder) continue;
@@ -299,8 +303,11 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       if (!r) readers.set(a, (r = { roles: new Set(), expected: zero(), review: zero(), current: new Set(), reasons: new Map() }));
       // A token is expected on its own values only. Any contract can send the holder a transfer, so having sent one
       // says nothing about the holder's other values (ADR-009).
-      const role = a === o.token ? (o.type === "appValues" && !o.limit ? "the app itself" : "token") : !o.parties.has(a) ? null : o.limit ? "an operator, for its own limit" : "other side of a transfer";
+      // Heimdall's own disclosure contracts are known by address. They have no owner and no upgrade, and give an auditor
+      // the total only, on the holder's own order (ADR-014).
+      const role = DISCLOSURE.has(a) && g.caller === holder ? "Heimdall's disclosure contract" : DISCLOSURE.has(o.token) && g.caller === o.token && a !== o.token ? "the auditor of a total you disclosed" : a === o.token ? (o.type === "appValues" && !o.limit ? "the app itself" : "token") : !o.parties.has(a) ? null : o.limit ? "an operator, for its own limit" : "other side of a transfer";
       if (role) {
+        if (role === "the auditor of a total you disclosed") totals.add(h);
         r.roles.add(role);
         r.expected[o.type]++;
         continue;
@@ -418,6 +425,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       apps: [...shared.keys()].filter((a) => a !== holder).sort((x, y) => shared.get(y)! - shared.get(x)! || (x < y ? -1 : 1)).map(show),
       selfGranted: shared.get(holder) ?? 0,
     },
+    totalsDisclosed: { totals: totals.size, auditors: permanentAccess.filter((r) => r.roles.includes("the auditor of a total you disclosed")).map((r) => r.account).sort() },
   };
   return {
     holder: show(holder),
@@ -453,7 +461,9 @@ export function conclusion(c: Summary, hasTokens: boolean): string {
   const kinds = [p.amounts ? plural(p.amounts, "transfer amount") : "", p.balances ? plural(p.balances, "balance") : "", p.appValues ? plural(p.appValues, "app value") : ""].filter(Boolean);
   const others = sharedText(c.sharedValues);
   if (!hasTokens && !c.needReview) return others ? `No transfer or balance on this chain is known to be yours.${others}` : "This address has no confidential token history on this chain.";
-  const open = `${kinds.length ? ` Public for everyone: ${kinds.join(", ")}.` : ""}${others}`;
+  const t = c.totalsDisclosed;
+  const told = t.totals ? ` You disclosed ${plural(t.totals, "total")} to ${plural(t.auditors.length, "auditor")}.` : "";
+  const open = `${kinds.length ? ` Public for everyone: ${kinds.join(", ")}.` : ""}${told}${others}`;
   if (!c.needReview && others) return `Nothing needs review among the values known to be yours.${open}`;
   if (!c.needReview) return `Nothing needs review: only you, each token for its own values, the other side of each transfer and the apps you used have access.${open}`;
   const parts = [

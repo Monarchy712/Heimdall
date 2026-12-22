@@ -58,6 +58,8 @@ const ROLE: Record<Reader["roles"][number], string> = {
   "other side of a transfer": "the other side of your payments",
   "the app itself": "the app that made them",
   "an operator, for its own limit": "the operator whose encrypted limit it was",
+  "Heimdall's disclosure contract": "Heimdall's disclosure contract, which can only add them up",
+  "the auditor of a total you disclosed": "the auditor you disclosed a total to",
 };
 
 /** Every way in which any account can move or read something of the holder's today. */

@@ -8,7 +8,7 @@ import type { SlimLog } from "../lib/windows.js";
 
 /** Short names for test addresses and handles. */
 const byte = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0");
-export const A = (name: string): Addr => (name === "0" ? `0x${"0".repeat(40)}` : name === "*" ? (WILDCARD.toLowerCase() as Addr) : `0x${byte(name).repeat(5)}`);
+export const A = (name: string): Addr => (name.startsWith("0x") ? (name as Addr) : name === "0" ? `0x${"0".repeat(40)}` : name === "*" ? (WILDCARD.toLowerCase() as Addr) : `0x${byte(name).repeat(5)}`);
 export const H = (name: string): Hex => `0x${byte("h" + name).repeat(8)}`;
 export const FOREVER = 2n ** 64n - 1n;
 

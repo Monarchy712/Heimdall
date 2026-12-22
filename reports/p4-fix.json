@@ -376,5 +376,37 @@
       "sent": 0
     },
     "pass": true
+  },
+  "after": {
+    "from": 149964007,
+    "to": 149973251,
+    "before": "10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount.",
+    "now": "6 accounts need review: 6 can read some of your transfers or balances (1 of them a current balance). Public for everyone: 1 transfer amount. You disclosed 1 total to 1 auditor.",
+    "gone": [
+      "can move demoGBP: 0x7D559DDde348321DEf33318e691593AFC0370537",
+      "can move cUSDCMock: 0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e",
+      "delegate for cUSDCMock: 0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+      "delegate for every contract: 0x97982917404438d0EB7DEE84dd9DDD556f5204Ed"
+    ],
+    "added": [
+      "Heimdall's disclosure contract: 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88",
+      "the app itself: 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88",
+      "the auditor of a total you disclosed: 0x7d399dd3e02202d8D5d9e0Db9875435f23414932"
+    ],
+    "expected": {
+      "gone": [
+        "can move cUSDCMock: 0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e",
+        "can move demoGBP: 0x7D559DDde348321DEf33318e691593AFC0370537",
+        "delegate for cUSDCMock: 0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+        "delegate for every contract: 0x97982917404438d0EB7DEE84dd9DDD556f5204Ed"
+      ],
+      "added": [
+        "Heimdall's disclosure contract: 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88",
+        "the app itself: 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88",
+        "the auditor of a total you disclosed: 0x7d399dd3e02202d8D5d9e0Db9875435f23414932"
+      ]
+    },
+    "endedDelegations": 5,
+    "pass": true
   }
 }

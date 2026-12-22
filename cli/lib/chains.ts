@@ -18,6 +18,8 @@ export const CHAIN = {
   relayerUrl: "https://relayer.testnet.zama.org",
   cUSDCMock: "0xbD875FBC6048461f703691793049Da082CeF9e78",
   USDCMock: "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+  /** ScopedDisclosure, every version this project deployed. No owner, no upgrade: each can only add up amounts (ADR-014). */
+  disclosureContracts: ["0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e", "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88"],
   /** First block at which the ACL proxy has code (found by binary search over eth_getCode). */
   aclDeployBlock: 139_783_775n,
 } as const satisfies Record<string, unknown> & { acl: Address };

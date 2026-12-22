@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { encodeFunctionData, keccak256, maxUint64, parseAbi, parseEther, zeroAddress, type Address } from "viem";
-import { low } from "../core/events.js";
+import { low, toEvent } from "../core/events.js";
+import { readTape } from "../core/tape.js";
 import { compare, type Planted } from "../core/seed.js";
 import { WILDCARD, CHAIN } from "../lib/chains.js";
 import { deployments, saveDeployment } from "../lib/deployments.js";
@@ -55,6 +56,8 @@ export interface Treasury {
   planted: Planted[];
   /** payments in cUSDCMock that nobody has decrypted: the SDK keeps values it has seen (P3-C3) */
   notDecrypted: SeededPayment[];
+  /** set once the treasury was used for something else: what was planted is checked at this block */
+  changedAfter?: { block: number; why: string };
 }
 export type SeedFile = Record<string, Treasury>;
 export const readSeed = (): SeedFile => (existsSync(SEED_FILE) ? (JSON.parse(readFileSync(SEED_FILE, "utf8")) as SeedFile) : {});
@@ -247,7 +250,9 @@ export async function seed(kind: string): Promise<{ name: string; treasury: Trea
 export function checkSeed(name: string) {
   const t = readSeed()[name.toUpperCase()];
   if (!t) throw new UsageError(`there is no seeded treasury called ${name}; known: ${Object.keys(readSeed()).join(", ") || "none"}`);
-  const report = scan(t.address);
+  const tape = readTape();
+  const events = tape.logs.map(toEvent);
+  const report = scan(t.address, tape, t.changedAfter ? events.filter((e) => e.block <= t.changedAfter!.block) : events);
   const r = compare(t.planted, report);
   return { treasury: name.toUpperCase(), address: t.address, note: "seeded demo", planted: t.planted.length, ok: !r.missing.length && !r.unexplained.length && t.complete, ...r, notCounted: report.notCounted, conclusion: report.summary.conclusion, scanHash: report.hashes.report };
 }

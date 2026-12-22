@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { exposure } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
 import { getAddress } from "viem";
+import { CHAIN } from "../lib/chains.js";
 import { A, FOREVER, meta, World } from "./world.js";
 
 const NOW = 2_000_000_000;
@@ -222,5 +224,38 @@ describe("exposure map", () => {
       expect(x.summary.sharedValues).toEqual({ values: 1, apps: [], selfGranted: 1 });
       expect(x.summary.conclusion).toBe("Nothing needs review among the values known to be yours. This address also gave itself access to 1 value. Heimdall cannot tell whose it is, so it is not in the count.");
     });
+  });
+});
+
+describe("totals disclosed with ScopedDisclosure (P4-C8)", () => {
+  const D = CHAIN.disclosureContracts.at(-1)!;
+  /** What `disclose` emits: the holder lets the contract read two payments, and the contract gives the total to both. */
+  const w = (...more: ((x: World) => unknown)[]) => {
+    const x = new World().transfer("T", "payer", "holder", "a1").transfer("T", "payer", "holder", "a2").transfer("T", "payer", "holder", "a3");
+    x.tx((y) => y.allow("holder", D, "a1").allow("holder", D, "a2")).tx((y) => y.allow(D, D, "total").allow(D, "holder", "total").allow(D, "auditor", "total"));
+    for (const m of more) x.tx(m as never);
+    return exposure(reduce(x.events), A("holder"), 2_000_000_000, meta(["T", D], ["T"]));
+  };
+  it("following Heimdall's own advice creates nothing to review, and the total stays visible", () => {
+    const e = w();
+    expect(e.summary.needReview).toBe(0);
+    expect(e.permanentAccess.find((r) => r.account === up("auditor"))).toMatchObject({ level: "EXPECTED", roles: ["the auditor of a total you disclosed"], expected: { appValues: 1 } });
+    expect(e.permanentAccess.find((r) => r.account === getAddress(D))).toMatchObject({ level: "EXPECTED", expected: { amounts: 2 } });
+    expect(e.summary.totalsDisclosed).toEqual({ totals: 1, auditors: [up("auditor")] });
+    expect(e.summary.conclusion).toMatch(/^Nothing needs review.* You disclosed 1 total to 1 auditor\.$/);
+  });
+  it("the auditor still needs review for anything else it can read", () => {
+    expect(w((x) => x.allow("holder", "auditor", "a3")).permanentAccess.find((r) => r.account === up("auditor"))).toMatchObject({ level: "REVIEW", review: { amounts: 1, appValues: 0 }, expected: { appValues: 1 } });
+  });
+  it("someone who got the total from the auditor needs review", () => {
+    expect(w((x) => x.allow("auditor", "friend", "total")).permanentAccess.find((r) => r.account === up("friend"))).toMatchObject({ level: "REVIEW", reasons: [{ code: "re-share" }] });
+  });
+  it("any other contract with the same behaviour gets no such trust", () => {
+    const x = new World().transfer("T", "payer", "holder", "a1").tx((y) => y.allow("holder", "copy", "a1"));
+    expect(exposure(reduce(x.events), A("holder"), 2_000_000_000, meta(["T", "copy"], ["T"])).permanentAccess.find((r) => r.account === up("copy"))).toMatchObject({ level: "REVIEW" });
+  });
+  it("trusts exactly the contracts that this project deployed", () => {
+    const d = JSON.parse(readFileSync("data/deployments.json", "utf8")) as Record<string, { address: string }>;
+    expect([...CHAIN.disclosureContracts].sort()).toEqual(Object.entries(d).filter(([k]) => k.startsWith("ScopedDisclosure")).map(([, v]) => v.address).sort());
   });
 });
