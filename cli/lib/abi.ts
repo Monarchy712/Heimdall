@@ -1,0 +1,107 @@
+import { decodeEventLog, parseAbi, toEventSelector, type Address } from "viem";
+import type { Hex, RawLog } from "./rpc.js";
+
+/**
+ * ACL surface. Copied from dependencies/@fhevm-forge-0.14.1/src/_host/_internal/interfaces/IACL.sol:42-115 (events and
+ * functions); `handle` in `Allowed` is not indexed, so logs cannot be filtered by handle.
+ */
+export const ACL_ABI = parseAbi([
+  "event Allowed(address indexed caller, address indexed account, bytes32 handle)",
+  "event AllowedForDecryption(address indexed caller, bytes32[] handlesList)",
+  "event DelegatedForUserDecryption(address indexed delegator, address indexed delegate, address contractAddress, uint64 delegationCounter, uint64 oldExpirationDate, uint64 newExpirationDate)",
+  "event RevokedDelegationForUserDecryption(address indexed delegator, address indexed delegate, address contractAddress, uint64 delegationCounter, uint64 oldExpirationDate)",
+  "event BlockedAccount(address indexed account)",
+  "event UnblockedAccount(address indexed account)",
+  "event DecryptionSignaturesInvalidated(address indexed account, uint256 beforeTimestamp)",
+  "event Upgraded(address indexed implementation)",
+  "event Initialized(uint64 version)",
+  "event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner)",
+  "event OwnershipTransferred(address indexed previousOwner, address indexed newOwner)",
+  "event Paused(address account)",
+  "event Unpaused(address account)",
+  "function getVersion() pure returns (string)",
+  "function WILDCARD_DELEGATION_ADDRESS() view returns (address)",
+  "function getFHEVMExecutorAddress() view returns (address)",
+  "function paused() view returns (bool)",
+  "function persistAllowed(bytes32 handle, address account) view returns (bool)",
+  "function isAllowed(bytes32 handle, address account) view returns (bool)",
+  "function isAllowedForDecryption(bytes32 handle) view returns (bool)",
+  "function getUserDecryptionDelegationExpirationDate(address delegator, address delegate, address contractAddress) view returns (uint64)",
+  "function isHandleDelegatedForUserDecryption(address delegator, address delegate, address contractAddress, bytes32 handle) view returns (bool)",
+  "function isAccountDenied(address account) view returns (bool)",
+  "function decryptionSignatureInvalidatedBefore(address account) view returns (uint256)",
+  "function allow(bytes32 handle, address account)",
+  "function multicall(bytes[] data) returns (bytes[])",
+  "function delegateForUserDecryption(address delegate, address contractAddress, uint64 expirationDate)",
+  "function revokeDelegationForUserDecryption(address delegate, address contractAddress)",
+]);
+
+/** OpenZeppelin confidential-contracts 0.3.1 to 0.5.3, interfaces/IERC7984.sol:14,17. euint64 is a bytes32 handle. */
+export const TOKEN_ABI_V1 = parseAbi([
+  "event ConfidentialTransfer(address indexed from, address indexed to, bytes32 indexed amount)",
+  "event OperatorSet(address indexed holder, address indexed operator, uint48 until)",
+  "function isOperator(address holder, address spender) view returns (bool)",
+]);
+
+/** OpenZeppelin master at bc5919b, interfaces/IERC7984.sol:15,18,47. A limit of ~0 means "no limit" (ERC7984.sol:49). */
+export const TOKEN_ABI_V2 = parseAbi([
+  "event ConfidentialTransfer(address indexed from, address indexed to, bytes32 amount, bytes32 indexed memo)",
+  "event OperatorSet(address indexed holder, address indexed operator, uint48 until, bytes32 limit)",
+  "function isOperator(address holder, address spender) view returns (bool, bytes32)",
+]);
+
+export const TOKEN_ABI = parseAbi([
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function confidentialBalanceOf(address account) view returns (bytes32)",
+  "function underlying() view returns (address)",
+]);
+
+const sel = (abi: readonly unknown[], name: string): Hex =>
+  toEventSelector((abi as { type: string; name?: string }[]).find((x) => x.type === "event" && x.name === name) as never);
+
+export const TOPIC = {
+  ALLOWED: sel(ACL_ABI, "Allowed"),
+  ALLOWED_FOR_DECRYPTION: sel(ACL_ABI, "AllowedForDecryption"),
+  DELEGATED: sel(ACL_ABI, "DelegatedForUserDecryption"),
+  REVOKED: sel(ACL_ABI, "RevokedDelegationForUserDecryption"),
+  UPGRADED: sel(ACL_ABI, "Upgraded"),
+  TRANSFER_V1: sel(TOKEN_ABI_V1, "ConfidentialTransfer"),
+  TRANSFER_V2: sel(TOKEN_ABI_V2, "ConfidentialTransfer"),
+  OPERATOR_V1: sel(TOKEN_ABI_V1, "OperatorSet"),
+  OPERATOR_V2: sel(TOKEN_ABI_V2, "OperatorSet"),
+} as const;
+
+export const UNLIMITED: Hex = `0x${"f".repeat(64)}`;
+
+export type TokenEvent =
+  | { kind: "transfer"; layout: 1 | 2; from: Address; to: Address; amount: Hex; memo: Hex | null }
+  | { kind: "operator"; layout: 1 | 2; holder: Address; operator: Address; until: number; limit: Hex | null };
+
+/**
+ * Decode a token log. The two layouts have different topic0 values, so the layout is read from the log itself.
+ * `limit` is null when the operator has no limit (layout 1, or the ~0 marker in layout 2).
+ * Returns null for any other event; throws if a known event does not decode.
+ */
+export function decodeTokenLog(l: Pick<RawLog, "topics" | "data">): TokenEvent | null {
+  const t0 = l.topics[0];
+  const layout = t0 === TOPIC.TRANSFER_V1 || t0 === TOPIC.OPERATOR_V1 ? 1 : t0 === TOPIC.TRANSFER_V2 || t0 === TOPIC.OPERATOR_V2 ? 2 : null;
+  if (layout === null) return null;
+  const topics = l.topics as [Hex, ...Hex[]];
+  if (layout === 1) {
+    const d = decodeEventLog({ abi: TOKEN_ABI_V1, topics, data: l.data, strict: true });
+    return d.eventName === "ConfidentialTransfer"
+      ? { kind: "transfer", layout, from: d.args.from, to: d.args.to, amount: d.args.amount, memo: null }
+      : { kind: "operator", layout, holder: d.args.holder, operator: d.args.operator, until: d.args.until, limit: null };
+  }
+  const d = decodeEventLog({ abi: TOKEN_ABI_V2, topics, data: l.data, strict: true });
+  return d.eventName === "ConfidentialTransfer"
+    ? { kind: "transfer", layout, from: d.args.from, to: d.args.to, amount: d.args.amount, memo: d.args.memo }
+    : { kind: "operator", layout, holder: d.args.holder, operator: d.args.operator, until: d.args.until, limit: d.args.limit === UNLIMITED ? null : d.args.limit };
+}
+
+/** Decode an ACL log. Throws on an unknown topic: an event we do not understand must never be skipped silently. */
+export function decodeAclLog(l: Pick<RawLog, "topics" | "data">) {
+  return decodeEventLog({ abi: ACL_ABI, topics: l.topics as [Hex, ...Hex[]], data: l.data, strict: true });
+}

@@ -1,0 +1,73 @@
+{
+  "chainId": 97,
+  "block": "149939184",
+  "acl": {
+    "address": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+    "version": "ACL v0.5.0",
+    "implementation": "0x6f0148bfe0c2591cba9b2a4629cb478821ee9165",
+    "paused": false,
+    "wildcard": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
+    "wildcardMatches": true,
+    "executor": "0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08",
+    "executorMatches": true
+  },
+  "hcuLimit": {
+    "address": "0x7bDfa66E82659de3e47C6bc69E97B82f7142441E",
+    "implementation": "0x420e8c868e8b304807e3aee3c78b08c07acf0d58",
+    "version": "HCULimit v0.5.0",
+    "maxDepthPerTx": 5000000,
+    "maxPerTx": 20000000,
+    "capPerBlock": 281474976710655
+  },
+  "executor": {
+    "version": "FHEVMExecutor v0.6.0",
+    "implementation": "0xe2a3b0d4b711972af0bdf7c922843c6bb85ac784"
+  },
+  "kmsVerifierCodeBytes": 170,
+  "registryCodeBytes": 176,
+  "tokens": {
+    "cUSDCMock": {
+      "address": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "name": "Confidential USDC (Mock)",
+      "symbol": "cUSDCMock",
+      "decimals": 6,
+      "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+      "implementation": "0xc2200ccdb8900a7678f0223528536332c2496795"
+    },
+    "USDCMock": {
+      "address": "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
+      "name": "USD Coin (Mock)",
+      "symbol": "USDCMock",
+      "decimals": 6,
+      "underlying": {
+        "error": "The contract function \"underlying\" reverted."
+      },
+      "implementation": null
+    }
+  },
+  "recentLogs": {
+    "fromBlock": "149930184",
+    "toBlock": "149939184",
+    "aclDecoded": 1656,
+    "aclEvents": {
+      "Allowed": 1541,
+      "AllowedForDecryption": 109,
+      "DelegatedForUserDecryption": 6
+    },
+    "cUSDCMockEvents": {
+      "transfer layout 1": 74,
+      "other 0xcda691c81d2fd787d8c209adb4ae8b138f857d7575adf7669195ed05482e701b": 9,
+      "operator layout 1": 5
+    },
+    "sampleAllowed": {
+      "tx": "0x9883728a7631892e8ddfcb032fb7cd357dae5a68b76c35fb8cf9c259215a794e",
+      "topics": 3,
+      "dataBytes": 32
+    },
+    "sampleTransfer": {
+      "tx": "0xe29697c5f63bc7505da8768142a5c11c349ba88ee28c19ca7678cf2968ffc97a",
+      "topics": 4,
+      "dataBytes": 0
+    }
+  }
+}

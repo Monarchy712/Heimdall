@@ -1,0 +1,28 @@
+{
+  "name": "heimdall-fhe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "See who can see: who can move your ERC-7984 confidential tokens, and who can read your encrypted amounts.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "heimdall": "tsx cli/index.ts",
+    "test": "vitest run",
+    "lint": "tsc --noEmit",
+    "test:sol": "forge test"
+  },
+  "dependencies": {
+    "@zama-fhe/sdk": "3.10.0",
+    "commander": "15.1.0",
+    "viem": "2.58.15"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
