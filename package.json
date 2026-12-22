@@ -14,7 +14,7 @@
     "lint": "tsc --noEmit",
     "test:sol": "forge test",
     "build:web": "vite build --config web/vite.app.config.ts",
-    "preview:web": "npm run build:web && npm run heimdall -- site data --out dist/site && tsx web/serve.ts",
+    "preview:web": "npm run build:web && npm run heimdall -- site data --out dist/site --no-update && tsx web/serve.ts",
     "test:web": "npm run build:web && vitest run --config vitest.web.config.ts"
   },
   "dependencies": {

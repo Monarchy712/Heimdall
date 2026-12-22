@@ -38,11 +38,13 @@ npm run heimdall -- scan 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
 npm run heimdall -- fix plan 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
 ```
 
-To see the web page on your own computer:
+To see the web page on your own computer, with the history saved in this repository:
 
 ```bash
 npm run preview:web
 ```
+
+It prints the address to open. If this history is more than a day old, the page says so and shows the state of that time. The [live site](https://monarchy712.github.io/Heimdall/) gets new events every hour.
 
 ## How it works
 

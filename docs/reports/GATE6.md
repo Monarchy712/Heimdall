@@ -218,6 +218,14 @@ Three addresses had few independent checkpoints: the free requests of thirdweb a
 
 **The whole history** (224,758 events) was compared with a provider that did not build it: 0 different (`data/confirmed.json`).
 
+## Part E: what the clean clone found
+
+The clone was made on another path, in a folder whose name has a space. It found three mistakes that this computer's own folder had hidden. All are fixed and have a test:
+
+1. **The page could not be built in a folder with a space in its name.** Two settings used the address of a file instead of its path (`pure.test.ts`).
+2. **A new test treasury made `npm test` fail** until the history was brought up to date, and so did a permission that you end on it. Everybody who follows the README would have met this. Now `seed check` says what to do, and used treasuries are checked as they were made (`seed.test.ts`).
+3. **The search for keys raised a false alarm** for the link to our contract on Sourcify, and for two invented links in a test. The rule is now more exact, and still finds a token next to an address (`build-check.test.ts`). **No secret was found** in any version of any file.
+
 ## Test results
 
 ```
