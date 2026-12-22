@@ -192,27 +192,37 @@ export interface Result {
   plan: Plan;
   state: State;
   meta: Meta;
+  /** the block up to which every event was read */
   asOf: { block: number; timestamp: number };
+  /** the time at which permissions are judged: that block's, or a later one if the chain was asked later */
+  now: number;
 }
-/** `extra`: events of the holder's own transactions that are in a block but not in `fresh` yet. */
-export function result(s: Saved, fresh: Fresh | null, extra: { logs: SlimLog[]; block: number; timestamp: number } | null = null): Result {
-  const logs = mergeLogs(mergeLogs(mergeLogs(s.file?.logs ?? [], s.delegations), fresh?.logs ?? []), extra?.logs ?? []);
+/** Events of the holder's own transactions, which are in a block but may not be in `fresh` yet. */
+export interface Own {
+  logs: SlimLog[];
+  block: number;
+  timestamp: number;
+}
+export function result(s: Saved, fresh: Fresh | null, own: Own | null = null, later = 0): Result {
+  const logs = mergeLogs(mergeLogs(mergeLogs(s.file?.logs ?? [], s.delegations), fresh?.logs ?? []), own?.logs ?? []);
   const base = fresh ?? { block: s.index.asOf.block, timestamp: s.index.asOf.timestamp };
-  const asOf = extra && extra.block > base.block ? { block: extra.block, timestamp: extra.timestamp } : { block: base.block, timestamp: base.timestamp };
-  const state = reduce(logs.map(toEvent), asOf.block);
+  const asOf = { block: base.block, timestamp: base.timestamp };
+  const now = Math.max(asOf.timestamp, own?.timestamp ?? 0, later);
+  const state = reduce(logs.map(toEvent), Math.max(asOf.block, own?.block ?? 0));
   const p = state.problems[0];
   if (p) throw new HistoryProblem(`the event list is not a possible history: ${p.event}: ${p.detail}`);
   const named = addressesNamed(logs);
   const tokens = Object.fromEntries(Object.entries(s.tokens).filter(([a]) => named.has(a as Addr)));
   const meta: Meta = { contracts: [...new Set([...(s.file?.meta.contracts ?? []), ...Object.keys(tokens), ...(fresh?.meta.contracts ?? [])])] as Addr[], tokens: { ...fresh?.meta.tokens, ...tokens, ...s.file?.meta.tokens } };
-  const map = exposure(state, s.holder, asOf.timestamp, meta, fresh?.unsure);
-  return { map, plan: fixPlan(map), state, meta, asOf };
+  const map = exposure(state, s.holder, now, meta, fresh?.unsure);
+  return { map, plan: fixPlan(map), state, meta, asOf, now };
 }
 
 /** What the chain itself says about the findings on screen, from a provider that did not build the saved history. */
 export interface Check {
   by: string;
   block: number;
+  timestamp: number;
   /** by finding: does the chain agree? null: the contract did not answer */
   findings: Record<string, boolean | null>;
   /** is the newest balance in the history the one that the token has now? If not, a payment is missing */
@@ -240,6 +250,7 @@ export async function checkNow(r: Result, p: Provider, last = true): Promise<Che
   return {
     by: p.name,
     block,
+    timestamp: Number(header.timestamp),
     findings,
     balances: held.map((t, i) => ({ token: t, symbol: r.meta.tokens[t]?.symbol || t, same: balances[i] === null ? null : low(balances[i] as string) === latestBalance.get(t) })),
     registry: pairs && pairs.filter((x) => x.isValid).map((x) => low(x.confidentialTokenAddress)),
@@ -251,6 +262,7 @@ export interface View extends Result {
   /** loading: the new events are on their way; then either `fresh` is set or `stale` says why not */
   phase: "saved" | "current" | "stale";
   fresh: Fresh | null;
+  own: Own | null;
   stale: { text: string; failed: { provider: string; why: string }[] } | null;
   check: Check | null;
   /** providers that failed on the way to a result, also when another one worked */
@@ -264,7 +276,7 @@ const why = (e: unknown) => {
 /** The whole way from an address to a checked result. `show` is called with every state worth showing. */
 export async function load(input: string, get: GetJson, providers: { events: Provider[]; views: Provider[] }, show: (v: View) => void = () => {}, clock?: () => number, onProgress?: (done: number, of: number) => void): Promise<View> {
   const saved = await loadSaved(parseAddress(input), get);
-  let view: View = { saved, ...result(saved, null), phase: "saved", fresh: null, stale: null, check: null, failed: [] };
+  let view: View = { saved, ...result(saved, null), phase: "saved", fresh: null, own: null, stale: null, check: null, failed: [] };
   show(view);
   view = await refresh(view, providers, clock, onProgress);
   show(view);
@@ -274,6 +286,14 @@ export async function load(input: string, get: GetJson, providers: { events: Pro
   return view;
 }
 
+/** The same view with more of the holder's own events, or at a later time. What was added before stays. */
+export function extend(v: View, more: Own | null, later = 0): View {
+  const own = more && v.own ? { logs: mergeLogs(v.own.logs, more.logs), block: Math.max(v.own.block, more.block), timestamp: Math.max(v.own.timestamp, more.timestamp) } : (more ?? v.own);
+  return { ...v, own, ...result(v.saved, v.fresh, own, Math.max(v.now, later)) };
+}
+/** Are the events of this block, or the holder's own transaction in it, part of the view? */
+export const covers = (v: View, block: number) => Math.max(v.asOf.block, v.own?.block ?? 0) >= block;
+
 /** Read the new events with the first provider that can. */
 export async function refresh(v: View, providers: { events: Provider[] }, clock?: () => number, onProgress?: (done: number, of: number) => void): Promise<View> {
   const failed: { provider: string; why: string }[] = [];
@@ -281,7 +301,7 @@ export async function refresh(v: View, providers: { events: Provider[] }, clock?
   for (const p of providers.events) {
     try {
       const fresh = await loadFresh(v.saved, p, clock, onProgress, p === providers.events.at(-1));
-      return { ...v, ...result(v.saved, fresh), fresh, phase: "current", stale: null, check: null, failed: failed.map((f) => ({ ...f, for: "new events" })) };
+      return { ...v, ...result(v.saved, fresh, v.own), fresh, phase: "current", stale: null, check: null, failed: failed.map((f) => ({ ...f, for: "new events" })) };
     } catch (e) {
       if (e instanceof TooOld) old = true;
       failed.push({ provider: p.name, why: why(e) });
@@ -298,7 +318,11 @@ export async function recheck(v: View, views: Provider[]): Promise<View> {
   const others = views.filter((x) => !v.saved.index.builtFrom.includes(x.name) && x.name !== v.fresh?.by);
   for (const p of others) {
     try {
-      return { ...v, check: await checkNow(v, p, p === others.at(-1)), failed };
+      const check = await checkNow(v, p, p === others.at(-1));
+      // A permission can run out between the page's block and this answer. Then it is over, and nothing contradicts it.
+      const now = extend(v, null, check.timestamp);
+      const left = new Set(now.plan.findings.map((f) => f.id));
+      return { ...now, check: { ...check, findings: Object.fromEntries(Object.entries(check.findings).filter(([id]) => left.has(id))) }, failed };
     } catch (e) {
       failed.push({ provider: p.name, for: "the check", why: why(e) });
     }

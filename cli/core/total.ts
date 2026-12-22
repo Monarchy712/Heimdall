@@ -67,7 +67,7 @@ export interface TotalCheck extends DisclosureCheck {
  * holder than the history knows. A payment is missing then, and "complete" could be wrong.
  */
 export async function checkTotal(d: Disclosure, view: View, views: Provider[]): Promise<TotalCheck | null> {
-  if (view.phase !== "current" && view.asOf.block < d.lastBlock) return null;
+  if (view.asOf.block < d.lastBlock) return null;
   if (view.check?.balances.some((b) => b.token === d.token && b.same === false)) return null;
   const time = (b: number) => firstAnswer(views, async (rpc) => Number((await rpc.getBlockHeader(BigInt(b))).timestamp));
   const over = await blocksAt(expiriesToDate(view.state, d, view.asOf.timestamp), time, Number(CHAIN.aclDeployBlock), view.asOf.block, 15);

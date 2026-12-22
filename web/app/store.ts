@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from "preact/hooks";
-import { load, LoadError, recheck, refresh, result, type View } from "../../cli/core/load.js";
+import { extend, load, LoadError, recheck, refresh, type Own, type View } from "../../cli/core/load.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import { TOKEN_TOPICS, type SlimLog } from "../../cli/lib/slim.js";
 import { getJson, parseRoute, PROVIDERS, type Route } from "./site.js";
@@ -73,12 +73,18 @@ export async function update(): Promise<void> {
   put({ view: next, busy: false });
 }
 /** Put the events of the holder's own confirmed transaction on screen at once (P5-D3). */
-export function addEvents(extra: { logs: SlimLog[]; block: number; timestamp: number }): View | null {
+export function addEvents(more: Own): void {
   const { view } = treasury.value;
-  if (!view) return null;
+  if (!view) return;
   // A receipt also holds events of other contracts, such as Zama's executor. The history is made of these two kinds only.
-  const logs = extra.logs.filter((l) => l[4].toLowerCase() === CHAIN.acl.toLowerCase() || TOKEN_TOPICS.includes(l[5][0]!));
-  const next: View = { ...view, ...result(view.saved, view.fresh, { ...extra, logs }) };
+  const logs = more.logs.filter((l) => l[4].toLowerCase() === CHAIN.acl.toLowerCase() || TOKEN_TOPICS.includes(l[5][0]!));
+  let next: View;
+  try {
+    next = extend(view, { logs, block: more.block, timestamp: more.timestamp });
+  } catch (e) {
+    // These events do not fit to what this page has read before, so something is missing here: read it again.
+    console.warn(e);
+    return void update();
+  }
   treasury.set({ ...treasury.value, view: next });
-  return next;
 }

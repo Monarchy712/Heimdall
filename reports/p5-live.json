@@ -1,0 +1,169 @@
+{
+  "chrome": {
+    "browser": "Chrome/159.0.8154.112",
+    "treasury": {
+      "name": "RECORDING_4",
+      "address": "0xd38ee48Ea1921f1F71fc8F85B46cEb6f0E67448D",
+      "note": "seeded demo"
+    },
+    "at": "2026-12-22T17:03:11.238Z",
+    "steps": {
+      "the page checks the treasury": {
+        "seconds": 3.527,
+        "headline": "5 permissions you can end now"
+      },
+      "the delegate reads one payment": {
+        "seconds": 7.422,
+        "payment": "0x6cac9a346600d9b59b1b6d1a4b7db5e898b6181fc506a7050ff9885cb93697cb",
+        "rightAmount": true,
+        "signatures": 1,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the holder ends the delegate's access": {
+        "seconds": 5.064,
+        "tx": "0xe999b44e21ca485c5b9e0b5720e6c98b6eeb2dff6c8ca2e459e003f5687df1be",
+        "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+        "clickToConfirmed": 4.984,
+        "confirmedBy": "BNB Chain's public node",
+        "still": "This permission is over, and we found no other way in which 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known."
+      },
+      "the delegate is refused on another payment": {
+        "seconds": 0.51,
+        "payment": "0x1371abe6d0108e16088a945c7f00a5e14bf3ce561d3a198e0794e1ef2fc02a0d",
+        "says": "Refused by the SDK's check of the access list",
+        "amountShown": false
+      },
+      "the overview changes without a reload": {
+        "seconds": 0.123,
+        "before": "5 permissions you can end now",
+        "after": "4 permissions you can end now",
+        "reloaded": false
+      },
+      "a total for an auditor who knows a payment is refused": {
+        "seconds": 1.775,
+        "says": [
+          "This total would give too much away, or be wrong",
+          "The auditor can read 1 of the 8 payments in this total directly, which cannot be undone. 1 payment in this total is public. Whoever knows some of the payments can subtract them from the total.",
+          "The 6 payments since block 149,996,456 are safe: this auditor never had access to them.",
+          "Use the period since then"
+        ]
+      },
+      "the holder discloses a total": {
+        "seconds": 5.458,
+        "txs": [
+          "0x38eabfe5930568303a8f41e8220908f3d75570b0bf6271d58bb858b9b741de19"
+        ],
+        "clickToDone": 5.219,
+        "periodSinceWasOffered": true,
+        "link": "#/total/0x1aa5af7cf5b5f083d06fee35f062571f86f26b88/14"
+      },
+      "the auditor opens the link, connects and reads the total": {
+        "seconds": 11.593,
+        "verdict": "COMPLETE: the total holds all 6 payments received by this address in cUSDCMock in this period, and nothing else.",
+        "payments": 6,
+        "rightTotal": true,
+        "clickToRead": 6.85,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the auditor is refused on a single payment": {
+        "seconds": 0.525,
+        "payment": "0xee87b9b7c1fc4d91be199af47495dc55e922e19b50020d416592e08f5fc7bace",
+        "says": "Refused by the SDK's check of the access list"
+      }
+    },
+    "console": [],
+    "secondsInAll": 36.145
+  },
+  "firefox": {
+    "browser": "firefox/162.0",
+    "treasury": {
+      "name": "RECORDING_4",
+      "address": "0xd38ee48Ea1921f1F71fc8F85B46cEb6f0E67448D",
+      "note": "seeded demo"
+    },
+    "at": "2026-12-22T17:02:16.226Z",
+    "steps": {
+      "the page checks the treasury": {
+        "seconds": 5.446,
+        "headline": "6 permissions you can end now"
+      },
+      "the delegate reads one payment": {
+        "seconds": 8.745,
+        "payment": "0x6cac9a346600d9b59b1b6d1a4b7db5e898b6181fc506a7050ff9885cb93697cb",
+        "rightAmount": true,
+        "signatures": 1,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the holder ends the delegate's access": {
+        "seconds": 6.854,
+        "tx": "0x51352c62e4ecf8eea0bfd62c7cf848131f13609aa8fbf335f58b262db0454460",
+        "account": "0x97982917404438d0EB7DEE84dd9DDD556f5204Ed",
+        "clickToConfirmed": 6.774,
+        "confirmedBy": "BNB Chain's public node",
+        "still": "This permission is over, and we found no other way in which 0x97982917404438d0EB7DEE84dd9DDD556f5204Ed can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known."
+      },
+      "the delegate is refused on another payment": {
+        "seconds": 0.644,
+        "payment": "0x1371abe6d0108e16088a945c7f00a5e14bf3ce561d3a198e0794e1ef2fc02a0d",
+        "says": "Refused by the SDK's check of the access list",
+        "amountShown": false
+      },
+      "the overview changes without a reload": {
+        "seconds": 0.039,
+        "before": "6 permissions you can end now",
+        "after": "5 permissions you can end now",
+        "reloaded": false
+      },
+      "a total for an auditor who knows a payment is refused": {
+        "seconds": 2.65,
+        "says": [
+          "This total would give too much away, or be wrong",
+          "The auditor can read 1 of the 8 payments in this total directly, which cannot be undone. 1 payment in this total is public. Whoever knows some of the payments can subtract them from the total.",
+          "The 6 payments since block 149,996,456 are safe: this auditor never had access to them.",
+          "Use the period since then"
+        ]
+      },
+      "the holder discloses a total": {
+        "seconds": 9.071,
+        "txs": [
+          "0x50a6d41b91db71d31a58704bf977e6f3dba98ff05d59397997db7ea53a378f99",
+          "0x00efeaebe11abae51c02b564821168f3b2aec87cee0a0f6c241e6464da8bae95"
+        ],
+        "clickToDone": 8.519,
+        "periodSinceWasOffered": true,
+        "link": "#/total/0x1aa5af7cf5b5f083d06fee35f062571f86f26b88/13"
+      },
+      "the auditor opens the link, connects and reads the total": {
+        "seconds": 11.909,
+        "verdict": "COMPLETE: the total holds all 6 payments received by this address in cUSDCMock in this period, and nothing else.",
+        "payments": 6,
+        "rightTotal": true,
+        "clickToRead": 7.123,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the auditor is refused on a single payment": {
+        "seconds": 0.873,
+        "payment": "0xee87b9b7c1fc4d91be199af47495dc55e922e19b50020d416592e08f5fc7bace",
+        "says": "Refused by the SDK's check of the access list"
+      }
+    },
+    "console": [],
+    "secondsInAll": 46.719
+  }
+}

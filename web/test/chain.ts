@@ -42,6 +42,8 @@ export type Failure = "down" | "busy" | "hole" | "lies" | "mute";
 export class MockChain {
   head: number;
   fate: Fate = "mined";
+  /** receipts hold an event that cannot follow the ones before it */
+  badReceipts = false;
   /** test BNB of every wallet, in wei */
   balance = 10n ** 16n;
   failures = new Map<PublicRpc, Failure>();
@@ -186,7 +188,7 @@ export class MockChain {
         if (t && t.block === null) return null;
         const events = this.world.events.filter((e) => e.hash === p[0]);
         if (!t && !events.length) return null;
-        return { transactionHash: p[0], status: !t || t.ok ? "0x1" : "0x0", blockNumber: hex(t?.block ?? events[0]!.block), from: t?.from ?? A("0"), to: t?.to ?? null, logs: [...events.map(encode), ...this.totals.filter((l) => l[3] === p[0])].map(raw) };
+        return { transactionHash: p[0], status: !t || t.ok ? "0x1" : "0x0", blockNumber: hex(t?.block ?? events[0]!.block), from: t?.from ?? A("0"), to: t?.to ?? null, logs: [...events.map((e) => encode(this.badReceipts && e.kind === "revoke" ? { ...e, counter: e.counter + 5n } : e)), ...this.totals.filter((l) => l[3] === p[0])].map(raw) };
       }
       default:
         throw new Error(`the mock provider does not support ${method}`);

@@ -1,5 +1,6 @@
 import type { Scope } from "../../cli/core/calls.js";
 import { low } from "../../cli/core/events.js";
+import { covers } from "../../cli/core/load.js";
 import type { Pending } from "../../cli/core/send.js";
 import { loadDisclosures, resumeTotal, sendTotal, type Disclosures, type TotalStep } from "../../cli/core/total.js";
 import type { Hex } from "../../cli/lib/rpc.js";
@@ -37,7 +38,7 @@ function finish(holder: string, s: TotalStep): void {
   const { list } = totals.value;
   if (list) totals.set({ ...totals.value, list: { ...list, logs: mergeLogs(list.logs, s.logs.filter((l) => low(l[4]) === s.contract)) } });
   const { view } = treasury.value;
-  if (view?.phase === "current" && low(view.map.holder) === low(holder) && view.asOf.block < s.block) addEvents(s);
+  if (view?.phase === "current" && low(view.map.holder) === low(holder) && !covers(view, s.block)) addEvents(s);
 }
 export async function startDisclosure(holder: string, scope: Scope, amounts: Hex[]): Promise<void> {
   if (sending(job.value)) return;

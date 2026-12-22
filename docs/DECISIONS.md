@@ -159,3 +159,17 @@
   3. A fix is reported as ended only after a provider that did not build the tape says so at the receipt's block or later, and a new scan no longer has the finding. If none answers, the result is NOT CONFIRMED, exit 3.
   4. The report never says "fixed" about an account. It says that this permission is over, lists every other way the account still has, and says that amounts already decrypted stay known.
 - **Consequences:** Live, a former delegate was refused 2.5 to 2.8 s after the click by the SDK and 4.2 to 4.9 s by the relayer (`reports/p4-fix.json`).
+
+## ADR-016 How the web page sends, reads amounts, and discloses
+- **Date:** 2026-12-22. **Status:** Accepted
+- **Sending** (`cli/core/send.ts`):
+  1. The wallet's account and network are read twice, before and after the checks, because a person can change them in between.
+  2. A total is first tried with a view call. If the contract would refuse it, its reason is shown before the wallet opens. A fix is checked against the chain's present state by `refuseFix`.
+  3. The page follows the transaction by its hash and its number: pending, slow, dropped, replaced, reverted. Public data about it stays in the browser until it is decided, so that a reload loses nothing.
+  4. The events of the holder's own transactions are added to what is on screen, and they stay there until the page has read those blocks itself. They do not move "up to block X", because other events up to there were not read.
+  5. If such events do not fit to the history, the page reads the history again.
+- **A permission can run out while it is being checked.** The check answers for a later block than the page's. The page then judges all permissions at that later time, so an expiry is not shown as a contradiction (found with Firefox and a real treasury).
+- **Reading amounts** (`web/app/read.ts`): the SDK stores decrypted values under keys that begin with `zama:decrypt`. The page gives it a store that refuses these keys. The SDK is loaded only at the first read, so the start page stays small.
+- **Totals:** the choice of payments moved from the command line to `cli/core/choose.ts`, and both use it. The page sends at most 100 payments in one total. It waits for 2 confirmations before the total, because the contract must see the access given just before.
+- **The auditor's page gives no verdict without a whole history.** If the history ends before the period does, or if the token knows a newer balance of the holder than the history, it says NOT CHECKED.
+- **Practice mode** gives the permission to the last 20 bytes of the hash of a sentence. An address is the end of the hash of a public key, so nobody has a key for it. It ends by itself after one hour.

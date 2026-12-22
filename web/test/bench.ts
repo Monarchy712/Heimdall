@@ -46,6 +46,74 @@ export interface Options {
   onRequest?: (r: HTTPRequest, chain: MockChain) => Promise<boolean>;
 }
 
+/** What a person does with a page: read it, click, go somewhere. */
+export function drive(page: Page, url: string, problems: string[] = []): Pick<Visit, "text" | "sees" | "click" | "go"> {
+  const text = () => page.evaluate(() => document.body.innerText);
+  return {
+    text,
+    async sees(t, ms = 8_000) {
+      const until = Date.now() + ms;
+      for (;;) {
+        const now = await text().catch(() => "");
+        if (typeof t === "string" ? now.includes(t) : t.test(now)) return;
+        if (Date.now() > until) throw new Error(`the page never showed ${String(t)}. It shows:\n${now.slice(0, 1_800)}\n${problems.join("\n")}`);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    },
+    async click(name) {
+      const until = Date.now() + 6_000;
+      for (;;) {
+        const hit = await page.evaluateHandle(
+          (source: string, isRegex: boolean) => {
+            const want = isRegex ? new RegExp(source) : null;
+            return [...document.querySelectorAll<HTMLElement>("button:not(:disabled), a, summary")].find((e) => (want ? want.test(e.innerText) || want.test(e.getAttribute("aria-label") ?? "") : e.innerText.trim() === source)) ?? null;
+          },
+          typeof name === "string" ? name : name.source,
+          typeof name !== "string",
+        );
+        const e = hit.asElement();
+        if (e) return void (await (e as any).click());
+        if (Date.now() > until) throw new Error(`there is no button ${String(name)}. The page shows:\n${(await text()).slice(0, 1_500)}`);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    },
+    go: async (route) => void (await page.goto(`${url}${route}`)),
+  };
+}
+/** Puts a wallet into the page that announces itself like an extension does (EIP-6963). `answer` runs outside the page, so the page never sees a key. */
+export async function installWallet(page: Page, answer: (method: string, params: any[]) => Promise<unknown>): Promise<void> {
+  await page.exposeFunction("__wallet", async (method: string, params: string) => {
+    try {
+      return JSON.stringify({ ok: (await answer(method, JSON.parse(params) as any[])) ?? null });
+    } catch (e) {
+      return JSON.stringify({ error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
+    }
+  });
+  await page.evaluateOnNewDocument(() => {
+    const listeners = new Map<string, Set<(x: unknown) => void>>();
+    const provider = {
+      request: async ({ method, params }: { method: string; params?: unknown }) => {
+        const r = JSON.parse(await (window as any).__wallet(method, JSON.stringify(params ?? [])));
+        if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.code });
+        return r.ok;
+      },
+      on: (e: string, f: (x: unknown) => void) => void (listeners.get(e) ?? listeners.set(e, new Set()).get(e)!).add(f),
+      removeListener: (e: string, f: (x: unknown) => void) => void listeners.get(e)?.delete(f),
+    };
+    (window as any).__emit = (e: string, v: unknown) => listeners.get(e)?.forEach((f) => f(v));
+    const detail = Object.freeze({ info: { uuid: "1", rdns: "test.wallet", name: "Test Wallet", icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" }, provider });
+    const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail }));
+    window.addEventListener("eip6963:requestProvider", announce);
+    announce();
+  });
+}
+/** Sign what a wallet gets with eth_signTypedData_v4. */
+export function signTyped(signer: { signTypedData: (o: never) => Promise<string> }, json: string): Promise<string> {
+  const { types, ...rest } = JSON.parse(json) as { types: Record<string, unknown> };
+  delete types.EIP712Domain;
+  return signer.signTypedData({ types, ...rest } as never);
+}
+
 const RELAYER = new URL(CHAIN.relayerUrl).host;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
@@ -67,38 +135,30 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
     if (o.scheme && kind === "chrome") await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: o.scheme }]);
     const w = o.wallet ?? null;
     if (w)
-      await page.exposeFunction("__wallet", async (method: string, params: string) => {
+      await installWallet(page, async (method, p) => {
         w.asked.push(method);
-        try {
-          const own = await w.answer?.(method, JSON.parse(params) as any[]);
-          if (own !== undefined) return JSON.stringify({ ok: own });
-          const p = JSON.parse(params) as any[];
-          switch (method) {
-            case "eth_requestAccounts":
-            case "eth_accounts":
-              return JSON.stringify({ ok: [w.account] });
-            case "eth_chainId":
-              return JSON.stringify({ ok: `0x${w.chainId.toString(16)}` });
-            case "wallet_switchEthereumChain":
-              w.chainId = Number(p[0].chainId);
-              return JSON.stringify({ ok: null });
-            case "eth_signTypedData_v4": {
-              const { types, ...rest } = JSON.parse(p[1]) as { types: Record<string, unknown> };
-              delete types.EIP712Domain;
-              return JSON.stringify({ ok: await w.signer!.signTypedData({ types, ...rest } as never) });
-            }
-            case "eth_sendTransaction":
-              if (Number(p[0].chainId) !== w.chainId) throw refusal(-32602, "Provided chainId must match the active chainId");
-              return JSON.stringify({ ok: o.chain.send(p[0].from, p[0].to, p[0].data) });
-            default:
-              throw refusal(4200, `no ${method}`);
-          }
-        } catch (e) {
-          return JSON.stringify({ error: { code: (e as { code?: number }).code ?? -32603, message: (e as Error).message } });
+        const own = await w.answer?.(method, p);
+        if (own !== undefined) return own;
+        switch (method) {
+          case "eth_requestAccounts":
+          case "eth_accounts":
+            return [w.account];
+          case "eth_chainId":
+            return `0x${w.chainId.toString(16)}`;
+          case "wallet_switchEthereumChain":
+            w.chainId = Number(p[0].chainId);
+            return null;
+          case "eth_signTypedData_v4":
+            return signTyped(w.signer!, p[1]);
+          case "eth_sendTransaction":
+            if (Number(p[0].chainId) !== w.chainId) throw refusal(-32602, "Provided chainId must match the active chainId");
+            return o.chain.send(p[0].from, p[0].to, p[0].data);
+          default:
+            throw refusal(4200, `no ${method}`);
         }
       });
     await page.evaluateOnNewDocument(
-      (now: number, speed: number, hasWallet: boolean) => {
+      (now: number, speed: number) => {
         const real = Date.now.bind(Date);
         const start = real();
         Date.now = () => now + (real() - start) * speed;
@@ -106,26 +166,9 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
           const later = window.setTimeout.bind(window);
           window.setTimeout = ((f: () => void, ms = 0, ...a: unknown[]) => later(f, ms / speed, ...a)) as typeof window.setTimeout;
         }
-        if (!hasWallet) return;
-        const listeners = new Map<string, Set<(x: unknown) => void>>();
-        const provider = {
-          request: async ({ method, params }: { method: string; params?: unknown }) => {
-            const r = JSON.parse(await (window as any).__wallet(method, JSON.stringify(params ?? [])));
-            if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.code });
-            return r.ok;
-          },
-          on: (e: string, f: (x: unknown) => void) => void (listeners.get(e) ?? listeners.set(e, new Set()).get(e)!).add(f),
-          removeListener: (e: string, f: (x: unknown) => void) => void listeners.get(e)?.delete(f),
-        };
-        (window as any).__emit = (e: string, v: unknown) => listeners.get(e)?.forEach((f) => f(v));
-        const detail = Object.freeze({ info: { uuid: "1", rdns: "test.wallet", name: "Test Wallet", icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" }, provider });
-        const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail }));
-        window.addEventListener("eip6963:requestProvider", announce);
-        announce();
       },
       NOW * 1000 - 10_000_000 + o.chain.head * 1000 + 3_000,
       o.speed ?? 1,
-      !!w,
     );
     /** One provider's HTTP answer. null: the connection fails. */
     const provide = async (host: string, post: string): Promise<{ status: number; body: string } | null> => {
@@ -185,41 +228,14 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
         if (!/closed|detached|not found|no such request/i.test(String(e))) problems.push(`bench: ${String(e).slice(0, 200)}`);
       });
     });
-    const text = () => page.evaluate(() => document.body.innerText);
+    const hand = drive(page, site.url, problems);
     const v: Visit = {
       page,
       chain: o.chain,
       wallet: w,
       problems,
       hosts,
-      text,
-      async sees(t, ms = 8_000) {
-        const until = Date.now() + ms;
-        for (;;) {
-          const now = await text().catch(() => "");
-          if (typeof t === "string" ? now.includes(t) : t.test(now)) return;
-          if (Date.now() > until) throw new Error(`the page never showed ${String(t)}. It shows:\n${now.slice(0, 1_800)}\n${problems.join("\n")}`);
-          await new Promise((r) => setTimeout(r, 50));
-        }
-      },
-      async click(name) {
-        const until = Date.now() + 6_000;
-        for (;;) {
-          const hit = await page.evaluateHandle(
-            (source: string, isRegex: boolean) => {
-              const want = isRegex ? new RegExp(source) : null;
-              return [...document.querySelectorAll<HTMLElement>("button:not(:disabled), a, summary")].find((e) => (want ? want.test(e.innerText) || want.test(e.getAttribute("aria-label") ?? "") : e.innerText.trim() === source)) ?? null;
-            },
-            typeof name === "string" ? name : name.source,
-            typeof name !== "string",
-          );
-          const e = hit.asElement();
-          if (e) return void (await (e as any).click());
-          if (Date.now() > until) throw new Error(`there is no button ${String(name)}. The page shows:\n${(await text()).slice(0, 1_500)}`);
-          await new Promise((r) => setTimeout(r, 50));
-        }
-      },
-      go: async (route) => void (await page.goto(`${site.url}${route}`)),
+      ...hand,
       emit: (event, value) => page.evaluate((e: string, x: string) => (window as any).__emit(e, JSON.parse(x)), event, JSON.stringify(value)),
       close: async () => {
         files.delete(context);

@@ -1,6 +1,6 @@
 import { afterText, type Finding } from "../../cli/core/fix.js";
 import { low } from "../../cli/core/events.js";
-import type { View } from "../../cli/core/load.js";
+import { covers, type View } from "../../cli/core/load.js";
 import { resumeFix, sendFix, type FixStep, type Pending, type Signer, type Tools } from "../../cli/core/send.js";
 import type { Hex } from "../../cli/lib/rpc.js";
 import { CHAIN } from "../../cli/lib/chains.js";
@@ -54,7 +54,7 @@ const same = (a: string, b: string) => low(a) === low(b);
 function apply(): void {
   const [f, t] = [fix.value, treasury.value];
   if (f?.step.step !== "ended" || !t.view || t.view.phase !== "current" || !same(t.view.map.holder, f.holder)) return;
-  if (!t.view.plan.findings.some((x) => x.id === f.finding.id) || t.view.asOf.block >= f.step.block) return;
+  if (!t.view.plan.findings.some((x) => x.id === f.finding.id) || covers(t.view, f.step.block)) return;
   if (f.step.logs.length) addEvents({ logs: f.step.logs, block: f.step.block, timestamp: f.step.timestamp });
   else if (!t.busy) void update();
 }

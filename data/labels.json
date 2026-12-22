@@ -1,4 +1,8 @@
 {
+  "0x05dada6256617a5327ffe30800a11bcd037fd088": {
+    "name": "Test reviewer 4",
+    "note": "our own test wallet"
+  },
   "0x13186472c9afe69f6f2397e391fbb60a1a2839ab": {
     "name": "Last year's auditor",
     "note": "seeded demo"
@@ -10,6 +14,10 @@
   "0x18dee32ff362be3355ed2b50a786cee8c4676739": {
     "name": "Support desk of the demoEUR token",
     "note": "seeded demo"
+  },
+  "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": {
+    "name": "Heimdall's ScopedDisclosure contract, version 2",
+    "note": "our own contract"
   },
   "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db": {
     "name": "Airdrop token",
@@ -75,6 +83,10 @@
     "name": "Showcase treasury",
     "note": "seeded demo"
   },
+  "0xb4a80382aac38cd6d80df9bafeefdd40c240a612": {
+    "name": "Test reviewer 3",
+    "note": "our own test wallet"
+  },
   "0xb89efdce7852a0ebddcd2421dc7c1d96a99353ee": {
     "name": "Payout app",
     "note": "seeded demo"
@@ -95,6 +107,10 @@
     "name": "demoGBP token, with operator limits",
     "note": "seeded demo"
   },
+  "0xd38ee48ea1921f1f71fc8f85b46ceb6f0e67448d": {
+    "name": "Recording treasury 4",
+    "note": "seeded demo"
+  },
   "0xe7784a26b887cf58c523b836c67d5330110bd40b": {
     "name": "Test holder of the live disclosures",
     "note": "our own test wallet"
@@ -103,16 +119,8 @@
     "name": "Test auditor of the live disclosures",
     "note": "our own test wallet"
   },
-  "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": {
-    "name": "Heimdall's ScopedDisclosure contract, version 2",
-    "note": "our own contract"
-  },
-  "0xb4a80382aac38cd6d80df9bafeefdd40c240a612": {
-    "name": "Test reviewer 3",
-    "note": "our own test wallet"
-  },
-  "0x05dada6256617a5327ffe30800a11bcd037fd088": {
-    "name": "Test reviewer 4",
-    "note": "our own test wallet"
+  "0xf91f772322f52a496481037d03fb0783dc521cb2": {
+    "name": "Recording treasury 3",
+    "note": "seeded demo"
   }
 }

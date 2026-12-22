@@ -90,7 +90,7 @@ export function Payments({ view }: { view: View }) {
   const [n, more] = useState(PAGE);
   const all = paymentsOf(view.state, view.map.holder);
   const mine = !!w && low(w.account) === low(view.map.holder);
-  const readable = w ? all.filter((p) => mayRead(view.state, w.account, p, view.asOf.timestamp)).length : 0;
+  const readable = w ? all.filter((p) => mayRead(view.state, w.account, p, view.now)).length : 0;
   return (
     <main id="main">
       <h1>{all.length ? plural(all.length, "payment") : "No payments yet"}</h1>

@@ -1,10 +1,11 @@
 import { getAddress } from "viem";
 import { describe, expect, it } from "vitest";
-import { load, loadSaved, MAX_GAP, parseAddress, result, type GetJson, type View } from "../core/load.js";
+import { covers, extend, load, loadSaved, MAX_GAP, parseAddress, refresh, type GetJson, type View } from "../core/load.js";
 import { overview } from "../core/overview.js";
 import { exposure } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
 import { clock, failing, hashOf, m, NEVER, node, NOW, siteOf, timeOf } from "./mocksite.js";
+import type { Ev } from "../core/events.js";
 import { A, encode, FOREVER, World } from "./world.js";
 
 const holder = A("holder");
@@ -160,16 +161,42 @@ describe("the check of what is on screen", () => {
   });
 });
 
-it("the overview changes at once with the events of the holder's own transaction (P5-D3)", async () => {
-  const v = await run(holder);
-  expect(overview(v.map, v.plan).canEnd).toBe(2);
-  const later = new World();
-  later.block = HEAD + 1;
-  const e = { kind: "revoke", block: HEAD + 2, tx: 0, log: 0, hash: hashOf(HEAD + 2), delegator: holder, delegate: A("bob"), contract: A("T"), counter: 2n, oldExpiry: FOREVER } as const;
-  const after = result(v.saved, v.fresh, { logs: [encode(e)], block: HEAD + 2, timestamp: timeOf(HEAD + 2) });
-  expect(after.map.delegates).toEqual([]);
-  expect(after.asOf.block).toBe(HEAD + 2);
-  expect(overview(after.map, after.plan).headline).toBe("1 permission you can end now");
+describe("the holder's own transactions (P5-D3)", () => {
+  const own = (n: number, e: object) => ({ logs: [encode({ block: HEAD + n, tx: 0, log: 0, hash: hashOf(HEAD + n), ...e } as Ev)], block: HEAD + n, timestamp: timeOf(HEAD + n) });
+  const endDelegate = own(2, { kind: "revoke", delegator: holder, delegate: A("bob"), contract: A("T"), counter: 2n, oldExpiry: FOREVER });
+  it("change the overview at once", async () => {
+    const v = await run(holder);
+    expect(overview(v.map, v.plan).canEnd).toBe(2);
+    const after = extend(v, endDelegate);
+    expect(after.map.delegates).toEqual([]);
+    expect(overview(after.map, after.plan).headline).toBe("1 permission you can end now");
+    expect(covers(v, HEAD + 2)).toBe(false);
+    expect(covers(after, HEAD + 2)).toBe(true);
+  });
+  it("a second one does not bring back what the first one ended, and neither does reading the newest events again", async () => {
+    const endObserver = own(5, { kind: "observer", token: A("T"), account: holder, previous: A("watcher"), current: A("0") });
+    const v = extend(extend(await run(holder), endDelegate), endObserver);
+    expect(overview(v.map, v.plan).headline).toBe("Nothing left for you to end");
+    const again = await refresh(v, { events: [node("a", w, HEAD)] }, clock(HEAD)); // this node is still behind
+    expect(overview(again.map, again.plan).headline).toBe("Nothing left for you to end");
+  });
+  it("do not stretch what was read: events of others up to that block are still unknown", async () => {
+    expect(extend(await run(holder), endDelegate).asOf.block).toBe(HEAD);
+  });
+});
+
+it("a permission that runs out before the check is over by then, and no contradiction", async () => {
+  const x = new World().transfer("T", "payer", "short", "s1");
+  const cut = x.block + 1;
+  x.block += 2;
+  x.tx((t) => t.operator("T", "short", "app", timeOf(x.block + 6)));
+  const head = x.block + 2;
+  const go = (checkedAt: number) => load(A("short"), siteOf(x, cut), { events: [node("a", x, head)], views: [node("b", x, checkedAt)] }, undefined, clock(head));
+  const before = await go(head);
+  expect([before.map.canMove.length, Object.values(before.check!.findings)]).toEqual([1, [true]]);
+  const after = await go(head + 20);
+  expect([after.map.canMove.length, Object.values(after.check!.findings)]).toEqual([0, []]);
+  expect(after.asOf.block).toBe(head);
 });
 
 describe("the groups of the overview (P5-C3)", () => {

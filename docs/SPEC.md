@@ -83,6 +83,30 @@ A holder shows an auditor the total of some payments, and none of the payments.
 - **Balances can give a payment away.** Someone who can read the balance before and after a payment knows the payment. `create` and `check` treat such payments as known.
 - **An unfinished disclosure blocks its amounts** for that auditor until it is finished with `--resume` or cancelled.
 
+## Web app
+A static page for a treasurer. It uses `cli/core` for every result and has no second copy of any rule. BNB Chain testnet only.
+
+| Screen | What it does |
+|---|---|
+| Start | paste an address, connect a wallet, open the demo treasury, or practise |
+| Overview | first what can be ended now, then who can move tokens, who can read new payments, and who keeps past amounts for good |
+| Permission | what this account can do, why, the proving transaction, what helps, and one button to end it |
+| Payments | who paid whom and when, with "encrypted" in place of each amount; "Read amount" for the connected wallet, as the holder or as a delegate |
+| Disclose a total | auditor, token, days, public label; refuses what would give a payment away, and offers the period since the auditor's access ended |
+| A disclosed total | for the auditor, from a link: COMPLETE or what is missing, then "Read total" |
+| Practice | the visitor gives one harmless permission, finds it and ends it |
+| About this data | where the data comes from, what was checked and what was not, and what stays encrypted |
+
+**What it promises and what it does not**
+- It never shows PASS. It asks a second provider about each finding on screen, and says that it cannot tell whether an event is missing.
+- "Up to block X" is the block up to which every event was read. The holder's own newer transaction is named next to it.
+- A permission counts as ended only after an independent provider says so. Otherwise it says NOT CONFIRMED.
+- If amounts may have been read before the saved history ends, it says so and never says "only you".
+- A refusal names who refused: the SDK's check of the access list, or Zama's relayer. A busy or broken service is never called a refusal.
+- Decrypted amounts exist only in the open tab. They are never stored, put in a link, or written to the console.
+- A link to a total holds public data only, and only our own disclosure contracts are accepted, by address.
+- The host and the RPC providers can see which address is looked up. The page says so.
+
 ## Acceptance criteria
 1. 0 mismatches at 10+ checkpoints and 1,000+ distinct (handle, account) pairs, including pairs never granted, with at least 1 checkpoint answered by a provider that did not build the tape. The event list is cross-checked through a second, independent fetch path.
 2. Every planted exposure is found. Dropping, altering, duplicating or reordering any one event that concerns this holder makes `verify` FAIL. Events of a contract whose tokens the holder never held do not count (ADR-012).

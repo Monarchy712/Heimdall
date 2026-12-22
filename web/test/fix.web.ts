@@ -36,6 +36,37 @@ describe("ending a permission", () => {
       expect(v.chain.asked.get("publicnode")! - loads).toBeLessThan(15);
     }));
 
+  it("two in a row: the first one does not come back", () =>
+    visit({ chain: company() }, async (v) => {
+      await v.click("End this permission");
+      await v.sees("Ended, confirmed by");
+      await v.click("Back to the overview");
+      await v.sees("1 permission you can end now");
+      await v.click(/^Review and end/);
+      await v.click("End this permission");
+      await v.sees("Ended, confirmed by");
+      await v.click("Back to the overview");
+      await v.sees("Nothing left for you to end");
+      expect(await v.text()).toMatch(/Up to block [\d,]+, [^.]*, and your own transaction in block/);
+      await v.click("Check again");
+      await v.sees("the chain agrees");
+      expect(await v.text()).toContain("Nothing left for you to end");
+    }));
+
+  it("events that do not fit to the history: the page reads it again instead of standing still", () => {
+    const chain = company();
+    chain.badReceipts = true;
+    return visit({ chain }, async (v) => {
+      await v.click("Back to the overview");
+      await v.click(/^Review and end: 0x.*decrypt/);
+      await v.click("End this permission");
+      await v.sees("Ended, confirmed by");
+      await v.click("Back to the overview");
+      await v.sees("1 permission you can end now");
+      await v.sees("the chain agrees");
+    });
+  });
+
   it("wrong network: a button switches it, then the fix is there", () =>
     visit({ chain: company(), wallet: wallet(TREASURY, { chainId: 56 }) }, async (v) => {
       await v.sees("Your wallet is on another network");

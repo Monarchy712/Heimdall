@@ -43,7 +43,7 @@ export function Status({ view }: { view: View }) {
     <>
       <div class="status">
         <p>
-          Up to block {view.asOf.block.toLocaleString("en-US")}, {ago(view.asOf.timestamp)}.{" "}
+          Up to block {view.asOf.block.toLocaleString("en-US")}, {ago(view.asOf.timestamp)}{view.own && view.own.block > view.asOf.block ? `, and your own transaction in block ${view.own.block.toLocaleString("en-US")}` : ""}.{" "}
           {c ? (n === 0 ? `${nameOf(c.by)} was asked too.` : doubts + silent === 0 ? `We asked ${nameOf(c.by)} about ${n === 1 ? "the 1 finding" : `all ${n} findings`}, and the chain agrees.` : "") : busy ? "Asking the chain about each finding…" : "No second provider could check the findings."} {more}
         </p>
         <button type="button" class="quiet" onClick={update} disabled={busy}>

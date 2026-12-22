@@ -45,6 +45,12 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 
 **J. `isHandleDelegatedForUserDecryption` resolves a wildcard delegation by itself.** It returned true for one contract while only a wildcard delegation was active (GATE 1, test e, wildcard run).
 
+**K. Three places can refuse a read, and the page tells them apart.** Zama's SDK asks the ACL first (`DelegationNotFoundError`, `DelegationExpiredError`, `NotEntitledError`). One layer deeper, `@fhevm/sdk` asks again (`core/host-contracts/checkDelegation.ts:125`, "is not delegated by"). Last comes the relayer, with the label `not_allowed_on_host_acl`. In every live refusal of P5 the SDK's own check refused first, so the request never reached the relayer (`reports/p5-live.json`). The relayer's refusal was seen live in P4 (`reports/p4-fix.json`), and the page's text for it is tested with a recorded answer.
+
+**L. The SDK stores decrypted amounts.** `@zama-fhe/sdk` 3.10.0 puts them in the store it is given, under keys that begin with `zama:decrypt`. After live reads in Chrome and Firefox, no amount was in localStorage, sessionStorage, IndexedDB, the address or the console (`web/app/read.ts`, `reports/p5-live.json`).
+
+**M. The SDK needs `data:` in the content security policy.** It loads a small `data:` address with `fetch` before it decrypts. A `data:` address reaches no host.
+
 ## RPC findings (22 Dec 2026)
 
 - **`RPC_BSC_TESTNET` serves logs and archive state back to the ACL's deploy block, but not at all times.** From about 09:46 UTC, for at least four minutes, it answered old requests with "pruned history unavailable". Then it recovered and answered every one: 180 of 180 single queries, 245 of 245 single and batched queries, 5 of 5 `heimdall rpc probe` runs, and the whole scan below. Pruned answers are therefore retried, not treated as final (ADR-003).

@@ -1,4 +1,5 @@
 import { low, type Addr } from "../../cli/core/events.js";
+import { covers } from "../../cli/core/load.js";
 import { sendPractice } from "../../cli/core/practice.js";
 import { follow, type Pending, type Step } from "../../cli/core/send.js";
 import { tools } from "./fix.js";
@@ -11,7 +12,7 @@ export const practising = () => ["checking", "asking the wallet", "waiting"].inc
 /** The events of the transaction itself go into the result, so nobody has to wait for a provider to catch up. */
 function apply(): void {
   const [p, { view }] = [practice.value, treasury.value];
-  if (p?.step.step === "in a block" && view?.phase === "current" && low(view.map.holder) === p.holder && view.asOf.block < p.step.block) addEvents(p.step);
+  if (p?.step.step === "in a block" && view?.phase === "current" && low(view.map.holder) === p.holder && !covers(view, p.step.block)) addEvents(p.step);
 }
 treasury.watch(apply);
 practice.watch(apply);

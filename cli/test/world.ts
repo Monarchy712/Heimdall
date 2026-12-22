@@ -38,7 +38,7 @@ export class World {
     return this.push({ kind: "public", caller: A(caller), handles: handles.map(H) });
   }
   delegate(delegator: string, delegate: string, contract: string, expiry: bigint) {
-    const k = [delegator, delegate, contract].join();
+    const k = [delegator, delegate, contract].map(A).join();
     const c = this.counters.get(k) ?? { n: 0n, x: 0n };
     this.counters.set(k, { n: c.n + 1n, x: expiry });
     const base = { delegator: A(delegator), delegate: A(delegate), contract: A(contract), counter: c.n + 1n, oldExpiry: c.x };
