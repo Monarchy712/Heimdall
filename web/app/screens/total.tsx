@@ -1,0 +1,245 @@
+import { useEffect, useState } from "preact/hooks";
+import type { Disclosure } from "../../../cli/core/disclosure.js";
+import { low } from "../../../cli/core/events.js";
+import type { View } from "../../../cli/core/load.js";
+import { paymentsOf } from "../../../cli/core/payments.js";
+import { checkTotal, findTotal, knownContract, type TotalCheck } from "../../../cli/core/total.js";
+import { CHAIN } from "../../../cli/lib/chains.js";
+import { ConnectButtons } from "../connect.js";
+import { loadTotals, totals } from "../disclose.js";
+import { NeedNetwork } from "../fix-panel.js";
+import { Address, Notice, plural, Spinner, Token, Tx } from "../parts.js";
+import { nameOf, PROVIDERS } from "../site.js";
+import { Status } from "../status.js";
+import { open, treasury, useCell } from "../store.js";
+import { wallet } from "../wallet.js";
+import { When } from "../when.js";
+import { Amount, PaymentRow } from "./payments.js";
+
+/** What an auditor sees from a link (P5-E4). The link holds a contract and a number, and nothing in it is trusted. */
+export function Total({ contract, id }: { contract: string; id: string }) {
+  const list = useCell(totals);
+  const known = knownContract(contract);
+  useEffect(() => void (known && loadTotals()), [known]);
+  if (!known)
+    return (
+      <main id="main">
+        <h1>Do not trust this link</h1>
+        <Notice kind="bad" title="It names a contract that Heimdall does not know" live>
+          <p>Anyone can put up a contract that shows any total. We only show totals of the disclosure contracts we published ourselves:</p>
+          <ul>
+            {CHAIN.disclosureContracts.map((c) => (
+              <li key={c}>
+                <Address a={c} full copy={false} />
+              </li>
+            ))}
+          </ul>
+        </Notice>
+      </main>
+    );
+  const d = list.list && findTotal(list.list, known, id);
+  if (!d)
+    return (
+      <main id="main">
+        {list.list || list.error ? (
+          <>
+            <h1>{list.error ? "Nothing can be shown" : "There is no such total"}</h1>
+            <Notice kind="bad" title={list.error ?? `The contract has no total number ${id.slice(0, 24)} up to block ${list.list!.block.toLocaleString("en-US")}.`} live>
+              {list.list && !list.list.current && <p>The newest events are missing right now, so a very new one may not be here yet.</p>}
+            </Notice>
+            <button type="button" onClick={() => loadTotals(true)} disabled={list.busy}>
+              {list.busy ? "Looking…" : "Look again"}
+            </button>
+          </>
+        ) : (
+          <>
+            <h1 class="hidden">Loading</h1>
+            <Spinner>Looking for this total…</Spinner>
+          </>
+        )}
+      </main>
+    );
+  return <Found d={d} />;
+}
+
+function Found({ d }: { d: Disclosure }) {
+  const t = useCell(treasury);
+  useEffect(() => void open(d.holder), [d.holder]);
+  const view = low(t.address || "0x") === d.holder ? t.view : null;
+  const [check, set] = useState<{ of: View; result: TotalCheck | null | "failed" } | null>(null);
+  useEffect(() => {
+    if (!view || view.phase === "saved" || t.busy) return;
+    let gone = false;
+    checkTotal(d, view, PROVIDERS.views).then(
+      (result) => !gone && set({ of: view, result }),
+      () => !gone && set({ of: view, result: "failed" }),
+    );
+    return () => void (gone = true);
+  }, [view, d, t.busy]);
+  const c = check?.result ?? null;
+  const done = !!check && !!view && view.phase !== "saved" && !t.busy;
+  const symbol = view?.meta.tokens[d.token]?.symbol || d.token;
+  const decimals = view?.meta.tokens[d.token]?.decimals ?? null;
+  const side = d.direction === "in" ? "received by" : "sent by";
+  return (
+    <main id="main" class="total">
+      <h1>{plural(d.amounts.length, "payment")}, one total</h1>
+      <p class="lead">
+        {d.direction === "in" ? "Received" : "Sent"} by <Address a={d.holder} view={view} copy={false} />, shown to the auditor <Address a={d.auditor} view={view} copy={false} />.
+      </p>
+      {t.error && view === null && low(t.address || "0x") === d.holder ? (
+        <Notice kind="bad" title={t.error.text} live>
+          <p>So this page cannot tell whether the total is complete.</p>
+        </Notice>
+      ) : !done || !c || c === "failed" ? (
+        !done ? (
+          <Spinner>Comparing the total with every payment of this treasury…</Spinner>
+        ) : (
+          <Notice kind="bad" title="NOT CHECKED: we cannot tell whether this total is complete" live>
+            <p>{c === "failed" ? "No provider answered a question that this check needs." : "This page does not have every payment of this treasury right now."} Try again in a minute.</p>
+          </Notice>
+        )
+      ) : (
+        <Verdict c={c} d={d} side={side} symbol={symbol} />
+      )}
+      {done && c && c !== "failed" && (c.contract === null ? (
+        <Notice kind="warn" title="The contract itself was not asked">
+          <p>No second provider answered, so this rests on the event history alone.</p>
+        </Notice>
+      ) : !c.contract.genuine || !c.contract.same ? (
+        <Notice kind="bad" title="Do not rely on this total" live>
+          <p>{nameOf(c.contract.by)} gives {c.contract.genuine ? "other facts about this total" : "other code for this contract"} than the event history. Look again in a minute, and do not rely on it if this stays.</p>
+        </Notice>
+      ) : null)}
+
+      <section class="part reader" aria-label="The total">
+        <h2>The total</h2>
+        {!d.total ? (
+          <p>{d.cancelled ? "The holder cancelled it. The auditor got nothing, and never will from this one." : "The holder has not finished it, so the auditor cannot read anything yet."}</p>
+        ) : (
+          <Reader d={d} symbol={symbol} decimals={decimals} />
+        )}
+      </section>
+      <section class="part">
+        <h2>About it</h2>
+        <dl class="table">
+          <dt>Label, written by the holder</dt>
+          <dd>{d.label || "none"}</dd>
+          <dt>Token</dt>
+          <dd>
+            <Token address={d.token} symbol={symbol} view={view} />
+          </dd>
+          <dt>Period</dt>
+          <dd>
+            <When block={d.firstBlock} /> to <When block={d.lastBlock} />
+          </dd>
+          <dt>Blocks</dt>
+          <dd>
+            {d.firstBlock.toLocaleString("en-US")} to {d.lastBlock.toLocaleString("en-US")}
+          </dd>
+          <dt>Made in</dt>
+          <dd>
+            <Tx hash={(d.closed ?? d.opened).tx} /> in block {(d.closed ?? d.opened).block.toLocaleString("en-US")}
+          </dd>
+          <dt>Contract</dt>
+          <dd>
+            <Address a={d.contract} full copy={false} />
+          </dd>
+        </dl>
+        <p class="small">
+          Check it yourself: <code>npm run heimdall -- disclosure check {d.id}{knownContract(d.contract) === low(CHAIN.disclosureContracts.at(-1)!) ? "" : ` --contract ${d.contract}`}</code>
+        </p>
+      </section>
+      {view && <Inside d={d} view={view} />}
+      {view && <Status view={view} />}
+    </main>
+  );
+}
+
+function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: string; symbol: string }) {
+  const name = symbol.startsWith("0x") ? "this token" : symbol;
+  const notes = (
+    <>
+      {c.warnings.map((w) => (
+        <p key={w}>{w}</p>
+      ))}
+      {c.elsewhere.map((w) => (
+        <p key={w}>{w}</p>
+      ))}
+      {c.mintsAndBurns.length > 0 && <p>{plural(c.mintsAndBurns.length, "mint or burn", "mints and burns")} in the period {c.mintsAndBurns.length === 1 ? "is" : "are"} not {c.mintsAndBurns.length === 1 ? "a payment" : "payments"} and not in the total.</p>}
+    </>
+  );
+  const limit = <p class="limit">This cannot show whether the holder has other wallets.</p>;
+  if (c.result === "COMPLETE")
+    return (
+      <Notice kind={c.warnings.length ? "warn" : "good"} title={`COMPLETE: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period, and nothing else.`} live>
+        {notes}
+        {limit}
+      </Notice>
+    );
+  if (c.result === "CANCELLED" || c.result === "NOT CLOSED")
+    return (
+      <Notice kind="warn" title={c.result === "CANCELLED" ? "CANCELLED: there is no total" : "NOT FINISHED: there is no total yet"} live>
+        {limit}
+      </Notice>
+    );
+  return (
+    <Notice kind="bad" title={`NOT COMPLETE: ${[c.missing.length ? `${plural(c.missing.length, "payment")} missing` : "", c.extra.length ? `${plural(c.extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}`} live>
+      <ul>
+        {c.missing.map((m) => (
+          <li key={m.tx + m.amount}>
+            Missing: a payment {d.direction === "in" ? "from" : "to"} <Address a={d.direction === "in" ? m.from : m.to} copy={false} />, <When block={m.block} />, <Tx hash={m.tx} />
+          </li>
+        ))}
+        {c.extra.map((x) => (
+          <li key={x.amount}>Should not be there: {x.reason}</li>
+        ))}
+      </ul>
+      {notes}
+      {limit}
+    </Notice>
+  );
+}
+
+function Reader({ d, symbol, decimals }: { d: Disclosure; symbol: string; decimals: number | null }) {
+  const w = useCell(wallet);
+  if (!w)
+    return (
+      <div class="connect">
+        <p>Only the auditor and the holder can read it. Connect one of these wallets.</p>
+        <ConnectButtons />
+      </div>
+    );
+  const who = low(w.account) === d.auditor ? "You are the auditor." : low(w.account) === d.holder ? "You are the holder." : "Your wallet is neither the auditor nor the holder, so it will be refused.";
+  return (
+    <NeedNetwork>
+      <p>{who}</p>
+      <Amount amount={d.total!} contract={d.contract} delegator={null} unit={symbol.startsWith("0x") ? "" : symbol} decimals={decimals} label="Read total" ready={w.chainId === CHAIN.id} />
+      <p class="small">Your wallet asks for a signature. It is free and sends no transaction. The number stays in this tab.</p>
+    </NeedNetwork>
+  );
+}
+
+function Inside({ d, view }: { d: Disclosure; view: View }) {
+  const w = useCell(wallet);
+  const [n, more] = useState(10);
+  const included = new Set(d.amounts);
+  const inside = paymentsOf(view.state, d.holder).filter((p) => included.has(p.amount) && p.token === d.token);
+  if (!inside.length) return null;
+  return (
+    <section class="part">
+      <h2>The payments in it stay encrypted</h2>
+      <p class="small">{w && low(w.account) === d.auditor ? "Try it: the network refuses to show you a single one." : "An auditor who tries to read a single one is refused."}</p>
+      <ol class="payments">
+        {inside.slice(0, n).map((p) => (
+          <PaymentRow key={p.id} p={p} view={view} ready={w?.chainId === CHAIN.id} own />
+        ))}
+      </ol>
+      {inside.length > n && (
+        <button type="button" onClick={() => more(n + 25)}>
+          Show more
+        </button>
+      )}
+    </section>
+  );
+}

@@ -50,6 +50,8 @@ export interface Rpc {
   getReceipt?(hash: Hex): Promise<{ transactionHash: Hex; status: Hex; logs: RawLog[] }>;
   /** What a node knows about a transaction: its receipt if it is in a block, and whether it has seen it at all. */
   follow?(hash: Hex): Promise<Followed>;
+  /** Try a call without sending it. null: it would work. Otherwise what the contract answers, "0x" if it says nothing. */
+  simulate?(from: Hex, to: Hex, data: Hex): Promise<Hex | null>;
   /** how many transactions an account has sent; "pending" counts those that wait for a block */
   nonce?(account: Hex, tag: "latest" | "pending"): Promise<number>;
   /** Every receipt of a block: a path to the logs that does not use the node's log index. */
@@ -109,6 +111,17 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?
         req<object | null>("eth_getTransactionByHash", [hash]),
       ]);
       return { seen: !!r || !!t, receipt: r && { ok: r.status === "0x1", block: Number(r.blockNumber), from: r.from, to: r.to, logs: r.logs } };
+    },
+    async simulate(from, to, data) {
+      try {
+        await send<Hex>(single, "eth_call", [{ from, to, data }, "latest"]);
+        return null;
+      } catch (e) {
+        // A revert carries the contract's own error. Everything else (a limit, a broken line) is no answer.
+        for (let x = e as { data?: unknown; message?: unknown; cause?: unknown } | undefined; x; x = x.cause as typeof x) if (typeof x.data === "string" && /^0x/.test(x.data)) return x.data as Hex;
+        if (/revert/i.test(String((e as Error).message))) return "0x";
+        throw e;
+      }
     },
     async nonce(account, tag) {
       return Number(await req<Hex>("eth_getTransactionCount", [account, tag]));

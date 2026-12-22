@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { encodeAbiParameters, encodeEventTopics, keccak256, stringToHex, toEventSelector, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
 import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown } from "../core/disclosure.js";
-import { blocksAt } from "../commands/disclosure.js";
+import { blocksAt } from "../core/choose.js";
 import { toEvent } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
 import { DISCLOSURE_ABI } from "../lib/abi.js";

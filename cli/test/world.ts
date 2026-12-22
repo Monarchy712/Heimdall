@@ -9,7 +9,9 @@ import type { SlimLog } from "../lib/windows.js";
 /** Short names for test addresses and handles. */
 const byte = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0");
 export const A = (name: string): Addr => (name.startsWith("0x") ? (name as Addr) : name === "0" ? `0x${"0".repeat(40)}` : name === "*" ? (WILDCARD.toLowerCase() as Addr) : `0x${byte(name).repeat(5)}`);
-export const H = (name: string): Hex => `0x${byte("h" + name).repeat(8)}`;
+export const H = (name: string): Hex => (/^0x[0-9a-f]{64}$/.test(name) ? (name as Hex) : `0x${byte("h" + name).repeat(8)}`);
+/** The same, but shaped like a real encrypted uint64 of chain 97. Zama's SDK reads the chain and the type from it. */
+export const E = (name: string): Hex => `${H(name).slice(0, 44)}ff00000000000000610500` as Hex;
 export const FOREVER = 2n ** 64n - 1n;
 
 /** Writes a small history the way real contracts do: every call is one transaction in its own block. */

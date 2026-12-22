@@ -20,6 +20,11 @@ export const CHAIN = {
   USDCMock: "0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc",
   /** ScopedDisclosure, every version this project deployed. No owner, no upgrade: each can only add up amounts (ADR-014). */
   disclosureContracts: ["0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e", "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88"],
+  /** keccak256 of the code at those addresses, from data/deployments.json (cli/test/total.test.ts compares them). */
+  disclosureCode: {
+    "0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e": "0x9ed69962396e9fd2abfb239a2302b42aa9c726bbcc1c7a94cbce3d8815ecae2b",
+    "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": "0xafd26ec8dd2e6f8f0b1b8bf43070d0c5b7456f93bb28d2a8ca03e9717f7987f4",
+  },
   /** First block at which the ACL proxy has code (found by binary search over eth_getCode). */
   aclDeployBlock: 139_783_775n,
 } as const satisfies Record<string, unknown> & { acl: Address };

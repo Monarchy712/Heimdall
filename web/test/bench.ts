@@ -1,6 +1,8 @@
+import { CHAIN } from "../../cli/lib/chains.js";
 import type { BrowserContext, HTTPRequest, Page } from "puppeteer-core";
 import { launch, serve, type Kind } from "./browser.js";
 import { MockChain, NOW, providerAt } from "./chain.js";
+import type { person } from "./world.js";
 
 /** The wallet that the page finds. It signs nothing: the mock chain just takes what it is asked to send. */
 export interface TestWallet {
@@ -9,6 +11,7 @@ export interface TestWallet {
   /** throws like a wallet does when the person says no */
   answer?: (method: string, params: any[]) => Promise<unknown> | unknown;
   asked: string[];
+  signer?: ReturnType<typeof person>;
 }
 export const wallet = (account: string, o: Partial<TestWallet> = {}): TestWallet => ({ account, chainId: 97, asked: [], ...o });
 const refusal = (code: number, message: string) => Object.assign(new Error(message), { code });
@@ -43,6 +46,7 @@ export interface Options {
   onRequest?: (r: HTTPRequest, chain: MockChain) => Promise<boolean>;
 }
 
+const RELAYER = new URL(CHAIN.relayerUrl).host;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
 export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind) {
@@ -78,6 +82,11 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
             case "wallet_switchEthereumChain":
               w.chainId = Number(p[0].chainId);
               return JSON.stringify({ ok: null });
+            case "eth_signTypedData_v4": {
+              const { types, ...rest } = JSON.parse(p[1]) as { types: Record<string, unknown> };
+              delete types.EIP712Domain;
+              return JSON.stringify({ ok: await w.signer!.signTypedData({ types, ...rest } as never) });
+            }
             case "eth_sendTransaction":
               if (Number(p[0].chainId) !== w.chainId) throw refusal(-32602, "Provided chainId must match the active chainId");
               return JSON.stringify({ ok: o.chain.send(p[0].from, p[0].to, p[0].data) });
@@ -122,6 +131,10 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
     const provide = async (host: string, post: string): Promise<{ status: number; body: string } | null> => {
       const name = providerAt(host);
       hosts.add(host);
+      if (host === RELAYER && o.chain.relayer !== "down")
+        return o.chain.relayer === "busy"
+          ? { status: 429, body: `{"status":"failed","error":{"label":"rate_limited","message":"Too many requests"}}` }
+          : { status: 400, body: `{"status":"failed","requestId":"1","error":{"label":"not_allowed_on_host_acl","message":"Not allowed on host ACL: ACL check failed for 1 handle(s)"}}` };
       const f = name && o.chain.failures.get(name);
       if (!name || f === "down") return null;
       if (f === "busy") return { status: 429, body: `{"error":"Too Many Requests"}` };
@@ -131,7 +144,7 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
         try {
           return { jsonrpc: "2.0", id: q.id, result: await o.chain.rpc(name, q.method, q.params) };
         } catch (e) {
-          return { jsonrpc: "2.0", id: q.id, error: { code: -32000, message: (e as Error).message } };
+          return { jsonrpc: "2.0", id: q.id, error: { code: -32000, message: (e as Error).message, ...((e as { data?: string }).data ? { code: 3, data: (e as { data?: string }).data } : {}) } };
         }
       };
       return { status: 200, body: JSON.stringify(Array.isArray(body) ? await Promise.all(body.map(one)) : await one(body)) };

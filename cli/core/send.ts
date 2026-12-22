@@ -3,9 +3,9 @@ import { messageOf } from "../lib/errors.js";
 import type { Hex, Rpc } from "../lib/rpc.js";
 import { slim, type SlimLog } from "../lib/slim.js";
 import { confirmEnded, knownChange, lookNow, type Ask, type Confirmation } from "./ask.js";
-import type { Call } from "./calls.js";
+import type { Call, Scope } from "./calls.js";
 import { low, type Addr } from "./events.js";
-import { refuseFix, type Finding, type Now } from "./fix.js";
+import { KEEP_EXPOSED, refuseFix, type Finding, type Now } from "./fix.js";
 import type { View } from "./load.js";
 
 /**
@@ -29,6 +29,8 @@ export interface Pending {
   call: Call;
   /** for a fix: the finding it ends */
   finding: Pick<Finding, "id" | "account" | "what" | "short"> | null;
+  /** for a disclosure: what the holder chose, so that the form can be shown again. All of it becomes public anyway */
+  total?: Scope;
   ask: Ask | null;
 }
 export type Step =
@@ -59,6 +61,8 @@ export interface Tools {
   keep: (p: Pending | null) => void;
   /** a wallet's error in plain words, and whether the person said no */
   problem: (e: unknown) => { code: number | null; text: string };
+  /** the next transaction number of each account, as far as this session knows: a node can lag behind it */
+  used?: Map<Addr, number>;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -83,9 +87,10 @@ const because = (n: Pick<Now, "chainId" | "signer">, holder: Addr) => (n.chainId
  * Check, ask the wallet, and follow. `refuse` sees the chain as it is right now and gives a reason not to send. The
  * wallet is looked at twice, because a person can change the account or the chain while the checks run.
  */
-export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc, signer: Addr, chainId: number) => Promise<string | null>, note: Pick<Pending, "finding" | "ask">, on: (s: Step) => void): Promise<Step> {
+export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc, signer: Addr, chainId: number) => Promise<string | null>, note: Pick<Pending, "finding" | "ask" | "total">, on: (s: Step) => void): Promise<Step> {
   const end = (s: Step) => (on(s), s);
   on({ step: "checking" });
+  if (KEEP_EXPOSED.includes(low(holder))) return end({ step: "refused", because: "other", why: "This is the demo treasury that stays exposed on purpose. Nothing is sent for it." });
   const wallet = async () => ({ signer: (await t.signer.account()) ?? ("0x" as Addr), chainId: await t.signer.chainId() });
   let nonce: number;
   try {
@@ -93,7 +98,7 @@ export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc
     if (w.signer === "0x") return end({ step: "refused", because: "account", why: "No wallet is connected." });
     const why = w.chainId === CHAIN.id && low(w.signer) === low(holder) ? await firstAnswer(t.read, (rpc) => refuse(rpc, w.signer, w.chainId)) : refuseWallet(w, holder);
     if (why) return end({ step: "refused", because: because(w, holder), why });
-    nonce = await firstAnswer(t.read, (rpc) => rpc.nonce!(w.signer, "latest"));
+    nonce = Math.max(await firstAnswer(t.read, (rpc) => rpc.nonce!(w.signer, "latest")), t.used?.get(low(holder)) ?? 0);
     const again = refuseWallet(await wallet(), holder);
     if (again) return end({ step: "refused", because: "account", why: `The wallet changed while we checked. ${again}` });
   } catch (e) {
@@ -138,17 +143,19 @@ export async function follow(p: Pending, t: Omit<Tools, "signer" | "problem">, o
       });
       if (f.receipt) {
         const { ok, block, logs } = f.receipt;
+        t.used?.set(p.holder, Math.max(p.nonce + 1, t.used.get(p.holder) ?? 0));
         if (!ok) return end({ step: "reverted", tx: p.tx, block });
         const header = await firstAnswer(t.read, (rpc) => rpc.getBlockHeader(BigInt(block)));
+        if (!p.ask) t.keep(null); // a fix is over only after somebody independent says so
         const s: Step = { step: "in a block", tx: p.tx, block, timestamp: Number(header.timestamp), logs: logs.map(slim), seconds: Math.max(0, (now() - p.at) / 1000) };
         on(s);
         return s;
       }
       if (f.seen) lastSeen = now();
       // Its number is taken, and it is not in a block: another transaction went through instead. A provider may be a
-      // moment behind with the receipt, so ask three times.
+      // moment behind with the receipt, so ask five times.
       gone = (await firstAnswer(t.read, (rpc) => rpc.nonce!(p.holder, "latest"))) > p.nonce ? gone + 1 : 0;
-      if (gone >= 3) return end({ step: "replaced", tx: p.tx });
+      if (gone >= 5) return end({ step: "replaced", tx: p.tx });
       if (now() - lastSeen > LOST) return end({ step: "dropped", tx: p.tx });
     } catch {
       // nobody answered this time: the transaction goes on without us, so keep asking

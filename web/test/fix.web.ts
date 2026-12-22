@@ -134,7 +134,7 @@ describe("ending a permission", () => {
     await visit({ chain }, async (v) => {
       await v.click("End this permission");
       await v.sees("The transaction failed");
-      expect(await v.text()).toContain("the permission is still there");
+      expect(await v.text()).toContain("The permission is still there.");
     });
   });
 

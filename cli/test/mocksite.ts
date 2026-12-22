@@ -4,14 +4,15 @@ import { toEvent } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
 import type { SiteIndex } from "../core/site.js";
 import { delegationsOf, holderFile, holdersIn, indexHistory } from "../core/slice.js";
-import { ACL_ABI, OBSERVER_ABI, REGISTRY_ABI, TOKEN_ABI, TOKEN_ABI_V1 } from "../lib/abi.js";
-import { CHAIN } from "../lib/chains.js";
+import { ACL_ABI, DISCLOSURE_ABI, OBSERVER_ABI, REGISTRY_ABI, TOKEN_ABI, TOKEN_ABI_V1 } from "../lib/abi.js";
+import { CHAIN, WILDCARD } from "../lib/chains.js";
 import type { Labels } from "../lib/labels.js";
 import type { Hex, RawLog, Rpc } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/slim.js";
 import { A, encode, meta, World } from "./world.js";
 
 /** A published site and providers made from a small invented history, for the loader's tests and the browser tests. */
+const CHAIN_ANY = WILDCARD.toLowerCase() as Hex;
 export const NEVER = 2 ** 48 - 1;
 export const NOW = 1_800_000_000;
 export const hashOf = (b: number): Hex => `0x${b.toString(16).padStart(64, "0")}`;
@@ -42,7 +43,7 @@ export function siteOf(w: World, cut: number, change: (path: string, v: any) => 
 export const raw = (l: SlimLog): RawLog => ({ blockNumber: `0x${l[0].toString(16)}`, transactionIndex: "0x0", logIndex: `0x${l[2].toString(16)}`, transactionHash: l[3], address: l[4], topics: l[5], data: l[6], blockHash: hashOf(l[0]) });
 const MULTI = parseAbi(["struct Call { address target; bool allowFailure; bytes callData; }", "struct Result { bool success; bytes returnData; }", "function aggregate3(Call[] calls) payable returns (Result[])"]);
 /** A provider that answers from the full history of a world, views included. */
-export function node(name: string, w: World, head: number, o: { contracts?: number | null; rpc?: Partial<Rpc>; lie?: string } = {}): Provider & { asked: number; names: number } {
+export function node(name: string, w: World, head: number, o: { contracts?: number | null; rpc?: Partial<Rpc>; lie?: string; disclosures?: (contract: Hex, id: bigint) => Hex | null } = {}): Provider & { asked: number; names: number } {
   const logs = w.events.map(encode).map(raw);
   const state = reduce(w.events.filter((e) => e.block <= head), head);
   const answer = (to: string, data: Hex): Hex | null => {
@@ -57,6 +58,12 @@ export function node(name: string, w: World, head: number, o: { contracts?: numb
     const ret = (abi: any, functionName: string, r: unknown) => encodeFunctionResult({ abi, functionName, result: r } as never) as Hex;
     let q = read(ACL_ABI);
     if (q?.functionName === "persistAllowed") return ret(ACL_ABI, q.functionName, o.lie !== "grant" && !!state.grants.get(low(q.args[0]))?.has(low(q.args[1])));
+    if (q?.functionName === "isHandleDelegatedForUserDecryption") {
+      const [delegator, delegate, contract, handle] = q.args.map(low) as [Hex, Hex, Hex, Hex];
+      const g = state.grants.get(handle);
+      const active = [...state.delegations.values()].some((d) => d.delegator === delegator && d.delegate === delegate && [contract, CHAIN_ANY].includes(d.contract) && d.expiry > BigInt(timeOf(head)));
+      return ret(ACL_ABI, q.functionName, active && !!g?.has(delegator) && !!g.has(contract));
+    }
     if (q?.functionName === "isAllowedForDecryption") return ret(ACL_ABI, q.functionName, state.public.has(low(q.args[0])));
     if (q?.functionName === "getUserDecryptionDelegationExpirationDate") return ret(ACL_ABI, q.functionName, [...state.delegations.values()].find((d) => d.delegator === low(q!.args[0]) && d.delegate === low(q!.args[1]) && d.contract === low(q!.args[2]))?.expiry ?? 0n);
     q = read(TOKEN_ABI_V1);
@@ -69,6 +76,8 @@ export function node(name: string, w: World, head: number, o: { contracts?: numb
     }
     q = read(OBSERVER_ABI);
     if (q?.functionName === "observer") return ret(OBSERVER_ABI, q.functionName, getAddress(state.observers.find((x) => x.token === low(to) && x.account === low(q!.args[0]) && !x.to)?.observer ?? A("0")));
+    q = read(DISCLOSURE_ABI);
+    if (q?.functionName === "disclosures") return o.disclosures?.(low(to), q.args[0] as bigint) ?? null;
     if (read(REGISTRY_ABI)) return ret(REGISTRY_ABI, "getTokenConfidentialTokenPairs", [{ tokenAddress: getAddress(A("USD")), confidentialTokenAddress: getAddress(A("T")), isValid: true }]);
     return null;
   };
@@ -93,6 +102,11 @@ export function node(name: string, w: World, head: number, o: { contracts?: numb
       call: async (to, data) => {
         if (data.startsWith("0x95d89b41")) return (p.names++, encodeFunctionResult({ abi: TOKEN_ABI, functionName: "symbol", result: "NEW" }));
         if (data.startsWith("0x313ce567")) return encodeFunctionResult({ abi: TOKEN_ABI, functionName: "decimals", result: 6 });
+        if (!data.startsWith("0x82ad56cb")) {
+          const one = answer(to, data);
+          if (one === null) throw new Error("execution reverted");
+          return one;
+        }
         const { args } = decodeFunctionData({ abi: MULTI, data });
         const r = args[0].map((c) => answer(c.target, c.callData)).map((x) => ({ success: x !== null, returnData: x ?? ("0x" as Hex) }));
         return encodeAbiParameters([{ type: "tuple[]", components: [{ name: "success", type: "bool" }, { name: "returnData", type: "bytes" }] }], [r]);

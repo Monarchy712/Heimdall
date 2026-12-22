@@ -104,10 +104,10 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P5-D2 Fix screen: `cli/test/send.test.ts` (17 cases), `web/test/fix.web.ts` in Chrome and Firefox
 - [x] P5-D3 Overview updates without a reload: `cli/test/send.test.ts` (17 cases), `web/test/fix.web.ts` in Chrome and Firefox
 - [x] P5-D4 Copy the unsigned call: `cli/test/send.test.ts` (17 cases), `web/test/fix.web.ts` in Chrome and Firefox. Not tested with any multisig product, and the page says so
-- [ ] P5-E1 Payments list and "Read amount"
-- [ ] P5-E2 Who refused
-- [ ] P5-E3 Disclose a total by date
-- [ ] P5-E4 Auditor page
+- [x] P5-E1 Payments list and "Read amount": `cli/core/payments.ts`, `web/app/screens/payments.tsx`, `web/app/read.ts`; `web/test/pay.web.ts` in Chrome and Firefox. The SDK gets no place to keep a decrypted value
+- [x] P5-E2 Who refused: `cli/core/refusal.ts`, `cli/test/choose.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox with the real SDK and the relayer's recorded answer
+- [x] P5-E3 Disclose a total by date: `cli/core/choose.ts` (also used by the command line), `cli/core/total.ts`, `cli/test/choose.test.ts`, `cli/test/total.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox
+- [x] P5-E4 Auditor page: `web/app/screens/total.tsx`, `cli/test/total.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox. No verdict if the history has a hole
 - [ ] P5-F1 Practice mode
 - [ ] P5-G1 Light, dark, phone, keyboard, contrast
 - [ ] P5-G2 Design

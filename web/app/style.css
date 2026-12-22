@@ -33,7 +33,7 @@
     --bad: #ff9d8f;
     --bad-soft: #351a17;
     --good-soft: #17302a;
-    --redact: #6f827a;
+    --redact: #8a9d95;
   }
 }
 * {
@@ -47,6 +47,8 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 1rem/1.55 var(--sans);
+  /* a whole address is one long word */
+  overflow-wrap: anywhere;
 }
 .mono,
 code {
@@ -175,6 +177,7 @@ footer {
   align-items: center;
   gap: 0.5rem 1rem;
   min-height: 4rem;
+  padding-block: 0.6rem;
 }
 .brand {
   display: inline-flex;
@@ -395,10 +398,11 @@ main > * {
 }
 .redacted {
   display: inline-block;
-  position: relative;
-  height: 1.05em;
-  vertical-align: -0.16em;
+  padding: 0.05em 0.6em;
   background: var(--redact);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
 }
 
 .notice {
@@ -496,6 +500,116 @@ details[open] {
   padding-bottom: 0.5rem;
 }
 
+.payments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.payment {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr) minmax(13rem, auto);
+  gap: 0.5rem 1.5rem;
+  align-items: start;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.date {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.amount .value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.amount b {
+  font-size: 1.125rem;
+}
+/* why an amount was not read, over the whole row */
+.payment .amount {
+  display: contents;
+}
+.payment .notice {
+  grid-column: 1 / -1;
+}
+.reader .notice {
+  margin-top: 0.6rem;
+}
+.reader .amount .value {
+  justify-content: flex-start;
+}
+.reader .amount b {
+  font-size: 2rem;
+}
+.sum {
+  font-size: 1.125rem;
+}
+.limit {
+  font-weight: 600;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.disclose {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 1.5rem;
+}
+.disclose .full {
+  grid-column: 1 / -1;
+}
+.disclose input:not([type="radio"]),
+.disclose select {
+  width: 100%;
+}
+.disclose label,
+.disclose legend {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+.disclose fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.disclose .choice {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  margin: 0 1.25rem 0 0;
+  font-weight: 400;
+}
+.disclose .choice input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+.choice input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--act);
+}
+@media (max-width: 44rem) {
+  .payment,
+  .disclose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .amount .value {
+    justify-content: flex-start;
+  }
+}
+
 .lookup {
   display: grid;
   gap: 0.4rem;
@@ -509,6 +623,9 @@ details[open] {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+.field button {
+  flex: none;
 }
 input,
 select {
@@ -558,7 +675,7 @@ input[aria-invalid="true"] {
   display: grid;
   gap: 0.5rem;
 }
-.part li {
+.part ul > li {
   padding-left: 1rem;
   border-left: 2px solid var(--line);
 }
@@ -609,6 +726,7 @@ table {
 }
 th,
 td {
+  overflow-wrap: break-word;
   padding: 0.65rem 1rem 0.65rem 0;
   border-bottom: 1px solid var(--line);
   text-align: left;

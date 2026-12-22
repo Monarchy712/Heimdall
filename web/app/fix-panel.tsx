@@ -5,6 +5,7 @@ import type { FixStep } from "../../cli/core/send.js";
 import type { Call } from "../../cli/core/calls.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import { ConnectButtons } from "./connect.js";
+import { afterReload, job, sending } from "./disclose.js";
 import { askAgain, fix, running, startFix, stillText, type Fix } from "./fix.js";
 import { Address, Copy, Notice, Tx } from "./parts.js";
 import { nameOf, to } from "./site.js";
@@ -12,13 +13,13 @@ import { useCell } from "./store.js";
 import { switchChain, wallet, walletError } from "./wallet.js";
 
 const ORDER = ["checking", "asking the wallet", "waiting", "confirming", "ended"] as const;
-const LABEL = ["Check the permission on the chain", "Approve in your wallet", "Wait for a block", "Ask an independent provider"];
+const LABEL = ["Check with the chain", "Approve in your wallet", "Wait for a block", "Ask an independent provider"];
 /** Where a transaction is. The word next to each step says it, not only the mark. */
-export function Progress({ step }: { step: FixStep["step"] }) {
+function Progress({ step, steps }: { step: FixStep["step"]; steps: number }) {
   const at = ORDER.indexOf((step === "in a block" ? "confirming" : step) as (typeof ORDER)[number]);
   return (
     <ol class="progress" aria-label="Progress" aria-live="polite">
-      {LABEL.map((l, i) => (
+      {LABEL.slice(0, steps).map((l, i) => (
         <li key={l} class={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>
           {l} <span class="state">{i < at ? "done" : i === at ? "now" : "next"}</span>
         </li>
@@ -27,15 +28,10 @@ export function Progress({ step }: { step: FixStep["step"] }) {
   );
 }
 
-function Outcome({ x, view }: { x: Fix; view: View }) {
-  const s = x.step;
+/** Every way in which sending can go, for a fix and for a disclosure. `what`: what did not change if it failed. */
+export function Outcome({ s, what }: { s: FixStep; what: string }) {
   switch (s.step) {
     case "refused":
-      return (
-        <Notice kind="warn" title="Nothing was sent" live>
-          <p>{s.why}</p>
-        </Notice>
-      );
     case "rejected":
       return (
         <Notice kind="warn" title="Nothing was sent" live>
@@ -46,7 +42,7 @@ function Outcome({ x, view }: { x: Fix; view: View }) {
       return (
         <Notice kind="warn" title="The transaction was dropped" live>
           <p>
-            No provider has seen <Tx hash={s.tx} /> for two minutes. Nothing changed. You can try again.
+            No provider has seen <Tx hash={s.tx} /> for two minutes. {what} You can try again.
           </p>
         </Notice>
       );
@@ -54,7 +50,7 @@ function Outcome({ x, view }: { x: Fix; view: View }) {
       return (
         <Notice kind="warn" title="Another transaction took its place" live>
           <p>
-            You probably cancelled <Tx hash={s.tx} /> in your wallet. The permission is still there. You can try again.
+            You probably cancelled <Tx hash={s.tx} /> in your wallet. {what} You can try again.
           </p>
         </Notice>
       );
@@ -62,7 +58,7 @@ function Outcome({ x, view }: { x: Fix; view: View }) {
       return (
         <Notice kind="bad" title="The transaction failed" live>
           <p>
-            <Tx hash={s.tx} /> is in block {s.block.toLocaleString("en-US")}, but the contract refused it. Nothing changed, and the permission is still there.
+            <Tx hash={s.tx} /> is in block {s.block.toLocaleString("en-US")}, but the contract refused it. {what}
           </p>
         </Notice>
       );
@@ -89,22 +85,11 @@ function Outcome({ x, view }: { x: Fix; view: View }) {
         </Notice>
       );
     case "ended":
-      return (
-        <Notice kind="good" title={`Ended, confirmed by ${nameOf(s.by)}`} live>
-          <p>
-            In block {s.block.toLocaleString("en-US")}
-            {s.replaced ? ", by the transaction that replaced yours" : <>, <Tx hash={s.tx} />. It took {s.seconds.block.toFixed(0)} seconds, and {s.seconds.confirmed.toFixed(0)} until it was confirmed</>}.
-          </p>
-          <p data-testid="still">{stillText(x, view)}</p>
-          <a class="button" href={to.overview(view.map.holder)}>
-            Back to the overview
-          </a>
-        </Notice>
-      );
+      return null; // the fix screen says more about it
     default:
       return (
         <>
-          <Progress step={s.step} />
+          <Progress step={s.step} steps={what === ENDS ? 4 : 3} />
           {s.step === "asking the wallet" && <p>Your wallet shows the request now. Check that the contract and the network are right, then approve it.</p>}
           {s.step === "waiting" && (
             <p>
@@ -114,6 +99,23 @@ function Outcome({ x, view }: { x: Fix; view: View }) {
         </>
       );
   }
+}
+const ENDS = "The permission is still there.";
+function Ended({ x, view }: { x: Fix; view: View }) {
+  const s = x.step;
+  if (s.step !== "ended") return <Outcome s={s} what={ENDS} />;
+  return (
+    <Notice kind="good" title={`Ended, confirmed by ${nameOf(s.by)}`} live>
+      <p>
+        In block {s.block.toLocaleString("en-US")}
+        {s.replaced ? ", by the transaction that replaced yours" : <>, <Tx hash={s.tx} />. It took {s.seconds.block.toFixed(0)} seconds, and {s.seconds.confirmed.toFixed(0)} until it was confirmed</>}.
+      </p>
+      <p data-testid="still">{stillText(x, view)}</p>
+      <a class="button" href={to.overview(view.map.holder)}>
+        Back to the overview
+      </a>
+    </Notice>
+  );
 }
 
 /** For a multisig or a wallet that this page cannot reach (P5-D4). */
@@ -140,10 +142,28 @@ export function Unsigned({ call }: { call: Call }) {
   );
 }
 
+/** Children appear only if the wallet is on BNB Chain testnet. */
+export function NeedNetwork({ children }: { children: preact.ComponentChildren }) {
+  const w = useCell(wallet);
+  const error = useCell(walletError);
+  if (!w || w.chainId === CHAIN.id) return <>{children}</>;
+  return (
+    <Notice kind="warn" title="Your wallet is on another network">
+      <p>Heimdall only works on BNB Chain testnet.</p>
+      <button type="button" onClick={switchChain}>
+        Switch to BNB Chain testnet
+      </button>
+      {error && (
+        <p class="error" role="alert">
+          {error}
+        </p>
+      )}
+    </Notice>
+  );
+}
 /** The account and the network that a transaction needs. Children appear only when both are right. */
 export function NeedWallet({ holder, children }: { holder: string; children: preact.ComponentChildren }) {
   const w = useCell(wallet);
-  const error = useCell(walletError);
   if (!w)
     return (
       <div class="connect">
@@ -151,36 +171,26 @@ export function NeedWallet({ holder, children }: { holder: string; children: pre
         <ConnectButtons />
       </div>
     );
-  if (w.chainId !== CHAIN.id)
-    return (
-      <Notice kind="warn" title="Your wallet is on another network">
-        <p>Heimdall only sends on BNB Chain testnet.</p>
-        <button type="button" onClick={switchChain}>
-          Switch to BNB Chain testnet
-        </button>
-        {error && (
-          <p class="error" role="alert">
-            {error}
+  return (
+    <NeedNetwork>
+      {low(w.account) === low(holder) ? (
+        children
+      ) : (
+        <Notice kind="warn" title="This is not the treasury's wallet">
+          <p>
+            You are connected as <Address a={w.account} copy={false} />. Only <Address a={holder} copy={false} /> can do this. Switch the account in your wallet.
           </p>
-        )}
-      </Notice>
-    );
-  if (low(w.account) !== low(holder))
-    return (
-      <Notice kind="warn" title="This is not the treasury's wallet">
-        <p>
-          You are connected as <Address a={w.account} copy={false} />. Only <Address a={holder} copy={false} /> can do this. Switch the account in your wallet.
-        </p>
-      </Notice>
-    );
-  return <>{children}</>;
+        </Notice>
+      )}
+    </NeedNetwork>
+  );
 }
 
 export function FixPanel({ view, id, f }: { view: View; id: string; f: Finding | null }) {
   const x = useCell(fix);
   const w = useCell(wallet);
   const mine = x && x.finding.id === id && low(x.holder) === low(view.map.holder) ? x : null;
-  const busy = running(x);
+  const busy = running(x) || sending(useCell(job), useCell(afterReload));
   if (!f?.call && !mine) return null;
   const switched = mine && busy && mine.step.step !== "checking" && w && low(w.account) !== low(view.map.holder);
   const demo = KEEP_EXPOSED.includes(low(view.map.holder));
@@ -188,7 +198,7 @@ export function FixPanel({ view, id, f }: { view: View; id: string; f: Finding |
     <section class="part fix" aria-label="End this permission">
       <h2>{mine?.step.step === "ended" ? "Result" : "End it"}</h2>
       {mine?.step.step !== "ended" && <p>{f?.call?.text ?? mine?.callText}</p>}
-      {mine && <Outcome x={mine} view={view} />}
+      {mine && <Ended x={mine} view={view} />}
       {switched && (
         <Notice kind="info" title="You switched to another account" live>
           <p>
@@ -234,6 +244,19 @@ export function FixBanner({ here }: { here: string | null }) {
       <p>
         A transaction is on its way: {x.callText} <a href={to.finding(x.holder, x.finding.id)}>See where it is</a>
       </p>
+    </div>
+  );
+}
+/** The same for a total. Its second part starts by itself, so the person has to look at the wallet again. */
+export function JobBanner() {
+  const j = useCell(job);
+  const reloaded = useCell(afterReload);
+  if (!j) return null;
+  const go = <a href={to.disclose(j.holder)}>See where it is</a>;
+  if (j.step.part !== "done" && !sending(j, reloaded) && !(reloaded && j.step.step.step === "in a block")) return null;
+  return (
+    <div class="banner" role="status">
+      <p>{j.step.part === "done" ? <>A total was disclosed. {go}</> : sending(j, reloaded) ? <>A total is being disclosed. {go}</> : <>Part 1 of a total is done, and part 2 needs you. {go}</>}</p>
     </div>
   );
 }

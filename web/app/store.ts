@@ -1,6 +1,7 @@
-import { useEffect, useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 import { load, LoadError, recheck, refresh, result, type View } from "../../cli/core/load.js";
-import type { SlimLog } from "../../cli/lib/slim.js";
+import { CHAIN } from "../../cli/lib/chains.js";
+import { TOKEN_TOPICS, type SlimLog } from "../../cli/lib/slim.js";
 import { getJson, parseRoute, PROVIDERS, type Route } from "./site.js";
 
 /** One value that screens can watch. */
@@ -18,8 +19,14 @@ export class Cell<T> {
 }
 export function useCell<T>(c: Cell<T>): T {
   const [, again] = useState(0);
-  useEffect(() => c.watch(() => again((n) => n + 1)), [c]);
-  return c.value;
+  const { value } = c;
+  useLayoutEffect(() => {
+    const stop = c.watch(() => again((n) => n + 1));
+    // It may have changed after this screen was drawn and before it began to watch.
+    if (c.value !== value) again((n) => n + 1);
+    return stop;
+  }, [c]);
+  return value;
 }
 
 export const route = new Cell<Route>(parseRoute(location.hash));
@@ -69,7 +76,9 @@ export async function update(): Promise<void> {
 export function addEvents(extra: { logs: SlimLog[]; block: number; timestamp: number }): View | null {
   const { view } = treasury.value;
   if (!view) return null;
-  const next: View = { ...view, ...result(view.saved, view.fresh, extra) };
+  // A receipt also holds events of other contracts, such as Zama's executor. The history is made of these two kinds only.
+  const logs = extra.logs.filter((l) => l[4].toLowerCase() === CHAIN.acl.toLowerCase() || TOKEN_TOPICS.includes(l[5][0]!));
+  const next: View = { ...view, ...result(view.saved, view.fresh, { ...extra, logs }) };
   treasury.set({ ...treasury.value, view: next });
   return next;
 }

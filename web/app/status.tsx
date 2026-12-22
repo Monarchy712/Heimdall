@@ -44,7 +44,7 @@ export function Status({ view }: { view: View }) {
       <div class="status">
         <p>
           Up to block {view.asOf.block.toLocaleString("en-US")}, {ago(view.asOf.timestamp)}.{" "}
-          {c ? (n === 0 ? `${nameOf(c.by)} was asked too.` : doubts + silent === 0 ? `We asked ${nameOf(c.by)} about ${n === 1 ? "the finding" : `all ${n} findings`} below, and the chain agrees.` : "") : busy ? "Asking the chain about each finding…" : "No second provider could check the findings."} {more}
+          {c ? (n === 0 ? `${nameOf(c.by)} was asked too.` : doubts + silent === 0 ? `We asked ${nameOf(c.by)} about ${n === 1 ? "the 1 finding" : `all ${n} findings`}, and the chain agrees.` : "") : busy ? "Asking the chain about each finding…" : "No second provider could check the findings."} {more}
         </p>
         <button type="button" class="quiet" onClick={update} disabled={busy}>
           {busy ? "Checking…" : "Check again"}
@@ -57,12 +57,12 @@ export function Status({ view }: { view: View }) {
       )}
       {doubts > 0 && (
         <Notice kind="bad" title={`The chain does not confirm ${plural(doubts, "finding")}`} live>
-          <p>{doubts === 1 ? "It is" : "They are"} marked below. The permission may have changed a moment ago. Check again, and do not rely on this page if it stays.</p>
+          <p>{doubts === 1 ? "It is" : "They are"} marked in the overview. The permission may have changed a moment ago. Check again, and do not rely on this page if it stays.</p>
         </Notice>
       )}
       {silent > 0 && (
         <Notice kind="warn" title={`${plural(silent, "finding")} could not be checked`}>
-          <p>The token's contract did not answer. {silent === 1 ? "It is" : "They are"} marked below.</p>
+          <p>The token's contract did not answer. {silent === 1 ? "It is" : "They are"} marked in the overview.</p>
         </Notice>
       )}
       {missing.length > 0 && (

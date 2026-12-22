@@ -1,0 +1,303 @@
+import { useEffect, useState } from "preact/hooks";
+import type { Scope } from "../../../cli/core/calls.js";
+import { blocksAt, choose, disclosuresIn, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
+import { expiriesToDate } from "../../../cli/core/disclosure.js";
+import { low, type Addr } from "../../../cli/core/events.js";
+import { KEEP_EXPOSED } from "../../../cli/core/fix.js";
+import { LoadError, parseAddress, type View } from "../../../cli/core/load.js";
+import { paymentsOf } from "../../../cli/core/payments.js";
+import { MAX_PAYMENTS } from "../../../cli/core/total.js";
+import { CHAIN } from "../../../cli/lib/chains.js";
+import { afterReload, job, loadTotals, sending, startDisclosure, totals, type Job } from "../disclose.js";
+import { fix, running } from "../fix.js";
+import { NeedWallet, Outcome } from "../fix-panel.js";
+import { Address, Copy, Notice, plural, Token } from "../parts.js";
+import { to } from "../site.js";
+import { Status } from "../status.js";
+import { useCell } from "../store.js";
+import { timeOf, When } from "../when.js";
+
+const DAY = 86_400;
+const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+const start = (d: string) => Date.parse(`${d}T00:00:00Z`) / 1000;
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+
+interface Form {
+  auditor: string;
+  token: string;
+  direction: "in" | "out";
+  from: string;
+  to: string;
+  label: string;
+}
+interface Preview {
+  wanted: Wanted;
+  choice: Choice;
+}
+
+/** Nothing that matters here happened before the access list existed. */
+const firstBlock = (view: View) => Math.min(Number(CHAIN.aclDeployBlock), ...(view.state.transfers.get(low(view.map.holder) as Addr) ?? []).slice(0, 1).map((t) => t.pos.block));
+/** The blocks of two days in UTC, both included. The last day may still be running: then up to the newest block we know. */
+async function blocksOf(f: Form, view: View): Promise<[number, number]> {
+  const [a, b] = [start(f.from), start(f.to) + DAY];
+  if (!(a < b)) throw new Error("The first day must not be after the last day.");
+  if (a > view.asOf.timestamp) throw new Error("This period has not begun yet.");
+  const [first, last] = [firstBlock(view), view.asOf.block];
+  const wanted = [a, b].filter((t) => t <= view.asOf.timestamp).map(BigInt);
+  const at = await blocksAt(wanted, timeOf, first, last, 15);
+  return [at.get(BigInt(a))!, b <= view.asOf.timestamp ? at.get(BigInt(b))! - 1 : last];
+}
+
+export function Disclose({ view }: { view: View }) {
+  const holder = low(view.map.holder) as Addr;
+  const payments = paymentsOf(view.state, holder);
+  const tokens = [...new Set(payments.map((p) => p.token))];
+  const list = useCell(totals);
+  const j = useCell(job);
+  const reloaded = useCell(afterReload);
+  const other = useCell(fix);
+  const mine = j && low(j.holder) === holder ? j : null;
+  const busy = sending(j, reloaded);
+  const [form, set] = useState<Form>(() => ({ auditor: mine?.scope.auditor ?? "", token: mine?.scope.token ?? tokens[0] ?? "", direction: mine?.scope.direction ?? "in", from: "", to: day(view.asOf.timestamp), label: mine?.scope.label ?? "" }));
+  const [look, show] = useState<{ busy: boolean; error: string | null; preview: Preview | null }>({ busy: false, error: null, preview: null });
+  useEffect(() => void loadTotals(), []);
+  // The first day: when the history of this treasury begins. It needs one block time.
+  const first = payments.at(-1)?.block;
+  useEffect(() => {
+    if (first) void timeOf(first).then((t) => set((f) => (f.from ? f : { ...f, from: day(t) })), () => {});
+  }, [first]);
+
+  const change = (x: Partial<Form>) => (set({ ...form, ...x }), show({ busy: false, error: null, preview: null }));
+  const symbolOf = (t: string) => view.meta.tokens[t as Addr]?.symbol || t;
+  const all = list.list ? disclosuresIn(list.list.logs) : [];
+  const own = all.filter((d) => d.holder === holder).reverse();
+
+  const pick = async (from: number, last: number, auditor: Addr) => {
+    const wanted: Wanted = { holder, auditor, token: form.token as Addr, direction: form.direction, from, to: last };
+    const over = await blocksAt(expiriesToDate(view.state, { auditor }, view.asOf.timestamp), timeOf, firstBlock(view), view.asOf.block, 15);
+    show({ busy: false, error: null, preview: { wanted, choice: choose(view.state, wanted, view.asOf.timestamp, view.meta, usedFor(all, holder, auditor), over) } });
+  };
+  const check = async (e: Event) => {
+    e.preventDefault();
+    show({ busy: true, error: null, preview: null });
+    try {
+      const auditor = parseAddress(form.auditor);
+      if (!form.from || !form.to) throw new Error("Choose the first and the last day.");
+      if (bytes(form.label) > 32) throw new Error("The label is too long. It can hold 32 letters or numbers.");
+      const [from, last] = await blocksOf(form, view);
+      await pick(from, last, auditor);
+    } catch (x) {
+      show({ busy: false, preview: null, error: x instanceof LoadError || x instanceof Error ? x.message.split("\n")[0]!.slice(0, 200) : String(x) });
+    }
+  };
+
+  if (!tokens.length)
+    return (
+      <main id="main">
+        <h1>Nothing to disclose yet</h1>
+        <p class="lead">A total adds up payments, and this address has none.</p>
+        <Status view={view} />
+      </main>
+    );
+  const p = look.preview;
+  return (
+    <main id="main">
+      <h1>Show an auditor the total, and none of the payments</h1>
+      <p class="lead">A contract adds up your encrypted payments and gives the auditor one number: the sum.</p>
+      <Status view={view} />
+      {mine && <Sending j={mine} reloaded={reloaded} />}
+      {!(mine && busy) && (
+        <form class="disclose" onSubmit={check} noValidate>
+          <div class="full">
+            <label for="auditor">Auditor's address</label>
+            <input id="auditor" class="mono" value={form.auditor} placeholder="0x…" spellcheck={false} autocomplete="off" onInput={(e) => change({ auditor: e.currentTarget.value })} />
+          </div>
+          <div>
+            <label for="token">Token</label>
+            <select id="token" value={form.token} onChange={(e) => change({ token: e.currentTarget.value })}>
+              {tokens.map((t) => (
+                <option key={t} value={t}>
+                  {symbolOf(t).startsWith("0x") ? t : `${symbolOf(t)} (${t.slice(0, 8)}…${t.slice(-4)})`}
+                </option>
+              ))}
+            </select>
+          </div>
+          <fieldset>
+            <legend>Payments</legend>
+            {(["in", "out"] as const).map((x) => (
+              <label key={x} class="choice">
+                <input type="radio" name="direction" checked={form.direction === x} onChange={() => change({ direction: x })} /> {x === "in" ? "Received" : "Sent"}
+              </label>
+            ))}
+          </fieldset>
+          <div>
+            <label for="from">First day (UTC)</label>
+            <input id="from" type="date" value={form.from} onInput={(e) => change({ from: e.currentTarget.value })} />
+          </div>
+          <div>
+            <label for="to">Last day (UTC)</label>
+            <input id="to" type="date" value={form.to} max={day(view.asOf.timestamp)} onInput={(e) => change({ to: e.currentTarget.value })} />
+          </div>
+          <div class="full">
+            <label for="label">Label, for example "Q4 income"</label>
+            <input id="label" value={form.label} maxLength={32} aria-describedby="label-note" onInput={(e) => change({ label: e.currentTarget.value })} />
+            <p id="label-note" class="small">
+              <b>The label is public.</b> So are the auditor, the token, the period and which payments are in the total. Only the amounts stay encrypted.
+            </p>
+          </div>
+          <div class="full">
+            <button class={p ? "" : "primary"} disabled={look.busy || list.busy || view.phase !== "current"}>
+              {look.busy ? "Checking…" : "Check this period"}
+            </button>
+            {view.phase === "stale" && <p class="small">This needs the newest events, and they are missing right now.</p>}
+          </div>
+          {(look.error || list.error) && (
+            <p class="error full" role="alert">
+              {look.error ?? list.error}
+            </p>
+          )}
+        </form>
+      )}
+      {p && !(mine && busy) && <PreviewPart p={p} view={view} label={form.label} current={!!list.list?.current} blocked={busy || running(other)} onSince={(from) => pick(from, p.wanted.to, p.wanted.auditor)} />}
+      {own.length > 0 && (
+        <section class="group">
+          <header>
+            <h2>Earlier totals</h2>
+          </header>
+          <ul class="facts">
+            {own.map((d) => (
+              <li key={d.contract + d.id}>
+                <a href={to.total(d.contract, d.id)}>{d.label || `Total ${d.id}`}</a>, {plural(d.amounts.length, "payment")}, for <Address a={d.auditor} view={view} copy={false} />
+                {d.cancelled ? ". Cancelled: the auditor got nothing." : d.closed ? "." : ". Not finished: the auditor has nothing yet."}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview; view: View; label: string; current: boolean; blocked: boolean; onSince: (from: number) => void }) {
+  const { choice: c, wanted: w } = p;
+  const n = c.amounts.length;
+  const symbol = view.meta.tokens[w.token]?.symbol || w.token;
+  const scope: Scope = { auditor: w.auditor, token: w.token, direction: w.direction, from: w.from, to: w.to, label };
+  if (c.problem)
+    return (
+      <Notice kind="bad" title="This total would give too much away, or be wrong" live>
+        <p>{c.problem.text}</p>
+        {c.problem.code === "delegate" && (
+          <p>
+            <a href={to.overview(w.holder)}>Go to the overview to end it</a>
+          </p>
+        )}
+        {c.since ? (
+          <>
+            <p>
+              The {plural(c.since.payments, "payment")} since <When block={c.since.from} /> {c.since.payments === 1 ? "is" : "are"} safe: this auditor never had access to {c.since.payments === 1 ? "it" : "them"}.
+            </p>
+            <button type="button" onClick={() => onSince(c.since!.from)}>
+              Use the period since then
+            </button>
+          </>
+        ) : (
+          ["known", "used", "not readable"].includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
+        )}
+      </Notice>
+    );
+  return (
+    <section class="part preview" aria-live="polite">
+      <h2>What the auditor gets</h2>
+      <p class="sum">
+        One number: the sum of {plural(n, "payment")} {w.direction === "in" ? "received" : "sent"} in <Token address={w.token} symbol={symbol} view={view} />
+      </p>
+      <dl class="table">
+        <dt>Auditor</dt>
+        <dd>
+          <Address a={w.auditor} view={view} full copy={false} />
+        </dd>
+        <dt>Period</dt>
+        <dd>
+          <When block={w.from} /> to <When block={w.to} />
+        </dd>
+        <dt>Blocks</dt>
+        <dd>
+          {w.from.toLocaleString("en-US")} to {w.to.toLocaleString("en-US")}
+        </dd>
+        <dt>Public label</dt>
+        <dd>{label || "none"}</dd>
+      </dl>
+      <ul class="small">
+        <li>The auditor cannot read any of the {n} payments. It can see who paid, and when, like everyone.</li>
+        {c.mintsAndBurns > 0 && <li>{plural(c.mintsAndBurns, "mint or burn", "mints and burns")} in this period {c.mintsAndBurns === 1 ? "is" : "are"} left out: they are not payments.</li>}
+        {c.knows.elsewhere.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+        <li>Once it is sent, nobody can take the total back.</li>
+      </ul>
+      {n > MAX_PAYMENTS ? (
+        <Notice kind="warn" title={`More than ${MAX_PAYMENTS} payments`}>
+          <p>This page sends at most {MAX_PAYMENTS} payments in one total. Choose a shorter period, or use the command line: npm run heimdall -- disclosure create</p>
+        </Notice>
+      ) : !current ? (
+        <Notice kind="warn" title="Newer totals may be missing">
+          <p>No provider could supply the newest totals, so we cannot tell whether this auditor already got one of these payments. Reload the page and try again.</p>
+        </Notice>
+      ) : KEEP_EXPOSED.includes(w.holder) ? (
+        <Notice kind="info" title="The demo treasury stays as it is">
+          <p>On your own treasury, the button to send this is here.</p>
+        </Notice>
+      ) : blocked ? (
+        <p class="none">Another transaction is on its way. Wait for it first.</p>
+      ) : (
+        <NeedWallet holder={w.holder}>
+          <div>
+            <button type="button" class="primary" onClick={() => startDisclosure(w.holder, scope, c.amounts)}>
+              Disclose this total
+            </button>
+          </div>
+          <p class="small">Your wallet asks twice: first to let the contract use these payments, then for the total. It moves no tokens.</p>
+        </NeedWallet>
+      )}
+    </section>
+  );
+}
+
+function Sending({ j, reloaded }: { j: Job; reloaded: boolean }) {
+  const s = j.step;
+  if (s.part === "done") {
+    const link = `${location.href.split("#")[0]}${to.total(s.contract, s.id)}`;
+    return (
+      <Notice kind="good" title="The auditor can read the total now" live>
+        <p>
+          Send this link to the auditor. It holds public data only. In block {s.block.toLocaleString("en-US")}.
+        </p>
+        <p class="mono wrap">{link}</p>
+        <p class="buttons">
+          <Copy text={link} what="the link for the auditor" />
+          <a class="button" href={to.total(s.contract, s.id)}>
+            See what the auditor sees
+          </a>
+        </p>
+      </Notice>
+    );
+  }
+  const between = s.part === 1 && s.step.step === "in a block";
+  if (between && reloaded)
+    return (
+      <Notice kind="info" title="Part 1 of 2 is done" live>
+        <p>The contract may use the payments now. Check the period again below, and send the total: it needs one more confirmation.</p>
+      </Notice>
+    );
+  return (
+    <section class="part fix" aria-label="Disclosing the total">
+      <h2>
+        {s.of === 2 ? `Part ${s.part} of 2: ` : ""}
+        {s.part === 1 && s.of === 2 ? "let the contract use these payments" : "make the total"}
+      </h2>
+      <p class="small">{s.part === 1 && s.of === 2 ? "This access is permanent, but the contract has no way to pass it on." : `The total goes to ${j.scope.auditor}, and to you.`}</p>
+      <Outcome s={s.step} what="Nothing was disclosed." />
+    </section>
+  );
+}

@@ -5,6 +5,7 @@ import { resumeFix, sendFix, type FixStep, type Pending, type Signer, type Tools
 import type { Hex } from "../../cli/lib/rpc.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import { PROVIDERS } from "./site.js";
+import { resumeDisclosure } from "./disclose.js";
 import { addEvents, Cell, treasury, update } from "./store.js";
 import { wallet, walletProblem } from "./wallet.js";
 
@@ -44,7 +45,8 @@ export const signer: Signer = {
   // The chain is named again here: a wallet that has moved to another one must refuse.
   send: async (tx) => (await wallet.value!.found.provider.request({ method: "eth_sendTransaction", params: [{ ...tx, value: "0x0", chainId: `0x${CHAIN.id.toString(16)}` }] })) as Hex,
 };
-export const tools = (): Tools => ({ signer, read: [PROVIDERS.events[0]!, ...PROVIDERS.views.slice(0, 2)], confirm: PROVIDERS.views, keep, problem: walletProblem });
+const used: Tools["used"] = new Map();
+export const tools = (): Tools => ({ signer, read: [PROVIDERS.events[0]!, ...PROVIDERS.views.slice(0, 2)], confirm: PROVIDERS.views, keep, problem: walletProblem, used });
 
 const same = (a: string, b: string) => low(a) === low(b);
 /** A fix that is over and not yet part of the result on screen: add its events, so that every screen changes at once. */
@@ -72,6 +74,7 @@ export async function askAgain(): Promise<void> {
 /** After a reload: go on with the transaction that was waiting. */
 export function resume(): void {
   const p = kept();
+  if (p?.total) return void resumeDisclosure(p);
   if (!p?.finding) return;
   const { finding, holder, call } = p;
   void resumeFix(p, ["thirdweb"], tools(), (step) => fix.set({ holder, finding, callText: call.text, step }));

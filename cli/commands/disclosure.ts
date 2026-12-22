@@ -1,6 +1,7 @@
 import { isAddress, keccak256, parseEventLogs, toHex, type Address } from "viem";
 import { addCall, allowAll, cancelCall, closeCall, discloseCall, openCall, type Call } from "../core/calls.js";
-import { auditorKnows, checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, transfersOf, type Disclosure, type DisclosureCheck } from "../core/disclosure.js";
+import { blocksAt, choose } from "../core/choose.js";
+import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, type Disclosure, type DisclosureCheck } from "../core/disclosure.js";
 import { low, toEvent, type Addr } from "../core/events.js";
 import { reduce, type State } from "../core/reducer.js";
 import { readTape, type Meta } from "../core/tape.js";
@@ -51,21 +52,6 @@ export async function history(all: Source[]): Promise<History> {
   return { source, state, meta: more.meta, block: more.block, timestamp: more.timestamp };
 }
 
-/** For each expiry, the first block with that time or a later one. Every step reads the block's own timestamp. */
-export async function blocksAt(times: bigint[], timeOf: (block: number) => Promise<number>, first: number, last: number): Promise<Map<bigint, number>> {
-  const out = new Map<bigint, number>();
-  for (const t of times) {
-    let [lo, hi] = [first - 1, last]; // before `lo` is too early, `hi` is not
-    if (BigInt(await timeOf(hi)) < t) throw new Error(`block ${last} is older than the time ${t}`);
-    while (hi - lo > 1) {
-      const mid = Math.floor((lo + hi) / 2);
-      if (BigInt(await timeOf(mid)) < t) lo = mid;
-      else hi = mid;
-    }
-    out.set(t, hi);
-  }
-  return out;
-}
 const expiryBlocks = (h: History, auditor: Addr) => blocksAt(expiriesToDate(h.state, { auditor }, h.timestamp), async (b) => Number((await h.source.rpc.getBlockHeader(BigInt(b))).timestamp), Number(CHAIN.aclDeployBlock), h.block);
 
 async function eventsOf(s: Source, c: Deployment, id: bigint, to: number): Promise<SlimLog[]> {
@@ -203,12 +189,14 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
   const holder = low(live.addressOf(o.as)) as Addr;
   const h = await history(all);
   if (o.to > h.block) throw new UsageError(`block ${o.to} is not final yet (finalized: ${h.block})`);
-  const { payments } = transfersOf(h.state, { holder, token: low(o.token), direction: o.direction, firstBlock: o.from, lastBlock: o.to });
-  let amounts = [...new Set(payments.map((t) => t.amount))];
-  if (amounts.length < 2) throw new UsageError(`${amounts.length} payment${amounts.length === 1 ? "" : "s"} in that period. A total needs at least 2, or it would show the payment itself`);
   const auditor = low(o.auditor);
-  const k = auditorKnows(h.state, { holder, auditor, token: low(o.token), amounts }, h.timestamp, h.meta, await expiryBlocks(h, auditor));
-  refuseKnown(k.warnings, k.known.length, !!o.allowKnownPayments);
+  const pick = choose(h.state, { holder, auditor, token: low(o.token), direction: o.direction, from: o.from, to: o.to }, h.timestamp, h.meta, new Map(), await expiryBlocks(h, auditor));
+  // Payments that the auditor may know can be let through with a flag, and an unfinished disclosure holds some already.
+  // Everything else would fail in the contract, or give a wrong total.
+  if (pick.problem && pick.problem.code !== "known") throw new UsageError(pick.problem.text);
+  if (pick.since && !o.allowKnownPayments) log("disclosure.since", { text: `The auditor cannot know the ${pick.since.payments} payments since block ${pick.since.from}: --from ${pick.since.from} --to ${pick.since.to}` });
+  refuseKnown(pick.knows.warnings, pick.knows.known.length, !!o.allowKnownPayments);
+  let { amounts } = pick;
   if (o.resume) {
     const c = contractInUse();
     const d = readDisclosure(await eventsOf(h.source, c, BigInt(o.resume), h.block), c.address, BigInt(o.resume));

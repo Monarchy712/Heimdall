@@ -1,13 +1,16 @@
 import { render } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { WalletBar } from "./connect.js";
-import { FixBanner } from "./fix-panel.js";
+import { FixBanner, JobBanner } from "./fix-panel.js";
 import { resume } from "./fix.js";
 import { Notice, Spinner } from "./parts.js";
 import { DataScreen } from "./screens/data.js";
+import { Disclose } from "./screens/disclose.js";
 import { FindingScreen } from "./screens/finding.js";
 import { Overview } from "./screens/overview.js";
+import { Payments } from "./screens/payments.js";
 import { AddressForm, Start } from "./screens/start.js";
+import { Total } from "./screens/total.js";
 import { REPO, to, type Route } from "./site.js";
 import { open, route, treasury, useCell } from "./store.js";
 
@@ -85,8 +88,10 @@ function Treasury({ r }: { r: Extract<Route, { address: string }> }) {
       return <FindingScreen view={t.view} id={r.id} />;
     case "data":
       return <DataScreen view={t.view} />;
-    default:
-      return <Later />;
+    case "payments":
+      return <Payments view={t.view} />;
+    case "disclose":
+      return <Disclose view={t.view} />;
   }
 }
 const Later = () => (
@@ -115,10 +120,13 @@ function App() {
     <>
       <Head r={r} />
       <FixBanner here={r.page === "finding" ? r.id : null} />
+      {r.page !== "disclose" && <JobBanner />}
       {r.page === "start" ? (
         <Start />
       ) : "address" in r ? (
         <Treasury r={r} />
+      ) : r.page === "total" ? (
+        <Total contract={r.contract} id={r.id} />
       ) : r.page === "unknown" ? (
         <main id="main">
           <h1>This page does not exist</h1>

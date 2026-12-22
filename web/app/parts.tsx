@@ -77,11 +77,7 @@ export function Notice({ kind, title, children, live = false }: { kind: keyof ty
   );
 }
 /** An amount that stays encrypted looks like a blacked-out line in a bank statement. */
-export const Hidden = ({ width = 7 }: { width?: number }) => (
-  <span class="redacted" style={{ width: `${width}ch` }}>
-    <span class="hidden">encrypted</span>
-  </span>
-);
+export const Hidden = () => <span class="redacted">encrypted</span>;
 export const Spinner = ({ children }: { children: ComponentChildren }) => (
   <p class="working" role="status">
     <span class="dot" aria-hidden="true" />

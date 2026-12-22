@@ -107,7 +107,7 @@ describe("loading a treasury", () => {
   });
 
   it("a provider that hides events is not used", async () => {
-    const chain = company({ later: (w) => w.tx((x) => x.operator("T", "treasury", "thief", NEVER)) });
+    const chain = company({ later: (w) => w.tx((x) => x.operator("T", TREASURY, "thief", NEVER)) });
     chain.failures.set("publicnode", "hole");
     await visit({ chain }, (v) => v.sees("3 permissions you can end now"));
   });
