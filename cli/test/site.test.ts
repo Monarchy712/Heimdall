@@ -54,7 +54,7 @@ const source = (name: string, list: SlimLog[], head: number, o: Partial<Rpc> = {
   };
   return { name, rpc, window: 1_000n, concurrency: 2, cache: join(dir(), name), openLogs: true };
 };
-const sources = (head: number, o: { builder?: SlimLog[]; acl?: SlimLog[]; tokens?: SlimLog[] } = {}): JobSources => ({ builder: source("thirdweb", o.builder ?? truth, head), acl: source("publicnode", o.acl ?? truth, head), tokens: source("sentio", o.tokens ?? truth, head) });
+const sources = (head: number, o: { builder?: SlimLog[]; acl?: SlimLog[]; tokens?: SlimLog[] } = {}): JobSources => ({ builder: source("thirdweb", o.builder ?? truth, head), acl: [source("publicnode", o.acl ?? truth, head)], tokens: source("sentio", o.tokens ?? truth, head) });
 
 const upTo = (b: number) => truth.filter((l) => l[0] <= b);
 const saved = (): Tape => appendSegment(null, upTo(SAVED), { block: SAVED, hash: hashOf(SAVED), timestamp: SAVED }, m, "RPC", dir());
@@ -129,6 +129,24 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
       }
     }
   });
+
+  it("if the two lists of disclosures differ", async () => {
+    const c = CHAIN.disclosureContracts[0]!.toLowerCase() as Hex;
+    const event: SlimLog = [MIDDLE, 0, 0, hashOf(MIDDLE), c, [TOPIC.CANCELLED], "0x"];
+    const start = () => ({ ...startFrom(saved(), null), disclosures: { block: SAVED, logs: [] } });
+    const good = await extend(start(), sources(MIDDLE, { acl: [...truth, event], tokens: [...truth, event] }), dir());
+    expect(good.disclosures).toEqual({ block: MIDDLE, logs: [event] });
+    for (const o of [{ acl: [...truth, event] }, { tokens: [...truth, event] }]) await expect(extend(start(), sources(MIDDLE, o), dir())).rejects.toThrow(/disclosure.*differ between providers/);
+  });
+
+  it("asks the next provider if one cannot answer, and never the one that supplied the events", async () => {
+    const broken = source("publicnode", truth, MIDDLE, { getLogs: async () => Promise.reject(new Error("pruned history unavailable")) });
+    const p = { ...sources(MIDDLE), acl: [broken, source("sentio", truth, MIDDLE)] };
+    const r = await extend(startFrom(saved(), null), p, dir());
+    expect(r.checked).toMatchObject([{ acl: "sentio", tokens: "sentio" }]);
+    await expect(extend(startFrom(saved(), null), { ...p, acl: [broken] }, dir())).rejects.toThrow(/no provider could confirm/);
+    await expect(extend(startFrom(saved(), null), { ...p, acl: [p.builder] }, dir())).rejects.toThrow(/cannot confirm its own events/);
+  }, 60_000);
 
   it("if a provider follows another chain, at the last published block or at the new one", async () => {
     for (const bad of [SAVED, MIDDLE]) {

@@ -62,6 +62,9 @@ const PUBLIC = [
  * PublicNode 10,000 from named contracts, Sentio 100 from any contract. So one collects, and the other two check it.
  */
 const keyless = (name: "thirdweb" | "publicnode" | "sentio", window: bigint, concurrency: number, cache: string): Source => ({ name, window, concurrency, cache, openLogs: name !== "publicnode", rpc: makeRpc(PUBLIC_RPCS[name]) });
-export const jobSources = (cache: string) => ({ builder: keyless("thirdweb", 1_000n, 4, `${cache}/thirdweb`), acl: keyless("publicnode", 10_000n, 4, `${cache}/publicnode`), tokens: keyless("sentio", 100n, 8, `${cache}/sentio`) });
+export function jobSources(cache: string) {
+  const sentio = keyless("sentio", 100n, 8, `${cache}/sentio`);
+  return { builder: keyless("thirdweb", 1_000n, 4, `${cache}/thirdweb`), acl: [keyless("publicnode", 10_000n, 4, `${cache}/publicnode`), sentio], tokens: sentio };
+}
 
 export const publicSources = (): Source[] => PUBLIC.map(({ url, ...k }) => ({ ...k, window: 1_000n, openLogs: false, concurrency: 4, rpc: makeRpc(url) }));

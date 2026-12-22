@@ -19,7 +19,8 @@ export interface Leak {
 const strip = (s: string) => s.toLowerCase().replace(/^0x/, "");
 const TOKEN_URL = /https?:\/\/[^\s"'`<>\\)]*?(?:\/|=)(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}(?![A-Za-z0-9_-])/g;
 // Zama's public key files carry their ID in the URL. The ID is public.
-const PUBLIC_URL = /amazonaws\.com\/PUB-p\d+\/(PublicKey|CRS)\//;
+// A package file of the npm registry (package-lock.json) has a long name with digits, but only up to its version.
+const PUBLIC_URL = /amazonaws\.com\/PUB-p\d+\/(PublicKey|CRS)\/|^https:\/\/registry\.npmjs\.org\/(@[\w.-]+\/)?[\w.-]+\/-\/[\w.-]+$/;
 
 export function secretsOf(env: Record<string, string | undefined>): { name: string; parts: string[] }[] {
   const out = [];
@@ -56,7 +57,7 @@ export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, o
       const address = keyOf(n, ours);
       if (address) found.push(`the private key of ${address}`);
     }
-  if ([...text.matchAll(TOKEN_URL)].some(([u]) => !PUBLIC_URL.test(u))) found.push("a URL with what looks like an API token");
+  if ([...text.matchAll(TOKEN_URL)].some((m) => !PUBLIC_URL.test(/^[^\s"'`<>\\)]*/.exec(text.slice(m.index, m.index + 2_000))![0]))) found.push("a URL with what looks like an API token");
   return [...new Set(found)];
 }
 

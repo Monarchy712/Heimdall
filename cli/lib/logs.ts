@@ -1,6 +1,9 @@
 // Adapted from Janus (MIT), https://github.com/Monarchy712/Janus, cli/lib/logs.ts
+import { isFatal, isMissingHistory, isRangeError, isRateLimit } from "./errors.js";
 import { errorMessage, log } from "./log.js";
 import type { LogFilter, RawLog, Rpc } from "./rpc.js";
+
+export { isFatal, isMissingHistory, isRangeError, isRateLimit };
 
 /** Shared state across fetches: the largest range size that has succeeded. */
 export interface FetcherState {
@@ -16,31 +19,7 @@ export interface FetcherState {
   maxRange?: bigint;
 }
 
-/** Errors that must never be retried. */
-export function isFatal(msg: string): boolean {
-  return /personal token/i.test(msg);
-}
-
-/**
- * The node that answered does not hold this history. Our endpoint has spells of this and then recovers, so it is
- * retried with backoff like any transient error, and never treated as "no logs" or as a range error (ADR-003).
- */
-export function isMissingHistory(msg: string): boolean {
-  return /pruned|missing trie node|history unavailable|header not found/i.test(msg);
-}
-
 export const newFetcherState = (): FetcherState => ({ successes: 0, failures: 0, calls: 0, rateLimits: 0 });
-
-const RATE_LIMIT = /rate.?limit|too many requests|\b429\b|capacity|throttl/i;
-const RANGE_ERR =
-  /block range|range|too many|exceed|limit|response size|result window|more than|too large|query timeout|10000|max.*results/i;
-
-export function isRateLimit(msg: string): boolean {
-  return RATE_LIMIT.test(msg);
-}
-export function isRangeError(msg: string): boolean {
-  return !RATE_LIMIT.test(msg) && !isMissingHistory(msg) && RANGE_ERR.test(msg);
-}
 
 export interface FetchOptions {
   /** stop once this many logs matching `countTopic` (or all logs when unset) have been collected */

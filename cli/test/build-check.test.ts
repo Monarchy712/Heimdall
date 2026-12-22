@@ -42,6 +42,11 @@ describe("no key and no private RPC URL in a published build (P4-D2)", () => {
     expect(run(`u="${open}"`, "assets/a.js", { RPC_BSC_TESTNET: `${open}/` }).leaks).toEqual([]);
     expect(run(`u="${open}/v1/${token}"`, "assets/a.js", { RPC_BSC_TESTNET: `${open}/v1/${token}` }).leaks[0]!.what).toBe("the value of RPC_BSC_TESTNET");
   });
+  it("a package file name in package-lock.json is no token, but a token on the same host or behind it is (P5-B5)", () => {
+    const file = "https://registry.npmjs.org/@openzeppelin/confidential-contracts/-/confidential-contracts-0.5.3-rc2abcdef0123456789.tgz";
+    expect(run(`"resolved": "${file}"`, "package-lock.json", {}).leaks).toEqual([]);
+    for (const bad of [`https://registry.npmjs.org/${token}`, `${file}?token=${token}`, `https://evil.io/registry.npmjs.org/a/-/${token}.tgz`]) expect(run(`"${bad}"`, "package-lock.json", {}).leaks).toHaveLength(1);
+  });
   it("accepts public addresses, handles, topics and keyless RPCs", () => {
     const fine = `"https://bsc-testnet.rpc.sentio.xyz" "0x${"ab".repeat(32)}" "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36" "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com/PUB-p1/CRS/05${"0".repeat(61)}4" /home/someone-with-a-long-name`;
     expect(run(fine).leaks).toEqual([]);

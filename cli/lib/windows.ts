@@ -1,24 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { TOPIC } from "./abi.js";
 import { CHAIN } from "./chains.js";
 import { requireHistory } from "./history.js";
 import { log } from "./log.js";
 import { fetchLogsAdaptive, newFetcherState } from "./logs.js";
-import type { Hex, LogFilter, RawLog, Rpc } from "./rpc.js";
+import type { LogFilter, Rpc } from "./rpc.js";
+import { slim, TOKEN_TOPICS, type SlimLog } from "./slim.js";
 
-/** A raw log without redundant fields: [block, tx index, log index, tx hash, emitter, topics, data]. */
-export type SlimLog = [block: number, tx: number, log: number, hash: Hex, emitter: Hex, topics: Hex[], data: Hex];
-export const slim = (l: RawLog): SlimLog => [
-  Number(l.blockNumber),
-  Number(l.transactionIndex),
-  Number(l.logIndex),
-  l.transactionHash,
-  l.address.toLowerCase() as Hex,
-  l.topics,
-  l.data,
-];
+export { slim, TOKEN_TOPICS, type SlimLog };
 
 /** What to download. `name` keeps its windows apart from other streams in the cache. */
 export interface Stream {
@@ -27,7 +17,6 @@ export interface Stream {
 }
 
 /** The two event streams Heimdall needs. Token events are taken from every contract, so no token has to be known first. */
-export const TOKEN_TOPICS = [TOPIC.TRANSFER_V1, TOPIC.TRANSFER_V2, TOPIC.OPERATOR_V1, TOPIC.OPERATOR_V2, TOPIC.OBSERVER_SET];
 export const ACL_STREAM: Stream = { name: "acl", filter: { address: CHAIN.acl, topics: [] } };
 export const TOKEN_STREAM: Stream = { name: "token", filter: { topics: [TOKEN_TOPICS] } };
 
