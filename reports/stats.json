@@ -3,25 +3,25 @@
   "data": "BNB Chain testnet, chain 97. Test activity, not real money.",
   "asOf": {
     "chainId": 97,
-    "block": 149973251,
-    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
-    "timestamp": 1797948412,
-    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
-    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
-    "events": 196455
+    "block": 149997019,
+    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
+    "events": 209703
   },
-  "wallets": 1418,
+  "wallets": 1509,
   "with": {
     "activeOperator": {
-      "wallets": 368,
-      "share": "26.0%",
+      "wallets": 397,
+      "share": "26.3%",
       "accounts": {
         "wallets": 0,
-        "contracts": 203
+        "contracts": 220
       },
       "behind": {
         "onlyWallets": 0,
-        "onlyContracts": 368,
+        "onlyContracts": 397,
         "both": 0
       },
       "top": [
@@ -47,13 +47,13 @@
           "account": "0x62d3449887124746eF6314608f6dd08bfD9bCe97",
           "kind": "contract",
           "wallets": 12,
-          "onlyOneIn": 0
+          "onlyOneIn": 3
         },
         {
-          "account": "0x66C74Cf49fc7800316e2000323a43886A86Ff865",
+          "account": "0x90a1ca88564bd058E38922CF2B593f95076fa219",
           "kind": "contract",
           "wallets": 12,
-          "onlyOneIn": 0
+          "onlyOneIn": 1
         }
       ],
       "onlyFromTheTopFour": {
@@ -62,15 +62,15 @@
       }
     },
     "operatorWithoutExpiry": {
-      "wallets": 114,
-      "share": "8.0%",
+      "wallets": 115,
+      "share": "7.6%",
       "accounts": {
         "wallets": 0,
-        "contracts": 37
+        "contracts": 40
       },
       "behind": {
         "onlyWallets": 0,
-        "onlyContracts": 114,
+        "onlyContracts": 115,
         "both": 0
       },
       "top": [
@@ -160,16 +160,16 @@
       }
     },
     "readerOfTransfersOrBalances": {
-      "wallets": 532,
-      "share": "37.5%",
+      "wallets": 540,
+      "share": "35.8%",
       "accounts": {
-        "wallets": 140,
-        "contracts": 55
+        "wallets": 143,
+        "contracts": 59
       },
       "behind": {
-        "onlyWallets": 382,
-        "onlyContracts": 116,
-        "both": 34
+        "onlyWallets": 384,
+        "onlyContracts": 120,
+        "both": 36
       },
       "top": [
         {
@@ -209,15 +209,15 @@
       }
     },
     "readerOfTheCurrentBalance": {
-      "wallets": 44,
-      "share": "3.1%",
+      "wallets": 45,
+      "share": "3.0%",
       "accounts": {
         "wallets": 11,
-        "contracts": 11
+        "contracts": 12
       },
       "behind": {
         "onlyWallets": 15,
-        "onlyContracts": 27,
+        "onlyContracts": 28,
         "both": 2
       },
       "top": [
@@ -264,11 +264,11 @@
     "accounts": 37
   },
   "leftOut": {
-    "ourOwn": 7,
-    "contracts": 751
+    "ourOwn": 9,
+    "contracts": 801
   },
-  "conclusion": "Testnet data: of 1,418 wallets with confidential tokens, 10 (0.7%) have an active delegate. 368 (26.0%) have an active operator. In 81 of these 368, the only such operator is one of the same 4 accounts. 114 (8.0%) have one with no expiry. In 74 of these 114, the only such operator is one of the same 4 accounts. An account that needs review can read a transfer or balance of 532 (37.5%). In 334 of these 532, the only such reader is one of the same 4 accounts. In 305, every such reader is probably the payer behind an app. Without them, 227 (16.0%) remain. An account that needs review can read the current balance of 44 (3.1%). In 27 of these 44, the only such reader is one of the same 4 accounts.",
+  "conclusion": "Testnet data: of 1,509 wallets with confidential tokens, 10 (0.7%) have an active delegate. 397 (26.3%) have an active operator. In 81 of these 397, the only such operator is one of the same 4 accounts. 115 (7.6%) have one with no expiry. In 74 of these 115, the only such operator is one of the same 4 accounts. An account that needs review can read a transfer or balance of 540 (35.8%). In 334 of these 540, the only such reader is one of the same 4 accounts. In 305, every such reader is probably the payer behind an app. Without them, 235 (15.6%) remain. An account that needs review can read the current balance of 45 (3.0%). In 27 of these 45, the only such reader is one of the same 4 accounts.",
   "hashes": {
-    "report": "0x2c4a50bcbb38644a8a6e4bfb0fee8b04d5a2635ea299a208bcabbbeca954581f"
+    "report": "0xb2b60bc03da75b705874f57dbadf46e6dd4fbaac28a528e958e0cf6c5080af6c"
   }
 }

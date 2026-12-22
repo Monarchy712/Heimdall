@@ -63,3 +63,10 @@ export function overview(e: Exposure, plan: Plan): Overview {
   };
 }
 export { values };
+
+/** The headline, as strong as the data behind it: nobody is told "nothing" while the newest events are still missing. */
+export function headlineOf(o: Overview, phase: "saved" | "current" | "stale"): { text: string; note: string | null } {
+  if (phase === "current") return { text: o.headline, note: null };
+  if (o.canEnd) return { text: o.headline, note: "as of the saved history" };
+  return { text: "Nothing found so far", note: phase === "stale" ? "in the saved history, and newer events are missing" : "in the saved history" };
+}

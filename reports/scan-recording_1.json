@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149973251,
-    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
-    "timestamp": 1797948412,
-    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
-    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
-    "events": 196455
+    "block": 149997019,
+    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
+    "events": 209703
   },
   "labels": {
     "0x13186472c9afe69f6f2397e391fbb60a1a2839ab": {
@@ -17,6 +17,10 @@
     "0x18dee32ff362be3355ed2b50a786cee8c4676739": {
       "name": "Support desk of the demoEUR token",
       "note": "seeded demo"
+    },
+    "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": {
+      "name": "Heimdall's ScopedDisclosure contract, version 2",
+      "note": "our own contract"
     },
     "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db": {
       "name": "Airdrop token",
@@ -61,10 +65,6 @@
     "0xcf7318d550d87aaf10420cc02cbd5508651e75e3": {
       "name": "demoGBP token, with operator limits",
       "note": "seeded demo"
-    },
-    "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": {
-      "name": "Heimdall's ScopedDisclosure contract, version 2",
-      "note": "our own contract"
     }
   },
   "holder": "0xcA7fAac5727a6c5D92ED7cd40D4c7d3B469eFDd1",
@@ -99,6 +99,8 @@
     }
   ],
   "canMove": [],
+  "canMoveLater": [],
+  "observers": [],
   "delegates": [],
   "tokenLevelReaders": [
     {
@@ -512,17 +514,18 @@
   "notCounted": {
     "expiredOperators": 4,
     "endedDelegations": 5,
-    "operatorsOnTokensNeverHeld": 0,
     "transfersWithAmountsUnknownToTheAcl": 0,
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
     "needReview": 6,
     "canMove": 0,
+    "canMoveLater": 0,
     "canReadPayments": 6,
     "canReadCurrentBalance": 1,
     "canReadOnlyAppValues": 0,
     "canReadNothingYet": 0,
+    "willRead": 0,
     "expectedAccounts": 8,
     "publicValues": {
       "amounts": 1,
@@ -534,6 +537,7 @@
       "apps": [],
       "selfGranted": 0
     },
+    "mayBeOlder": 0,
     "totalsDisclosed": {
       "totals": 1,
       "auditors": [
@@ -543,6 +547,6 @@
     "conclusion": "Seeded demo treasury. 6 accounts need review: 6 can read some of your transfers or balances (1 of them a current balance). Public for everyone: 1 transfer amount. You disclosed 1 total to 1 auditor."
   },
   "hashes": {
-    "report": "0xd9eef661c51462d0974e11af8d5a285879553e1814ad851954186341fffce236"
+    "report": "0x8d6e629ccde4a8a263cbdd27be162ec28b1a1be39e904362379be9528ae8339c"
   }
 }

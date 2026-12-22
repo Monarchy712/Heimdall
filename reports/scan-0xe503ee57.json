@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149973251,
-    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
-    "timestamp": 1797948412,
-    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
-    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
-    "events": 196455
+    "block": 149997019,
+    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
+    "events": 209703
   },
   "holder": "0xE503eE5706e19095FaA03E713637Aa7F701760eA",
   "tokens": [
@@ -20,6 +20,8 @@
     }
   ],
   "canMove": [],
+  "canMoveLater": [],
+  "observers": [],
   "delegates": [],
   "tokenLevelReaders": [
     {
@@ -580,17 +582,18 @@
   "notCounted": {
     "expiredOperators": 0,
     "endedDelegations": 0,
-    "operatorsOnTokensNeverHeld": 0,
     "transfersWithAmountsUnknownToTheAcl": 0,
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
     "needReview": 11,
     "canMove": 0,
+    "canMoveLater": 0,
     "canReadPayments": 11,
     "canReadCurrentBalance": 0,
     "canReadOnlyAppValues": 0,
     "canReadNothingYet": 0,
+    "willRead": 0,
     "expectedAccounts": 7,
     "publicValues": {
       "amounts": 0,
@@ -602,6 +605,7 @@
       "apps": [],
       "selfGranted": 319
     },
+    "mayBeOlder": 0,
     "totalsDisclosed": {
       "totals": 0,
       "auditors": []
@@ -609,6 +613,6 @@
     "conclusion": "11 accounts need review: 11 can read some of your transfers or balances. This address also gave itself access to 319 values. Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0x98bd04fc0d4d0e88ee86d6ba654e3e0b1e9b56a14f66645ae949582927a8c17d"
+    "report": "0xe23250c7bd18d2b3b126535a9c50e44608102959c43c05a793752450567e7870"
   }
 }

@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149973251,
-    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
-    "timestamp": 1797948412,
-    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
-    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
-    "events": 196455
+    "block": 149997019,
+    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
+    "events": 209703
   },
   "holder": "0x45f1445C0e6359f1b3d9FcDb1175a03baF78Ed7d",
   "tokens": [
@@ -20,6 +20,8 @@
     }
   ],
   "canMove": [],
+  "canMoveLater": [],
+  "observers": [],
   "delegates": [],
   "tokenLevelReaders": [
     {
@@ -472,17 +474,18 @@
   "notCounted": {
     "expiredOperators": 10,
     "endedDelegations": 10,
-    "operatorsOnTokensNeverHeld": 0,
     "transfersWithAmountsUnknownToTheAcl": 0,
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
     "needReview": 3,
     "canMove": 0,
+    "canMoveLater": 0,
     "canReadPayments": 1,
     "canReadCurrentBalance": 0,
     "canReadOnlyAppValues": 2,
     "canReadNothingYet": 0,
+    "willRead": 0,
     "expectedAccounts": 11,
     "publicValues": {
       "amounts": 20,
@@ -505,13 +508,14 @@
       ],
       "selfGranted": 0
     },
+    "mayBeOlder": 0,
     "totalsDisclosed": {
       "totals": 0,
       "auditors": []
     },
-    "conclusion": "3 accounts need review: 1 can read some of your transfers or balances, 2 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 20 transfer amounts. You can also read 19 values that 10 apps gave to another account first: 0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53, 0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808 and 8 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
+    "conclusion": "3 accounts need review: 1 can read some of your transfers or balances, 2 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 20 transfer amounts. You can also read 19 values that 10 apps gave to another account first: 0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53, 0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808 and 8 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0xa63b12ff9b4427b6a74afba88fc196fa15526670955f7f324c9719e490d3dc3b"
+    "report": "0x30ad8c4e8c3e6e9b7f79ed1fb7381b0b5118d750d2ff50d73c3b0e3a8c83cd2b"
   }
 }

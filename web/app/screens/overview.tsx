@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type { Finding } from "../../../cli/core/fix.js";
 import type { View } from "../../../cli/core/load.js";
-import { overview, type Row } from "../../../cli/core/overview.js";
+import { headlineOf, overview, type Row } from "../../../cli/core/overview.js";
 import { Address, Notice, plural, Token } from "../parts.js";
 import { to } from "../site.js";
 import { Status } from "../status.js";
@@ -61,15 +61,15 @@ function Group({ title, note, rows, view, none }: { title: string; note: Compone
 export function Overview({ view }: { view: View }) {
   const o = overview(view.map, view.plan);
   const s = view.map.summary;
-  const stale = view.phase !== "current";
   const { totalsDisclosed: t, sharedValues: shared, publicValues } = s;
   const isPublic = publicValues.amounts + publicValues.balances + publicValues.appValues > 0;
   const isContract = view.meta.contracts.includes(view.saved.holder);
+  const head = headlineOf(o, view.phase);
   return (
     <main id="main">
       <h1 class={o.canEnd ? "headline act-now" : "headline"}>
-        {o.headline}
-        {stale && view.phase === "stale" && <span class="as-of"> as of the saved history</span>}
+        {head.text}
+        {head.note && <span class="as-of"> {head.note}</span>}
       </h1>
       {o.detail && <p class="lead">{o.detail}</p>}
       <Status view={view} />

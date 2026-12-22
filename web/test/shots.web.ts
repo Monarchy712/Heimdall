@@ -38,7 +38,7 @@ describe.runIf(process.env.BROWSER === "chrome")("every screen", () => {
   const screens: Record<string, { chain?: () => ReturnType<typeof company>; route: string; wallet?: () => ReturnType<typeof as>; speed?: number; go: (v: Visit) => Promise<void> }> = {
     start: { route: "", wallet: () => as("treasury"), go: (v) => v.sees("Connect Test Wallet") },
     overview: { route: `#/a/${TREASURY}`, go: (v) => v.sees("the chain agrees") },
-    "overview-nothing-left": { route: `#/a/${A("nobody")}`, go: (v) => v.sees("Nothing for you to end") },
+    "overview-nothing-left": { route: `#/a/${A("nobody")}`, go: async (v) => (await v.sees("Nothing for you to end"), v.sees("was asked too")) },
     "overview-stale": { chain: () => (((c) => (c.failures.set("publicnode", "down").set("thirdweb", "down"), c))(company())), route: `#/a/${TREASURY}`, go: (v) => v.sees("This is not up to date") },
     finding: { route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: finding },
     "fix-waiting": { chain: () => ((c) => ((c.fate = "stuck"), c))(company()), route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: async (v) => (await finding(v), await v.click("End this permission"), v.sees("We go on when you come back")) },

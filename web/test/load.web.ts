@@ -112,6 +112,24 @@ describe("loading a treasury", () => {
     await visit({ chain }, (v) => v.sees("3 permissions you can end now"));
   });
 
+  it("nobody is told 'nothing' while the newest events are still on their way", async () => {
+    const chain = company({ later: (w) => void w.tx((x) => x.operator("T", "newcomer", "bot2", NEVER)) });
+    const real = chain.rpc.bind(chain);
+    let go = () => {};
+    const gate = new Promise<void>((ok) => (go = ok));
+    chain.rpc = async (...a) => (await gate, real(...a));
+    const v = await bench.open({ chain, route: `#/a/${A("newcomer")}` });
+    try {
+      await v.sees("Nothing found so far");
+      expect(await v.text()).toContain("in the saved history");
+      expect(await v.text()).not.toContain("Nothing for you to end");
+      go();
+      await v.sees("1 permission you can end now");
+      await v.sees("the chain agrees");
+    } finally {
+      await v.close();
+    }
+  });
   it("the chain does not confirm a finding: marked, never hidden", async () => {
     const chain = company();
     for (const p of ["bnbchain", "sentio"] as const) chain.failures.set(p, "lies");

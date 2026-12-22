@@ -1,7 +1,7 @@
 import { getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { covers, extend, load, loadSaved, MAX_GAP, parseAddress, refresh, type GetJson, type View } from "../core/load.js";
-import { overview } from "../core/overview.js";
+import { headlineOf, overview } from "../core/overview.js";
 import { exposure } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
 import { clock, failing, hashOf, m, NEVER, node, NOW, siteOf, timeOf } from "./mocksite.js";
@@ -200,6 +200,15 @@ it("a permission that runs out before the check is over by then, and no contradi
 });
 
 describe("the groups of the overview (P5-C3)", () => {
+  it("does not say 'nothing' before the newest events are read: a permission may be among them", async () => {
+    const steps: View[] = [];
+    await run(A("newcomer"), undefined, undefined, undefined, (v) => steps.push(v));
+    const heads = steps.map((v) => headlineOf(overview(v.map, v.plan), v.phase));
+    expect(heads.map((h) => h.text)).toEqual(["Nothing found so far", "2 permissions you can end now", "2 permissions you can end now"]);
+    expect(heads[0]!.note).toBe("in the saved history");
+    const stale = await run(A("nobody"), undefined, [failing("a")]);
+    expect(headlineOf(overview(stale.map, stale.plan), stale.phase)).toEqual({ text: "Nothing found so far", note: "in the saved history, and newer events are missing" });
+  });
   it("lists an account with a standing permission there, and not under past amounts", async () => {
     const x = new World().transfer("T", "payer", "holder", "a1").tx((t) => t.delegate("holder", "bob", "T", FOREVER).allow("holder", "bob", "a1").allow("holder", "auditor", "a1"));
     const e = exposure(reduce(x.events), holder, NOW, m);

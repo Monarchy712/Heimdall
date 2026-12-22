@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149973251,
-    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
-    "timestamp": 1797948412,
-    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
-    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
-    "events": 196455
+    "block": 149997019,
+    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
+    "events": 209703
   },
   "holder": "0xdcc2680deE7239F2e00F7c3CB0394961aAF772DD",
   "tokens": [
@@ -36,6 +36,8 @@
       }
     }
   ],
+  "canMoveLater": [],
+  "observers": [],
   "delegates": [
     {
       "delegator": "0xdcc2680deE7239F2e00F7c3CB0394961aAF772DD",
@@ -181,17 +183,18 @@
   "notCounted": {
     "expiredOperators": 1,
     "endedDelegations": 0,
-    "operatorsOnTokensNeverHeld": 0,
     "transfersWithAmountsUnknownToTheAcl": 0,
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
     "needReview": 3,
     "canMove": 1,
+    "canMoveLater": 0,
     "canReadPayments": 2,
     "canReadCurrentBalance": 2,
     "canReadOnlyAppValues": 0,
     "canReadNothingYet": 0,
+    "willRead": 0,
     "expectedAccounts": 3,
     "publicValues": {
       "amounts": 6,
@@ -203,6 +206,7 @@
       "apps": [],
       "selfGranted": 0
     },
+    "mayBeOlder": 0,
     "totalsDisclosed": {
       "totals": 0,
       "auditors": []
@@ -210,6 +214,6 @@
     "conclusion": "3 accounts need review: 1 can move your tokens, 2 can read some of your transfers or balances (2 of them a current balance). Public for everyone: 6 transfer amounts."
   },
   "hashes": {
-    "report": "0xcc90c923bbd95dff76f1630d3d0855f42cf619569e3f5c511deebdf327b00dac"
+    "report": "0xc18837f22f129da56e3dc87b693264b075f06a1cbf8ec2b1e098ee519a9ea5db"
   }
 }

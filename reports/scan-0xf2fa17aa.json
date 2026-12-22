@@ -2,12 +2,12 @@
   "tool": "heimdall-fhe 0.1.0",
   "asOf": {
     "chainId": 97,
-    "block": 149973251,
-    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
-    "timestamp": 1797948412,
-    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
-    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
-    "events": 196455
+    "block": 149997019,
+    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
+    "events": 209703
   },
   "holder": "0xf2fa17aAbA2a45Dc1184Bf212c7AA3b923f36bC9",
   "tokens": [
@@ -724,6 +724,24 @@
       }
     }
   ],
+  "canMoveLater": [
+    {
+      "account": "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+      "kind": "contract",
+      "token": "cSPY",
+      "tokenAddress": "0x08DFd929B1271E9171A7E72f4875065fCDbA8c9D",
+      "layout": 1,
+      "level": "REVIEW",
+      "until": "2027-01-17 13:39 UTC",
+      "limit": null,
+      "reason": "Can move any cSPY you receive later until 2027-01-17 13:39 UTC.",
+      "set": {
+        "block": 149203131,
+        "tx": "0x176a2f375ee503d0a12effd78c64492976faedbadbf25368b306fcc6b23bfd29"
+      }
+    }
+  ],
+  "observers": [],
   "delegates": [],
   "tokenLevelReaders": [
     {
@@ -2327,17 +2345,18 @@
   "notCounted": {
     "expiredOperators": 4,
     "endedDelegations": 0,
-    "operatorsOnTokensNeverHeld": 1,
     "transfersWithAmountsUnknownToTheAcl": 0,
     "transfersTheHolderCannotRead": 0
   },
   "summary": {
     "needReview": 23,
     "canMove": 10,
+    "canMoveLater": 1,
     "canReadPayments": 8,
     "canReadCurrentBalance": 1,
     "canReadOnlyAppValues": 10,
     "canReadNothingYet": 0,
+    "willRead": 0,
     "expectedAccounts": 32,
     "publicValues": {
       "amounts": 2,
@@ -2353,13 +2372,14 @@
       ],
       "selfGranted": 0
     },
+    "mayBeOlder": 0,
     "totalsDisclosed": {
       "totals": 0,
       "auditors": []
     },
-    "conclusion": "23 accounts need review: 10 can move your tokens, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
+    "conclusion": "23 accounts need review: 10 can move your tokens, 1 can move tokens you receive later, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0x095c5269386ff2043df6a5f7acf7cbc6eb002c8a8ad61150fb6b5428b84abd66"
+    "report": "0x0887a252c9b1c35cbc9fa89c87126d65e9920838d62bcbe319178507831840d8"
   }
 }
