@@ -7,7 +7,7 @@ Deadline: 15 Jan 2027, 23:59 UTC (16 Jan, 05:29 IST). Target: submit 14 Jan. Zam
 | P0 | 22-23 Dec | Repo, docs, pins, fact ledger | |
 | P1 | 23-25 Dec | Log spike and permission spike, live | GATE 1 |
 | P2 | 26-28 Dec | Reducer, exposure map, verify, tamper tests | GATE 2: 0 mismatches |
-| P3 | 29-31 Dec | ScopedDisclosure contract, seeded demo treasury | GATE 3 |
+| P3 | 29-31 Dec (started 22 Dec) | Corrections to P2, ScopedDisclosure contract, seeded demo treasury | GATE 3 |
 | P4 | 1-3 Jan | Fix flows | |
 | P5 | 4-8 Jan | Web app on GitHub Pages | |
 | P6 | 9-10 Jan | Audit, clean-clone check | FEATURE FREEZE 10 Jan |
@@ -52,19 +52,49 @@ If late, cut in this order: Sepolia scan, Claude Code skill, claims-vs-chain mod
 
 **GATE 2:** 0 mismatches, every tamper test fails verify, and a fresh clone reproduces the report hash.
 
-## P3 ScopedDisclosure and demo treasury
+## P3 Corrections, ScopedDisclosure, demo treasury
+Source: the owner's P3 brief of 22 Dec, which replaced the first version of this section after an outside review of P2.
+
+### Part A: corrections to P2, before anything else
 | ID | Task | Test |
 |---|---|---|
-| P3-T1 | `src/ScopedDisclosure.sol`: the holder opens a disclosure (auditor, label), adds amounts in batches of up to 100, then closes it. Closing allows the total to the auditor and the holder | Foundry: the total equals the sum; the auditor is allowed on the total and on nothing else |
-| P3-T2 | **At least 2 different amounts.** With one amount, the "total" is that transfer's own handle, so closing would share the transfer itself (true of `SumSpike`). Repeated handles are refused | Foundry: 0, 1 and repeated handles revert |
-| P3-T3 | **No overlap.** A handle can be in only one disclosure for the same auditor. Otherwise two totals that differ by one transfer reveal that transfer | Foundry: the second use reverts; fuzz over random splits |
-| P3-T4 | No way to re-share: no function takes a handle and an account, no owner, no upgrade, no delegatecall. The only `FHE.allow` to an outside account is on a closed total | a test that lists every `Allowed` event the contract causes, checked by the scanner as well |
-| P3-T5 | Deploy on chain 97 and run it live: 3 payments, then one disclosure of 2 batches | the auditor reads the total and is refused on each payment and on each running total |
-| P3-T6 | `seed` command: a demo treasury with every exposure type, labelled as seeded (ADR-007): operator without expiry, operator with a limit, one-contract delegate, wildcard delegate, token-level reader on our own token, ex-observer, direct grant to an auditor, re-share, app self-grant, public amount | `heimdall tape update`, then `scan` finds every planted item and nothing else; `verify` passes |
+| P3-A1 | A token contract is EXPECTED only on its own values. Another token that can read a value is REVIEW | the attack: a contract gives itself access to a real amount, then sends the holder one fake transfer |
+| P3-A2 | Real independence: whole blocks from the provider that did not build the tape; `verify` extends the events in memory to a recent finalized block and adds a checkpoint there, answered by that provider; no independent checkpoint means INCOMPLETE | offline tests of the verdict; live run; ADR |
+| P3-A3 | The headline words transfers and balances, current balance and app values separately | `0x143b…` must not say "can read your amounts" |
+| P3-A4 | The full verdict, offline, for every event type and all four changes | drop, alter, duplicate, reorder on allow, public, delegate, revoke, operator, observer, transfer |
+| P3-A5 | Distinct pairs reported apart from repeats across blocks | never headline the repeated total |
+| P3-A6 | `heimdall stats`, from the tape alone, without our own wallets | labelled testnet |
+| P3-A7 | MIT LICENSE; the 5 holders rerun at the old pinned block; "Corrections" in GATE2.md with old and new hashes | |
 
-**Said openly:** the contract keeps permanent access to every amount it was given, because `allow` cannot be undone, and the scanner lists it. An auditor who already knows some of the amounts can still subtract them from a total.
+### Part B: `src/ScopedDisclosure.sol`
+| ID | Task | Test |
+|---|---|---|
+| P3-B1 | Open (auditor, token, direction, first block, last block, public label), add in batches, close. Closing gives the total to the auditor and the holder. Nothing changes afterwards | Foundry |
+| P3-B2 | Refusals: not the holder; cannot read the amount; auditor is zero or the holder; fewer than 2 amounts, a repeat, an empty handle; an amount this holder already used for this auditor; an amount the auditor can already read or that is public; any total this contract ever made | one test per rule |
+| P3-B3 | No way to re-share | a test that lists every `Allowed` event the contract causes |
+| P3-B4 | Fuzz over random splits; the reused-total attack, same and different auditor; 64-bit overflow | Foundry |
+| P3-B5 | Gas and FHE limits with the new checks | local and live |
+| P3-B6 | `disclosure create`, `disclosure check <id>`: COMPLETE, or what is missing or extra | one with a payment left out must be caught |
+| P3-B7 | Live: 3 or more payments, 2 batches; the auditor reads the total only; reusing an old total reverts | transaction hashes |
+| P3-B8 | Limits written down | SPEC |
 
-**GATE 3:** the auditor decrypts the period total, it equals the sum of the transfers, and the auditor cannot decrypt any single transfer.
+### Part C: seeded demo treasury
+| ID | Task | Test |
+|---|---|---|
+| P3-C1 | `seed` makes SHOWCASE (stays exposed, expiries after 31 March 2027) and RECORDING (for the live revoke, a new one at any time) | |
+| P3-C2 | Planted: operator without expiry, operator with a limit (vendored from OpenZeppelin `bc5919b`), one-contract delegate, wildcard delegate, token-level reader, ex-observer, direct grant to an auditor, re-share, app self-grant, public amount, the A1 attack | |
+| P3-C3 | Payments in RECORDING that nobody has decrypted | |
+| P3-C4 | A labels file, marked "seeded demo" | |
+| P3-C5 | `tape update`, then `scan` finds every planted item and nothing unexplained; `verify` passes on both; live tamper runs on SHOWCASE for a delegation, a revoke, an operator and a public event | |
+
+**GATE 3**, GO only if all hold:
+1. the A1 attack is shown as REVIEW, offline and live;
+2. the total equals the sum, and the auditor is refused on every single payment and running total;
+3. every refusal rule in B2 has a passing test;
+4. `disclosure check` returns COMPLETE for the real one, and catches one with a payment left out;
+5. `scan` finds every planted exposure, or a documented fixture covers the operator limit;
+6. `verify` passes with 0 mismatches and at least 1 independent checkpoint;
+7. a fresh clone reproduces the new scan hashes.
 
 ## P4 Fix flows
 Revoke operator, revoke delegation, scoped disclosure. Test: the delegate decrypts before the revoke and cannot after.

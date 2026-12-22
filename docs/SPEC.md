@@ -9,7 +9,7 @@ Sources: the project brief and `docs/research/DECISION.MD` (which calls the proj
 
 **Questions answered for any holder:**
 1. **Who can move my tokens?** Active operators, with their expiry and whether they have a limit.
-2. **Who can read my encrypted amounts?** Every account that can decrypt a balance or transfer handle, and why.
+2. **Who can read my encrypted amounts?** Every account that can decrypt a balance or transfer handle, and why. Values from other apps are counted and worded separately, and so is the current balance.
 
 ## Exposure types
 | Type | Source | Can it be undone? |
@@ -35,15 +35,27 @@ Wording rules: an operator with a limit is never described as able to take every
 6. **Fix.** Revoke an operator, revoke a delegation, or replace broad access with one FHE-computed total.
 
 ## ScopedDisclosure
-The holder allows a period's transfer handles to the contract. The contract adds them under FHE and allows only the total to the auditor. It has no function that re-shares a handle. The contract itself keeps permanent access to the handles it was given, and the scanner lists that access honestly.
+A holder shows an auditor the total of some payments, and none of the payments.
 
-A disclosure needs at least two different amounts, and an amount can be in only one disclosure per auditor. Without the first rule the "total" is a single transfer's own handle. Without the second, subtracting two totals reveals a transfer.
+1. **Open:** auditor, token, direction (in or out), first block, last block, and a label. All of this is public, the label too, so it must not hold anything secret.
+2. **Add:** the holder first allows the transfer amounts to the contract, then adds them in batches. The contract keeps a running total that only it can use.
+3. **Close:** the total is allowed to the auditor and the holder. Nothing can change afterwards.
 
-Sums use a balanced tree in batches of up to 100 amounts. The live limit is 124 per transaction.
+**It refuses,** because each of these would show or leak a payment:
+- anyone but the disclosure's holder, and an amount the holder cannot read;
+- an auditor that is the zero address or the holder;
+- fewer than 2 amounts, a repeated amount, or an empty handle;
+- an amount this holder already used for the same auditor (two totals can be subtracted). The rule is per holder, so the other side of a payment cannot block the holder;
+- an amount the auditor can already read, or that is public;
+- any total this contract ever made.
+
+**It has no way to re-share:** no function takes a handle and an account, and there is no owner, no upgrade and no delegatecall. The contract keeps permanent access to the amounts it was given, and the scanner lists that.
+
+`disclosure check <id>` compares a disclosure with the chain's history: every amount must be a real transfer of that holder, on that token, in that direction and block range, and none may be missing. The result is COMPLETE, or the list of what is missing or extra. It never claims that the holder has no other wallets.
 
 ## Acceptance criteria
-1. 0 mismatches at 10+ checkpoints and 1,000+ (handle, account) pairs, including pairs never granted. The event list is cross-checked through a second, independent fetch path.
-2. Every planted exposure is found. Corrupting or dropping any one event makes `verify` FAIL.
+1. 0 mismatches at 10+ checkpoints and 1,000+ distinct (handle, account) pairs, including pairs never granted, with at least 1 checkpoint answered by a provider that did not build the tape. The event list is cross-checked through a second, independent fetch path.
+2. Every planted exposure is found. Dropping, altering, duplicating or reordering any one event that concerns this holder makes `verify` FAIL.
 3. A fresh clone reproduces the report hash.
 4. A delegate can decrypt before the revoke and cannot after.
 5. The auditor decrypts the period total, it equals the sum of the transfers, and the auditor cannot decrypt any single transfer.

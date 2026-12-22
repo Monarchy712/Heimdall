@@ -35,10 +35,24 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 
 `npm test`: `Test Files 13 passed (13)`, `Tests 70 passed (70)`. `forge test`: `13 tests passed, 0 failed`. **GATE 2: GO**, `docs/reports/GATE2.md`.
 
-## P3 ScopedDisclosure and demo treasury
-- [ ] P3-T1 `ScopedDisclosure`: open, add in batches, close
-- [ ] P3-T2 At least 2 different amounts, no repeats
-- [ ] P3-T3 No amount in two disclosures for the same auditor
-- [ ] P3-T4 No way to re-share, proven by listing every grant it causes
-- [ ] P3-T5 Live run on chain 97
-- [ ] P3-T6 Seeded treasury; `scan` finds every planted exposure
+## P3 Corrections, ScopedDisclosure, demo treasury
+- [ ] P3-A1 A token is EXPECTED only on its own values
+- [ ] P3-A2 At least one checkpoint and all sampled blocks from the independent provider; ADR
+- [ ] P3-A3 Headline separates transfers and balances, current balance, app values
+- [ ] P3-A4 Full verdict offline for every event type
+- [ ] P3-A5 Distinct pairs apart from repeats
+- [ ] P3-A6 `heimdall stats`
+- [ ] P3-A7 LICENSE, rerun at the old block, corrections in GATE2.md
+- [ ] P3-B1 `ScopedDisclosure`: open, add, close
+- [ ] P3-B2 Every refusal rule
+- [ ] P3-B3 No way to re-share
+- [ ] P3-B4 Fuzz, reused total, overflow
+- [ ] P3-B5 Gas and FHE limits
+- [ ] P3-B6 `disclosure create` and `disclosure check`
+- [ ] P3-B7 Live run
+- [ ] P3-B8 Limits documented
+- [ ] P3-C1 `seed`: SHOWCASE and RECORDING
+- [ ] P3-C2 Planted exposures
+- [ ] P3-C3 Undecrypted payments in RECORDING
+- [ ] P3-C4 Labels file
+- [ ] P3-C5 Scan, verify, live tamper runs
