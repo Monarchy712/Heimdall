@@ -68,6 +68,9 @@ export const TOKEN_ABI = parseAbi([
   "function underlying() view returns (address)",
 ]);
 
+/** Zama's list of confidential tokens, at `CHAIN.registry` (@zama-fhe/sdk 3.10.0; read live on 22 Dec 2026: one pair). */
+export const REGISTRY_ABI = parseAbi(["struct Pair { address tokenAddress; address confidentialTokenAddress; bool isValid; }", "function getTokenConfidentialTokenPairs() view returns (Pair[])"]);
+
 /** src/ScopedDisclosure.sol. `cli/test/disclosure.test.ts` compares this with the compiled contract. */
 export const DISCLOSURE_ABI = parseAbi([
   "event Opened(uint256 indexed id, address indexed holder, address indexed auditor, address token, uint8 direction, uint256 firstBlock, uint256 lastBlock, bytes32 label)",

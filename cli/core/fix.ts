@@ -1,7 +1,9 @@
 import { keccak256, stringToHex } from "viem";
 import type { Addr } from "./events.js";
+import type { Ask } from "./ask.js";
 import { endDelegation, endObserver, endOperator, type Call } from "./calls.js";
 import { CHAIN } from "../lib/chains.js";
+import type { Hex } from "../lib/rpc.js";
 import { values, type Delegate, type Exposure, type Kind, type Reader } from "./exposure.js";
 
 /**
@@ -18,14 +20,27 @@ export interface Way {
   account: Addr;
   text: string;
 }
+export interface Proof {
+  tx: Hex;
+  block: number;
+  text: string;
+}
 export interface Finding {
   /** the same in every scan of this holder, as long as the permission exists */
   id: string;
   group: Group;
+  /** "read new": a standing permission that covers payments still to come. "read past": single values, for good */
+  can: "move" | "move later" | "read new" | "read past";
   account: Addr | "everyone";
   kind: Kind | "everyone";
+  /** the end of the sentence "It can ..." */
+  short: string;
   /** what the account can do, and why */
   what: string;
+  /** the transactions that gave this access: one example for each way */
+  proof: Proof[];
+  /** the view calls that say whether the chain agrees. All must say yes */
+  ask: Ask[];
   /** what ending it does and does not change, or what still helps */
   helps: string[];
   /** only for "you can end this" */
@@ -107,24 +122,33 @@ function helpsWith(r: Reader): string[] {
 export function fixPlan(e: Exposure): Plan {
   const ways = waysOf(e);
   const findings: Finding[] = [];
-  const add = (key: string, f: Omit<Finding, "id" | "stillAfter">) => findings.push({ id: idOf(`${e.holder}|${key}`), ...f, stillAfter: f.account === "everyone" ? [] : still(ways, f.account, key) });
+  const delegation = (d: Delegate, who: string) => ({
+    can: "read new" as const,
+    account: d.account,
+    kind: d.kind,
+    what: d.reason,
+    proof: [{ ...d.set, text: `${who} gave or renewed this permission in this transaction.` }],
+    ask: [{ type: "delegation" as const, delegator: d.delegator, delegate: d.account, contract: d.contract }],
+  });
+  const add = (key: string, f: Omit<Finding, "id" | "short" | "stillAfter">) => findings.push({ id: idOf(`${e.holder}|${key}`), short: ways.find((w) => w.key === key)?.text ?? `read ${values(e.public.count)}`, ...f, stillAfter: f.account === "everyone" ? [] : still(ways, f.account, key) });
 
   const nothingYet = (token: string) => `You have never received ${token}, as far as this history shows. Any contract can say this about your address, so if you do not know this token, nothing of yours is in it.`;
   for (const m of [...e.canMove, ...e.canMoveLater])
     add(operatorKey(m.tokenAddress, m.account), {
       group: "you can end this",
       account: m.account,
+      can: e.canMoveLater.includes(m) ? "move later" : "move",
       kind: m.kind,
       what: m.reason,
+      proof: [{ ...m.set, text: "You made it your operator in this transaction." }],
+      ask: [{ type: "operator", token: m.tokenAddress, holder: e.holder, operator: m.account, layout: m.layout }],
       helps: e.canMoveLater.includes(m) ? ["Ending this now means that it can never move what you receive.", nothingYet(m.token)] : ["Ending this stops new transfers at once. Tokens it already moved stay moved."],
       call: endOperator({ token: m.tokenAddress, symbol: m.token, operator: m.account, layout: m.layout }),
     });
   for (const d of e.delegates)
     add(delegationKey(d), {
       group: "you can end this",
-      account: d.account,
-      kind: d.kind,
-      what: d.reason,
+      ...delegation(d, "You"),
       helps: [`Ending this protects new payments. ${KNOWN}`, "If it still needs numbers: end this first, then disclose the total of payments made after that. A total that contains older payments does not protect them."],
       call: endDelegation({ delegate: d.account, contract: d.contract, scope: d.scope }),
     });
@@ -132,8 +156,11 @@ export function fixPlan(e: Exposure): Plan {
     add(observerKey(o.tokenAddress, o.account), {
       group: "you can end this",
       account: o.account,
+      can: "read new",
       kind: o.kind,
       what: o.reason,
+      proof: [{ ...o.set, text: "It became your observer in this transaction." }],
+      ask: [{ type: "observer", token: o.tokenAddress, account: e.holder, observer: o.account }],
       helps: o.later ? ["Removing it now means that it never gets access to anything.", nothingYet(o.token)] : ["Each new payment and balance is opened to it for good.", "Removing it protects new payments. It keeps access to everything it was given until then."],
       call: endObserver({ token: o.tokenAddress, symbol: o.token, holder: e.holder, observer: o.account }),
     });
@@ -141,25 +168,32 @@ export function fixPlan(e: Exposure): Plan {
     for (const d of t.readers)
       add(delegationKey(d), {
         group: "only someone else can",
-        account: d.account,
-        kind: d.kind,
-        what: d.reason,
+        ...delegation(d, `The token contract ${t.symbol}`),
         helps: [`Only the owner of ${t.symbol} can end this. Until then it can read your new ${t.symbol} payments too.`, "Ask the token's owner, or use another token for payments that must stay private."],
         call: null,
       });
   for (const d of e.delegatesOfOthers)
     add(delegationKey(d), {
       group: "only someone else can",
-      account: d.account,
-      kind: d.kind,
-      what: d.reason,
+      ...delegation(d, d.delegator),
       helps: [`Only ${d.delegator} can end this. It covers whatever ${d.delegator} can read, so new payments between you as well.`, `Ask ${d.delegator} to end it.`],
       call: null,
     });
   for (const r of e.permanentAccess)
-    if (r.level === "REVIEW") add(grantKey(r.account), { group: "cannot be undone", account: r.account, kind: r.kind, what: r.reasons.map((x) => x.text).join(" "), helps: helpsWith(r), call: null });
+    if (r.level === "REVIEW") 
+      add(grantKey(r.account), {
+        group: "cannot be undone",
+        can: "read past",
+        account: r.account,
+        kind: r.kind,
+        what: r.reasons.map((x) => x.text).join(" "),
+        proof: r.reasons.map((x) => ({ tx: x.example.tx, block: x.example.block, text: x.text })),
+        ask: r.reasons.map((x) => ({ type: "value" as const, handle: x.example.handle, account: r.account })),
+        helps: helpsWith(r),
+        call: null,
+      });
   const p = e.public.count;
-  if (some(p)) add("public", { group: "cannot be undone", account: "everyone", kind: "everyone", what: `Everyone can read ${values(p)}. ${e.public.reasons.map((r) => r.text).join(" ")}`, helps: ["A published value stays public. New payments are not affected."], call: null });
+  if (some(p)) add("public", { group: "cannot be undone", can: "read past", account: "everyone", kind: "everyone", proof: e.public.reasons.map((r) => ({ tx: r.example.tx, block: r.example.block, text: r.text })), ask: e.public.reasons.map((r) => ({ type: "public" as const, handle: r.example.handle })), what: `Everyone can read ${values(p)}. ${e.public.reasons.map((r) => r.text).join(" ")}`, helps: ["A published value stays public. New payments are not affected."], call: null });
 
   const counts: Plan["counts"] = { "you can end this": 0, "only someone else can": 0, "cannot be undone": 0 };
   for (const f of findings) counts[f.group]++;

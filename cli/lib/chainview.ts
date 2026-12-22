@@ -1,16 +1,13 @@
-import { concat, decodeFunctionResult, encodeAbiParameters, encodeFunctionData, hexToBytes, parseAbi, type Abi } from "viem";
+import { concat, encodeAbiParameters, hexToBytes } from "viem";
 import { low, type Addr } from "../core/events.js";
 import type { ChainView, DelegationKey, HandleQuestion, OperatorQuestion } from "../core/verify.js";
 import { ACL_ABI, OBSERVER_ABI, TOKEN_ABI, TOKEN_ABI_V1, TOKEN_ABI_V2, UNLIMITED } from "./abi.js";
 import { CHAIN } from "./chains.js";
 import { messageOf } from "./errors.js";
 import { ACL_MATRIX_CODE } from "./matrix-bytecode.js";
+import { multicall, type View } from "./multicall.js";
 import { pool } from "./pool.js";
 import type { Hex, Rpc } from "./rpc.js";
-
-/** Multicall3 at its usual address; `facts` checks that it has code on chain 97. */
-export const MULTICALL3: Hex = "0xcA11bde05977b3631167028862bE2a173976CA11";
-const MULTICALL_ABI = parseAbi(["struct Call { address target; bool allowFailure; bytes callData; }", "struct Result { bool success; bytes returnData; }", "function aggregate3(Call[] calls) payable returns (Result[] results)"]);
 
 /** Creation code may be at most 49,152 bytes (EIP-3860), and one call has to stay inside common eth_call gas caps. */
 const MAX_ARG_BYTES = 45_000;
@@ -43,19 +40,15 @@ export function matrixBits(answer: Hex, bits: number): (k: number) => boolean {
  */
 export function chainView(rpc: Rpc, { concurrency = 8, maxPairs = MAX_PAIRS } = {}): ChainView & { calls: () => number } {
   let calls = 0;
-  const many = async (block: number, qs: { to: Addr; abi: Abi | readonly unknown[]; functionName: string; args: readonly unknown[] }[], silent = false): Promise<unknown[]> => {
-    const chunks: (typeof qs)[] = [];
+  const many = async (block: number, qs: View[], silent = false): Promise<unknown[]> => {
+    const chunks: View[][] = [];
     for (let i = 0; i < qs.length; i += 150) chunks.push(qs.slice(i, i + 150));
     const parts = await pool(chunks, concurrency, async (c) => {
       calls++;
-      const data = encodeFunctionData({ abi: MULTICALL_ABI, functionName: "aggregate3", args: [c.map((q) => ({ target: q.to, allowFailure: true, callData: encodeFunctionData({ abi: q.abi as Abi, functionName: q.functionName, args: q.args as unknown[] }) }))] });
-      const r = decodeFunctionResult({ abi: MULTICALL_ABI, functionName: "aggregate3", data: await retry(() => rpc.call(MULTICALL3, data, BigInt(block))) });
-      return r.map((x, i) => {
-        const q = c[i]!;
-        if ((!x.success || x.returnData === "0x") && silent) return null;
-        if (!x.success || x.returnData === "0x") throw new Error(`${q.functionName} failed on ${q.to} at block ${block}`);
-        return decodeFunctionResult({ abi: q.abi as Abi, functionName: q.functionName, data: x.returnData }) as unknown;
-      });
+      const r = await retry(() => multicall(rpc, c, BigInt(block)));
+      const none = r.indexOf(null);
+      if (none >= 0 && !silent) throw new Error(`${c[none]!.functionName} failed on ${c[none]!.to} at block ${block}`);
+      return r;
     });
     return parts.flat();
   };

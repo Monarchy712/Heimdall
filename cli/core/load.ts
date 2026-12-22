@@ -1,0 +1,303 @@
+import { isAddress } from "viem";
+import { patient } from "../lib/patient.js";
+import { isRateLimit, messageOf } from "../lib/errors.js";
+import { addressesIn, readMeta } from "../lib/meta.js";
+import { multicall } from "../lib/multicall.js";
+import { pool } from "../lib/pool.js";
+import type { Hex, LogFilter, RawLog, Rpc } from "../lib/rpc.js";
+import { slim, TOKEN_TOPICS, type SlimLog } from "../lib/slim.js";
+import { REGISTRY_ABI, TOKEN_ABI, TOPIC } from "../lib/abi.js";
+import { CHAIN } from "../lib/chains.js";
+import { askAll } from "./ask.js";
+import { low, toEvent, type Addr } from "./events.js";
+import { exposure, ownValues, type Exposure } from "./exposure.js";
+import { fixPlan, type Plan } from "./fix.js";
+import { lateValues, madeIn, mayBeOlder } from "./fresh.js";
+import { reduce, type State } from "./reducer.js";
+import { HistoryProblem, scanReport, type ScanReport } from "./report.js";
+import type { Shard, Shared, SiteIndex, Tokens } from "./site.js";
+import { addressesNamed, holderFile, indexHistory, mergeLogs, type HolderFile } from "./slice.js";
+import type { Meta } from "./tape.js";
+
+/**
+ * What the web app does with an address (P5-C1): the holder's part of the published history, then every new event from a
+ * public provider, then a question to the chain about each finding. Pure but for the functions it is given: it has no
+ * Node import and no address of its own.
+ *
+ * Rule: a result is never shown as current if the new events could not be read, and never shown at all if the saved
+ * history could not be read.
+ */
+export type Code = "not an address" | "typing mistake" | "no data" | "being updated" | "damaged" | "too large";
+export class LoadError extends Error {
+  constructor(
+    public code: Code,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Read one JSON file of the site's `data` folder. Null if it does not exist. */
+export type GetJson = (path: string, fresh?: boolean) => Promise<unknown>;
+
+export interface Provider {
+  name: string;
+  rpc: Rpc;
+  /** blocks per log query */
+  window: number;
+  /** contracts per log query; null: it also answers without naming a contract */
+  contracts: number | null;
+  lanes: number;
+}
+
+export function parseAddress(input: string): Addr {
+  const t = input.trim();
+  if (!isAddress(t, { strict: false })) throw new LoadError("not an address", "This is not an address. An address starts with 0x, followed by 40 characters from 0 to 9 and a to f.");
+  const body = t.slice(2);
+  // Capital letters are a checksum. All small or all capital letters carry none.
+  if (body !== body.toLowerCase() && body !== body.toUpperCase() && !isAddress(t)) throw new LoadError("typing mistake", "This address has a typing mistake: its small and capital letters do not fit together. Copy it again.");
+  return low(t);
+}
+
+export interface Saved {
+  holder: Addr;
+  index: SiteIndex;
+  delegations: SlimLog[];
+  tokens: Tokens["tokens"];
+  /** null: the address had no history when the snapshot was made */
+  file: HolderFile | null;
+  /** the same report, with the same hash, as `heimdall scan` gives for this block */
+  report: ScanReport;
+}
+
+const NO_DATA = "The saved history could not be loaded, so nothing can be said about this address. Check your connection and try again.";
+export async function loadSaved(holder: Addr, get: GetJson): Promise<Saved> {
+  const read = async (path: string, again: boolean) => {
+    try {
+      return await get(path, again);
+    } catch {
+      throw new LoadError("no data", NO_DATA);
+    }
+  };
+  // The site changes every hour. Files of two versions must not be mixed, so load all of them once more if they differ.
+  for (const again of [false, true]) {
+    const [index, names, shared, tokens] = (await Promise.all(["index.json", `names/${holder.slice(2, 4)}.json`, "delegations.json", "tokens.json"].map((p) => read(p, again)))) as [SiteIndex | null, Shard | null, Shared | null, Tokens | null];
+    if (!index || !names || !shared || !tokens) throw new LoadError("no data", NO_DATA);
+    const size = names.holders[holder] ?? 0;
+    if (size < 0) throw new LoadError("too large", `This address has ${-size} events, too many for a web page. It is probably a token or an app, not a treasury. The command line can scan it: npm run heimdall -- scan ${holder}`);
+    const file = size ? ((await read(`holders/${holder}.json`, again)) as HolderFile | null) : null;
+    const { block } = index.asOf;
+    if ([names.block, shared.block, tokens.block, ...(file ? [file.asOf.block] : [])].some((b) => b !== block) || (size && !file)) {
+      if (!again) continue;
+      throw new LoadError("being updated", "The saved history is being updated right now. Try again in a minute.");
+    }
+    if (file && (file.holder !== holder || file.logs.length !== size)) throw new LoadError("damaged", "The saved history of this address is damaged, so nothing is shown. Try again later.");
+    try {
+      const report = scanReport(holder, mergeLogs(file?.logs ?? [], shared.logs).map(toEvent), file?.meta ?? { contracts: [], tokens: {} }, index.asOf, file?.labels ?? {});
+      return { holder, index, delegations: shared.logs, tokens: tokens.tokens, file, report };
+    } catch (e) {
+      if (e instanceof HistoryProblem) throw new LoadError("damaged", "The saved history of this address is damaged, so nothing is shown. Try again later.");
+      throw e;
+    }
+  }
+  throw new Error("unreachable");
+}
+
+/** The events after the snapshot that can concern the holder, from one provider. */
+export interface Fresh {
+  by: string;
+  block: number;
+  hash: Hex;
+  timestamp: number;
+  logs: SlimLog[];
+  meta: Meta;
+  unsure: Set<Hex>;
+}
+/** About a day. Beyond that the page would load tens of megabytes, and the data job has a problem anyway. */
+export const MAX_GAP = 220_000;
+const topic = (a: Addr): Hex => `0x${a.slice(2).padStart(64, "0")}`;
+const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, (i + 1) * n));
+export class TooOld extends Error {}
+
+export async function loadFresh(s: Saved, p: Provider, clock: () => number = Date.now, onProgress: (done: number, of: number) => void = () => {}): Promise<Fresh> {
+  const { holder, index } = s;
+  const { block: from, blockHash } = index.asOf;
+  const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 400, tries: 5 });
+  const [head, then] = await Promise.all([ask(() => p.rpc.blockNumber("finalized")).then(Number), ask(() => p.rpc.getBlockHeader(BigInt(from)))]);
+  if (then.hash !== blockHash) throw new Error(`it has another block ${from} than the saved history`);
+  const to = Math.max(head, from);
+  const header = to === from ? then : await ask(() => p.rpc.getBlockHeader(BigInt(to)));
+  const behind = Math.round(clock() / 1000 - Number(header.timestamp));
+  if (behind > 600) throw new Error(`its newest block is ${Math.round(behind / 60)} minutes old`);
+  if (to - from > MAX_GAP) throw new TooOld(`the saved history ends ${to - from} blocks ago`);
+
+  // The last events before the snapshot are asked for again. A provider that does not return them has a hole.
+  const { anchor } = index;
+  const start = anchor[0]?.[0] ?? from + 1;
+  const ranges = (a: number) => Array.from({ length: Math.ceil((to - a + 1) / p.window) }, (_, i) => [a + i * p.window, Math.min(to, a + (i + 1) * p.window - 1)] as const);
+  let [done, of] = [0, 0];
+  const read = async (jobs: { filter: LogFilter; range: readonly [number, number] }[]) => {
+    of += jobs.length;
+    const parts = await pool(jobs, p.lanes, async ({ filter, range: [a, b] }) => {
+      const logs = await ask(() => p.rpc.getLogs(filter, BigInt(a), BigInt(b)));
+      onProgress(++done, of);
+      return logs;
+    });
+    return (parts.flat() as RawLog[]).filter((l) => !l.removed).map(slim);
+  };
+  const acl = await read(ranges(start).map((range) => ({ range, filter: { address: CHAIN.acl, topics: [] } })));
+  const seen = new Set(acl.map((l) => JSON.stringify(l).toLowerCase()));
+  if (anchor.some((l) => !seen.has(JSON.stringify(l).toLowerCase()))) throw new Error("it does not return events that are known to exist");
+  const news = acl.filter((l) => l[0] > from);
+
+  // Token events: payments and operators that name the holder, and every change of an observer. A token that appeared
+  // after the snapshot is known because it gave somebody access to a value.
+  const me = topic(holder);
+  const payments = TOKEN_TOPICS.filter((t) => t !== TOPIC.OBSERVER_SET);
+  const filters: Hex[][] = p.contracts === null ? [[]] : chunks([...new Set([...Object.keys(s.tokens), ...callersIn(news)])] as Hex[], p.contracts);
+  const about = (address: Hex[]): LogFilter[] => [[payments, me], [payments, null, me], [[TOPIC.OBSERVER_SET]]].map((topics) => ({ ...(address.length ? { address } : {}), topics }));
+  const tokens = to > from ? await read(ranges(from + 1).flatMap((range) => filters.flatMap((f) => about(f).map((filter) => ({ range, filter }))))) : [];
+  const logs = mergeLogs(news, tokens);
+
+  // Is a value that is new to the holder new at all? (P5-A2)
+  const saved = reduce(mergeLogs(s.file?.logs ?? [], s.delegations).map(toEvent), from);
+  const late = lateValues(saved, logs.map(toEvent), holder);
+  const made = new Map<Hex, Set<Hex>>();
+  await pool([...new Set(late.map((l) => l.tx))].slice(0, 60), p.lanes, async (tx) => {
+    try {
+      made.set(tx, madeIn((await ask(() => p.rpc.getReceipt!(tx))).logs));
+    } catch {
+      // no receipt, no proof: the value stays in the list
+    }
+  });
+  const at = { block: to, hash: header.hash, timestamp: Number(header.timestamp) };
+
+  // Only addresses that the saved file does not describe need a look.
+  const all = mergeLogs(mergeLogs(s.file?.logs ?? [], s.delegations), logs);
+  const events = all.map(toEvent);
+  const relevant = holderFile(indexHistory(reduce(events, to), all, events, { contracts: [], tokens: {} }), holder, index.asOf, {}).logs;
+  const known = addressesNamed([...(s.file?.logs ?? []), ...s.delegations]);
+  const unknown = addressesIn(relevant).all.filter((a) => !known.has(a) && !(a in s.tokens));
+  const meta = await readMeta(p.rpc, relevant, BigInt(to), unknown, { waitMs: 400, tries: 5, concurrency: p.lanes });
+  return { by: p.name, ...at, logs, meta, unsure: mayBeOlder(late, made) };
+}
+const callersIn = (logs: SlimLog[]): Addr[] => [...new Set(logs.map(toEvent).flatMap((e) => (e.kind === "allow" ? [e.caller] : [])))];
+
+/** Everything the screens show. `fresh` null: only the saved history, which is then not called current. */
+export interface Result {
+  map: Exposure;
+  plan: Plan;
+  state: State;
+  meta: Meta;
+  asOf: { block: number; timestamp: number };
+}
+/** `extra`: events of the holder's own transactions that are in a block but not in `fresh` yet. */
+export function result(s: Saved, fresh: Fresh | null, extra: { logs: SlimLog[]; block: number; timestamp: number } | null = null): Result {
+  const logs = mergeLogs(mergeLogs(mergeLogs(s.file?.logs ?? [], s.delegations), fresh?.logs ?? []), extra?.logs ?? []);
+  const base = fresh ?? { block: s.index.asOf.block, timestamp: s.index.asOf.timestamp };
+  const asOf = extra && extra.block > base.block ? { block: extra.block, timestamp: extra.timestamp } : { block: base.block, timestamp: base.timestamp };
+  const state = reduce(logs.map(toEvent), asOf.block);
+  const p = state.problems[0];
+  if (p) throw new HistoryProblem(`the event list is not a possible history: ${p.event}: ${p.detail}`);
+  const named = addressesNamed(logs);
+  const tokens = Object.fromEntries(Object.entries(s.tokens).filter(([a]) => named.has(a as Addr)));
+  const meta: Meta = { contracts: [...new Set([...(s.file?.meta.contracts ?? []), ...Object.keys(tokens), ...(fresh?.meta.contracts ?? [])])] as Addr[], tokens: { ...fresh?.meta.tokens, ...tokens, ...s.file?.meta.tokens } };
+  const map = exposure(state, s.holder, asOf.timestamp, meta, fresh?.unsure);
+  return { map, plan: fixPlan(map), state, meta, asOf };
+}
+
+/** What the chain itself says about the findings on screen, from a provider that did not build the saved history. */
+export interface Check {
+  by: string;
+  block: number;
+  /** by finding: does the chain agree? null: the contract did not answer */
+  findings: Record<string, boolean | null>;
+  /** is the newest balance in the history the one that the token has now? If not, a payment is missing */
+  balances: { token: Addr; symbol: string; same: boolean | null }[];
+  /** tokens in Zama's own list; null if the list could not be read */
+  registry: Addr[] | null;
+}
+export async function checkNow(r: Result, p: Provider): Promise<Check> {
+  const block = Math.max(r.asOf.block, Number(await patient(() => p.rpc.blockNumber("finalized"), { waitMs: 400, tries: 4 })));
+  const header = await patient(() => p.rpc.getBlockHeader(BigInt(block)), { waitMs: 400, tries: 4 }, (m) => /not found/.test(m));
+  const holder = low(r.map.holder);
+  const asks = r.plan.findings.flatMap((f) => f.ask.map((ask) => ({ id: f.id, ask })));
+  const { latestBalance } = ownValues(r.state, holder, new Set(r.meta.contracts));
+  const held = [...latestBalance.keys()];
+  const [answers, balances] = await Promise.all([
+    patient(() => askAll(p.rpc, asks.map((a) => a.ask), block, Number(header.timestamp)), { waitMs: 400, tries: 4 }),
+    patient(() => multicall(p.rpc, [...held.map((to) => ({ to, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [holder] })), { to: CHAIN.registry, abi: REGISTRY_ABI, functionName: "getTokenConfidentialTokenPairs", args: [] }], BigInt(block)), { waitMs: 400, tries: 4 }),
+  ]);
+  const findings: Check["findings"] = {};
+  asks.forEach(({ id }, i) => {
+    const [before, now] = [findings[id], answers[i]!];
+    findings[id] = before === false || now === false ? false : before === null || now === null ? null : true;
+  });
+  const pairs = balances.at(-1) as readonly { confidentialTokenAddress: Hex; isValid: boolean }[] | null;
+  return {
+    by: p.name,
+    block,
+    findings,
+    balances: held.map((t, i) => ({ token: t, symbol: r.meta.tokens[t]?.symbol || t, same: balances[i] === null ? null : low(balances[i] as string) === latestBalance.get(t) })),
+    registry: pairs && pairs.filter((x) => x.isValid).map((x) => low(x.confidentialTokenAddress)),
+  };
+}
+
+export interface View extends Result {
+  saved: Saved;
+  /** loading: the new events are on their way; then either `fresh` is set or `stale` says why not */
+  phase: "saved" | "current" | "stale";
+  fresh: Fresh | null;
+  stale: { text: string; failed: { provider: string; why: string }[] } | null;
+  check: Check | null;
+  /** providers that failed on the way to a result, also when another one worked */
+  failed: { provider: string; for: string; why: string }[];
+}
+const why = (e: unknown) => {
+  const m = messageOf(e);
+  return isRateLimit(m) ? "it is too busy" : /fetch|network|load failed|HTTP request failed|timed? ?out/i.test(m) ? "it did not answer" : m.split("\n")[0]!.slice(0, 160);
+};
+
+/** The whole way from an address to a checked result. `show` is called with every state worth showing. */
+export async function load(input: string, get: GetJson, providers: { events: Provider[]; views: Provider[] }, show: (v: View) => void = () => {}, clock?: () => number, onProgress?: (done: number, of: number) => void): Promise<View> {
+  const saved = await loadSaved(parseAddress(input), get);
+  let view: View = { saved, ...result(saved, null), phase: "saved", fresh: null, stale: null, check: null, failed: [] };
+  show(view);
+  view = await refresh(view, providers, clock, onProgress);
+  show(view);
+  if (view.phase !== "current") return view;
+  view = await recheck(view, providers.views);
+  show(view);
+  return view;
+}
+
+/** Read the new events with the first provider that can. */
+export async function refresh(v: View, providers: { events: Provider[] }, clock?: () => number, onProgress?: (done: number, of: number) => void): Promise<View> {
+  const failed: { provider: string; why: string }[] = [];
+  let old = false;
+  for (const p of providers.events) {
+    try {
+      const fresh = await loadFresh(v.saved, p, clock, onProgress);
+      return { ...v, ...result(v.saved, fresh), fresh, phase: "current", stale: null, check: null, failed: failed.map((f) => ({ ...f, for: "new events" })) };
+    } catch (e) {
+      if (e instanceof TooOld) old = true;
+      failed.push({ provider: p.name, why: why(e) });
+      if (old) break;
+    }
+  }
+  const text = old ? "The saved history is more than a day old, so newer changes are missing." : "No provider could supply the newest events, so changes after the saved history are missing.";
+  return { ...v, ...result(v.saved, null), fresh: null, check: null, phase: "stale", stale: { text, failed }, failed: failed.map((f) => ({ ...f, for: "new events" })) };
+}
+
+/** Ask the chain about every finding. Never the provider that supplied a part of the saved history. */
+export async function recheck(v: View, views: Provider[]): Promise<View> {
+  const failed = v.failed.filter((f) => f.for !== "the check");
+  for (const p of views.filter((x) => !v.saved.index.builtFrom.includes(x.name) && x.name !== v.fresh?.by)) {
+    try {
+      return { ...v, check: await checkNow(v, p), failed };
+    } catch (e) {
+      failed.push({ provider: p.name, for: "the check", why: why(e) });
+    }
+  }
+  return { ...v, check: null, failed };
+}
