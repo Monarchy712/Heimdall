@@ -124,5 +124,16 @@ A static page for a treasurer. It uses `cli/core` for every result and has no se
 5. The auditor decrypts the period total, it equals the sum of the transfers, and the auditor cannot decrypt any single transfer.
 6. ScopedDisclosure has no way to re-share handles, and the scanner lists the contract's own access.
 
+### Evidence, 23 Dec 2026, history up to block 150,032,891
+
+| | Result | Where |
+|---|---|---|
+| 1 | **Met.** 8 of 8 holders PASS with 0 mismatches: 13 checkpoints and 1,550 to 835,486 pairs each. Five holders had all 13 checkpoints answered independently. For the other three it was 5, 2 and 2, because the free providers had run out of requests. A second provider returned the same 207,525 access events (207,945 in the last run) | `reports/verify-*.json` |
+| 2 | **Met.** 11 of 11 planted problems on each of three treasuries, 0 unexplained. All four changes on seven kinds of event fail offline, and 8 of 8 live runs fail and name the event | `reports/seed-*.json`, `cli/test/verdict.test.ts`, `reports/tamper-*.json` |
+| 3 | **Met.** In a clean clone on another path, 8 of 8 scan reports and the statistics are the same, byte for byte | `docs/reports/GATE6.md` |
+| 4 | **Met,** in Chrome and Firefox. After the end, the SDK refused, and so did Zama's relayer when it was asked directly | `reports/p6-live.json` |
+| 5 | **Met,** in both browsers: a total of 9 payments, equal to their sum; a single payment refused | `reports/p6-live.json` |
+| 6 | **Met for the contract.** A test lists every access it gives, and the bytecode has no `delegatecall`. The scan of RECORDING_1 lists the contract. A delegate that the holder makes for the contract is outside its control, see "What it cannot do" | `test/ScopedDisclosure.t.sol` (`test_everyAllowedEventTheContractCauses`, `test_noDelegatecallInTheBytecode`), `reports/scan-recording_1.json` |
+
 ## Non-goals
 Payroll, invoices, AI agents, other hackathon tracks, a backend or database, mobile apps, auto-revoke bots, hiding addresses or timing, mainnet transactions.

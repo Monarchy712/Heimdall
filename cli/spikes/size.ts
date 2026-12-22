@@ -137,6 +137,17 @@ if (what === "job") {
   const code = new Set(next.contracts);
   const pinned = (JSON.parse(readFileSync(join(dir, "data", "tape", "manifest.json"), "utf8")) as Manifest).pinned;
   const raw = (l: SlimLog): RawLog => ({ blockNumber: `0x${l[0].toString(16)}`, transactionIndex: `0x${l[1].toString(16)}`, logIndex: `0x${l[2].toString(16)}`, transactionHash: l[3], address: l[4], topics: l[5], data: l[6], blockHash: pinned.hash });
+  // The job also asks for a part of the published history again (ADR-021), so the providers have to know it.
+  let older: readonly SlimLog[] = [];
+  const olderFrom = (block: number) => {
+    let [a, b] = [0, older.length];
+    while (a < b) {
+      const m = (a + b) >> 1;
+      if (older[m]![0] < block) a = m + 1;
+      else b = m;
+    }
+    return a;
+  };
   const rpc: Rpc = {
     chainId: async () => 97,
     blockNumber: async () => BigInt(next.to),
@@ -147,7 +158,7 @@ if (what === "job") {
     getLogs: async (f, a, b) => {
       const by = f.address && new Set([f.address].flat().map((x) => x.toLowerCase()));
       const first = f.topics[0] && new Set([f.topics[0]].flat());
-      const found = logs.filter((l) => l[0] >= Number(a) && l[0] <= Number(b) && (!by || by.has(l[4])) && (!first || first.has(l[5][0]!))).map(raw);
+      const found = [...older.slice(olderFrom(Number(a)), olderFrom(Number(b) + 1)), ...logs.filter((l) => l[0] >= Number(a) && l[0] <= Number(b))].filter((l) => (!by || by.has(l[4])) && (!first || first.has(l[5][0]!))).map(raw);
       return BigInt(a) <= CHAIN.aclDeployBlock ? [raw([Number(CHAIN.aclDeployBlock), 0, 0, pinned.hash, ACL as Hex, [TOPIC.UPGRADED], "0x"]), ...found] : found;
     },
   };
@@ -162,6 +173,7 @@ if (what === "job") {
   const cut = async () => {
     const from = join(work, "published");
     const old = (await published(getFrom(site.url), from))!;
+    older = old.tape.logs;
     done("load the published history");
     const start = startFrom(readTape(), old);
     done("compare it with the repository");

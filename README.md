@@ -10,9 +10,9 @@ Built for the BNB Privacy Hackathon, Zama track. Testnet only. Nothing here has 
 
 ## Three results
 
-1. **The problem is real.** Of 1,573 testnet wallets that hold confidential tokens, 240 (15.3%) have a transfer or balance that an account needing review can read, **excluding likely payers**. In 416 (26.4%), a contract can move tokens as an operator, and in 119 (7.6%) with no end date. These are testnet numbers ([statistics](reports/stats.json)).
-2. **The list matches the chain.** VERIFYLINE
-3. **It can be fixed, and Zama's network agrees.** In a live test, a bookkeeper read a payment. The holder ended the access with one click, and an independent provider confirmed it 5 seconds later. The next payment was refused by the SDK and by Zama's own relayer. The auditor then got a total of 9 payments, exactly right, and was refused on a single one ([live run with transactions](reports/p6-live.json)).
+1. **The problem is real.** Of 1,573 testnet wallets with confidential tokens, 240 (15.3%) have a transfer or balance that an account needing review can read, **excluding likely payers**. In 416 (26.4%), a contract can move tokens as an operator, and in 119 (7.6%) with no end date. These are testnet numbers ([statistics](reports/stats.json)).
+2. **The list matches the chain.** For 8 holders (5 real ones and 3 of our demo treasuries), `verify` asked the chain about 960,975 pairs of encrypted value and account. In 951,362 of them, the account never had access. **0 mismatches.** A second provider returned the same 207,525 access events ([reports](reports)).
+3. **It can be fixed, and Zama's network agrees.** In a live test, a bookkeeper read a payment. The holder ended the access with one click, and an independent provider confirmed it 5 seconds later. The next payment was refused by the SDK and by Zama's own relayer. An auditor then read the total of 9 payments, exactly right, and was refused on a single payment ([live run with transactions](reports/p6-live.json)).
 
 ## Quick start, 2 minutes
 
