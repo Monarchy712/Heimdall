@@ -95,6 +95,7 @@ From `forge test --match-contract SumSpikeLimits -vv`, on a local stack with the
 - One token emits the older transfer event with the amount in the data instead of the topics (245 transfers, `0xe1591c22…`).
 - Four contracts emit about 4,078 transfers whose amounts the ACL has never seen. Heimdall counts them separately, because nobody can read them through the ACL.
 - Two unrelated tokens can get the same handle: both minted the same amount in one block (`0x3c2b057e…`, tx `0xf2ce9afe…`). Ownership therefore depends on who gave the access, not on the handle alone (ADR-009).
+- `RPC_BSC_TESTNET` also answers "not found" for real, old transactions, for up to a minute or two. While one process got nothing, another received the same receipts, so it depends on which of its nodes answers. Bundling requests makes no difference. `verify` asks again in rounds and keeps what it got.
 - `RPC_BSC_TESTNET` keeps state for about 10,000 blocks and often refuses older logs. `RPC_BSC_TESTNET_2` serves both, but takes about 9 s for 8,000 access checks, against 0.4 s.
 
 ## Not verified

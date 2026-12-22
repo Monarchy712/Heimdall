@@ -30,8 +30,10 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P2-T5 `verify`: test holder PASS, 1,163,814 pairs at 12 blocks, 0 mismatches, every handle against every ACL account (`reports/verify-0x45f1445c.json`)
 - [x] P2-T6 Second RPC and receipts: 169,380 of 169,380 ACL events equal; 137 receipts and 20 whole blocks equal
 - [x] P2-T7 Tamper tests: `cli/test/tamper.test.ts` (150 real events, 4 changes) and live, `reports/tamper-*.json`: 4 of 4 FAIL and name the event
-- [ ] P2-T8 CLI, 5 real holders
-- [ ] P2-T9 Fresh clone gives the same hash
+- [x] P2-T8 CLI `scan` and `verify` on 5 real holders: 5 of 5 PASS, 0 mismatches (`reports/scan-*.json`, `reports/verify-*.json`)
+- [x] P2-T9 Fresh clone, no `.env`, no RPC: 5 of 5 scan reports are byte-identical, `npm test` 69 passed and 1 skipped (it needs Foundry's build output)
+
+`npm test`: `Test Files 13 passed (13)`, `Tests 70 passed (70)`. `forge test`: `13 tests passed, 0 failed`. **GATE 2: GO**, `docs/reports/GATE2.md`.
 
 ## P3 ScopedDisclosure and demo treasury
 - [ ] P3-T1 `ScopedDisclosure`: open, add in batches, close
