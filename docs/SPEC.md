@@ -53,6 +53,19 @@ A holder shows an auditor the total of some payments, and none of the payments.
 
 `disclosure check <id>` compares a disclosure with the chain's history: every amount must be a real transfer of that holder, on that token, in that direction and block range, and none may be missing. The result is COMPLETE, or the list of what is missing or extra. It never claims that the holder has no other wallets.
 
+### What it cannot do
+- **The contract keeps permanent access to every amount it was given.** Nobody can use that access: the code has no way to pass it on. The scanner still lists it.
+- **Auditors can compare notes.** Two auditors, or one auditor with two addresses, can subtract their totals. Two totals that differ by one payment reveal that payment. The contract knows addresses, not people.
+- **An auditor who knows some amounts can subtract them.** If all payments but one are known, or are zero, the total is that payment.
+- **Access given later is not blocked.** The contract checks the auditor's access when amounts are added, and its delegations again when the disclosure is closed. It cannot stop the holder from giving the auditor more access afterwards.
+- **It sees only the delegations it can name:** from the holder and from the token. If some other account with access to an amount delegates to the auditor, the contract does not know. `disclosure check` looks for that in the history and warns.
+- **The auditor can share the total,** like any number a person has read.
+- **The other side of a payment has its own rules.** The payer and the payee can each put the same payment in a disclosure to the same auditor, who can then compare the two totals.
+- **A copied total is not recognised.** The contract knows every total it made itself. If another contract adds zero to a total, the result is a new value. `disclosure check` reports it as extra, because it is not a transfer. A second deployment of the contract does not know the first one's totals either.
+- **Totals wrap at 2^64.** With 6 decimals that is 18.4 trillion tokens. An OpenZeppelin token cannot hold more than that in total either, but the same tokens can be paid many times.
+- **Everything but the amounts is public:** holder, auditor, token, period, label, the number of payments, and which ones.
+- **An unfinished disclosure cannot be deleted.** It can be finished with `--resume`. Its amounts count as used for that auditor.
+
 ## Acceptance criteria
 1. 0 mismatches at 10+ checkpoints and 1,000+ distinct (handle, account) pairs, including pairs never granted, with at least 1 checkpoint answered by a provider that did not build the tape. The event list is cross-checked through a second, independent fetch path.
 2. Every planted exposure is found. Dropping, altering, duplicating or reordering any one event that concerns this holder makes `verify` FAIL. Events of a contract whose tokens the holder never held do not count (ADR-012).

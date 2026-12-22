@@ -1,0 +1,565 @@
+{
+  "tool": "heimdall-fhe 0.1.0",
+  "asOf": {
+    "chainId": 97,
+    "block": 149964007,
+    "blockHash": "0xee5aca5078739548a8fc27cbfba22bfdac843b53d98863320bbef72a9d4e932e",
+    "timestamp": 1797944244,
+    "tapeSha256": "16d1d9db0b7963b00eb1c6a24ca570f3a84798b197bf18eb9a6524e00ed9c474",
+    "metaSha256": "10de9ff9a75e4c34de1c8f4dc6163951717a946894824f5e9534ff36e1f906ef",
+    "events": 193102
+  },
+  "labels": {
+    "0x13186472c9afe69f6f2397e391fbb60a1a2839ab": {
+      "name": "Last year's auditor",
+      "note": "seeded demo"
+    },
+    "0x18dee32ff362be3355ed2b50a786cee8c4676739": {
+      "name": "Support desk of the demoEUR token",
+      "note": "seeded demo"
+    },
+    "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db": {
+      "name": "Airdrop token",
+      "note": "seeded demo"
+    },
+    "0x4b1c511485ae210b9a983af80f5d527928a9ce37": {
+      "name": "Test payer",
+      "note": "our own test wallet"
+    },
+    "0x75f438ab86247fddf5065f4455d83b0ec9159a45": {
+      "name": "Supplier",
+      "note": "seeded demo"
+    },
+    "0x7c80478deb1ddcef31d2f4f6a62b32942ec9924a": {
+      "name": "demoEUR token",
+      "note": "seeded demo"
+    },
+    "0x7d399dd3e02202d8d5d9e0db9875435f23414932": {
+      "name": "Bookkeeper",
+      "note": "seeded demo"
+    },
+    "0x7d559ddde348321def33318e691593afc0370537": {
+      "name": "Payout bot with a limit",
+      "note": "seeded demo"
+    },
+    "0x82a18bbb6bf1a24607b3943d61a31fae4b6d0c35": {
+      "name": "The auditor's colleague",
+      "note": "seeded demo"
+    },
+    "0x97982917404438d0eb7dee84dd9ddd556f5204ed": {
+      "name": "Former adviser",
+      "note": "seeded demo"
+    },
+    "0xa8ab3506caa0cffda1de41f8cf6b35d3705f950e": {
+      "name": "Old payout bot",
+      "note": "seeded demo"
+    },
+    "0xb00c0f7a9ceef24c0bace8f1c13b472dab59ace9": {
+      "name": "Showcase treasury",
+      "note": "seeded demo"
+    },
+    "0xb89efdce7852a0ebddcd2421dc7c1d96a99353ee": {
+      "name": "Payout app",
+      "note": "seeded demo"
+    },
+    "0xc0cfffa8c2ce805a1b47df333a39ffa5391d46cd": {
+      "name": "Former observer",
+      "note": "seeded demo"
+    },
+    "0xcf7318d550d87aaf10420cc02cbd5508651e75e3": {
+      "name": "demoGBP token, with operator limits",
+      "note": "seeded demo"
+    }
+  },
+  "holder": "0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9",
+  "tokens": [
+    {
+      "token": "0x1f5EE0aB9a936dde81D6db282B69d1Ce4f0cd6Db",
+      "symbol": "demoDROP",
+      "amounts": 1,
+      "balances": 1,
+      "observer": null
+    },
+    {
+      "token": "0x7C80478DEB1DdCef31d2f4F6A62B32942Ec9924a",
+      "symbol": "demoEUR",
+      "amounts": 3,
+      "balances": 3,
+      "observer": null
+    },
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "amounts": 7,
+      "balances": 7,
+      "observer": null
+    },
+    {
+      "token": "0xcF7318D550D87aaF10420CC02Cbd5508651e75e3",
+      "symbol": "demoGBP",
+      "amounts": 1,
+      "balances": 1,
+      "observer": null
+    }
+  ],
+  "canMove": [
+    {
+      "account": "0x7D559DDde348321DEf33318e691593AFC0370537",
+      "kind": "wallet",
+      "token": "demoGBP",
+      "level": "REVIEW",
+      "until": "2027-12-31 23:59 UTC",
+      "limit": "0xa16aaea0eb62c217265167df18df8206c5c9e279290000000000000000610500",
+      "reason": "Can move up to an encrypted limit of your demoGBP until 2027-12-31 23:59 UTC.",
+      "set": {
+        "block": 149962840,
+        "tx": "0xa890f672b24b683bf8ae1dfd7fe8ea577f944ae18097d2edc2d18450834a01ad"
+      }
+    },
+    {
+      "account": "0xa8ab3506cAA0cffda1dE41f8CF6B35D3705f950e",
+      "kind": "wallet",
+      "token": "cUSDCMock",
+      "level": "REVIEW",
+      "until": "no expiry",
+      "limit": null,
+      "reason": "Can move any amount of your cUSDCMock, with no expiry.",
+      "set": {
+        "block": 149962807,
+        "tx": "0x854dcfa77021b42bfd9a1359dd548e3f4c8ccafe14c94cfb9e8b87d1776eb3dc"
+      }
+    }
+  ],
+  "delegates": [
+    {
+      "delegator": "0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9",
+      "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "scope": "cUSDCMock",
+      "until": "2027-12-31 23:59 UTC",
+      "count": {
+        "amounts": 7,
+        "balances": 7,
+        "appValues": 0
+      },
+      "currentBalanceOf": [
+        "cUSDCMock"
+      ],
+      "reason": "You let it decrypt everything you can read on cUSDCMock, until 2027-12-31 23:59 UTC: 7 amounts and 7 balances so far.",
+      "set": {
+        "block": 149962844,
+        "tx": "0x7a232c3e2f3b751ed441624dafe9ef9a0aebae4bbc12356557a3c1d0f3537520"
+      }
+    },
+    {
+      "delegator": "0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9",
+      "account": "0x97982917404438d0EB7DEE84dd9DDD556f5204Ed",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "scope": "every contract",
+      "until": "no expiry",
+      "count": {
+        "amounts": 12,
+        "balances": 12,
+        "appValues": 1
+      },
+      "currentBalanceOf": [
+        "cUSDCMock",
+        "demoDROP",
+        "demoEUR",
+        "demoGBP"
+      ],
+      "reason": "You let it decrypt everything you can read on every contract, with no expiry: 12 amounts, 12 balances and 1 app value so far.",
+      "set": {
+        "block": 149962844,
+        "tx": "0x7a232c3e2f3b751ed441624dafe9ef9a0aebae4bbc12356557a3c1d0f3537520"
+      }
+    }
+  ],
+  "tokenLevelReaders": [
+    {
+      "token": "0x1f5EE0aB9a936dde81D6db282B69d1Ce4f0cd6Db",
+      "symbol": "demoDROP",
+      "readers": []
+    },
+    {
+      "token": "0x7C80478DEB1DdCef31d2f4F6A62B32942Ec9924a",
+      "symbol": "demoEUR",
+      "readers": [
+        {
+          "delegator": "0x7C80478DEB1DdCef31d2f4F6A62B32942Ec9924a",
+          "account": "0x18dEe32Ff362bE3355ED2B50a786Cee8C4676739",
+          "kind": "wallet",
+          "level": "REVIEW",
+          "scope": "every contract",
+          "until": "no expiry",
+          "count": {
+            "amounts": 3,
+            "balances": 3,
+            "appValues": 0
+          },
+          "currentBalanceOf": [
+            "demoEUR"
+          ],
+          "reason": "The token contract demoEUR lets it read every holder's amounts, with no expiry. Only the token's owner can end this.",
+          "set": {
+            "block": 149962763,
+            "tx": "0x1724e36a4de6ea765fceb673e42c6e07be7f052541d32ff2ddbd5e143d0b14ca"
+          }
+        }
+      ]
+    },
+    {
+      "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "symbol": "cUSDCMock",
+      "readers": []
+    },
+    {
+      "token": "0xcF7318D550D87aaF10420CC02Cbd5508651e75e3",
+      "symbol": "demoGBP",
+      "readers": []
+    }
+  ],
+  "delegatesOfOthers": [],
+  "permanentAccess": [
+    {
+      "account": "0xc0cFFFa8C2cE805a1b47dF333A39FFa5391D46cD",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 2,
+        "balances": 2,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "past-observer",
+          "text": "It was your observer on demoEUR until block 149962947, and still reads 2 amounts and 2 balances from that time.",
+          "count": {
+            "amounts": 2,
+            "balances": 2,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x35d633843dfeee6ef603d696afbc67c359aa60fd86ff00000000000000610500",
+            "block": 149962883,
+            "tx": "0x425a29db6ac0e2823c4d4b674a216c9d68a9d6a5a331a7e650e70d746f59f9c2"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x13186472C9AFE69f6f2397E391fbb60A1A2839ab",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "you-allowed",
+          "text": "You gave it permanent access to 1 amount. This cannot be undone.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x9fc81e9ed3036ef754665643e789f89ccfda9f78e9ff00000000000000610500",
+            "block": 149962877,
+            "tx": "0x9a76e8d7f8d4f4dfc45f15b2cf99576cbd7df94e5eb26caa1ed4ebcebc51ebd0"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x1f5EE0aB9a936dde81D6db282B69d1Ce4f0cd6Db",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 1,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It is the contract of another token you have used or received (demoDROP), and it can read 1 amount. That is normal if you used the two together. If you do not know this token, look closer.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0x183823c0b723ff7b3d1a7476ca7e23c09ed8412ce0ff00000000000000610500",
+            "block": 149962943,
+            "tx": "0x6f68df9751d32206d9be0c7a507de63cca89fc57ddb9535a4fb0a4e0fe141db3"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x82a18bBb6bF1a24607B3943d61A31FAE4b6D0C35",
+      "kind": "wallet",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "re-share",
+          "text": "0x13186472C9AFE69f6f2397E391fbb60A1A2839ab shared 1 amount with it.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [
+            "0x13186472C9AFE69f6f2397E391fbb60A1A2839ab"
+          ],
+          "example": {
+            "handle": "0x9fc81e9ed3036ef754665643e789f89ccfda9f78e9ff00000000000000610500",
+            "block": 149962951,
+            "tx": "0x0a8f55682b673b315a5ab2067f6c296d6e806cfd87f18216d905a3e5051b1e67"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0xb89EFdcE7852a0EbdDcd2421DC7c1D96a99353Ee",
+      "kind": "contract",
+      "level": "REVIEW",
+      "roles": [],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 1,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": [
+        {
+          "code": "self-grant",
+          "text": "It gave itself permanent access to 1 amount, using the temporary access it had during a transaction.",
+          "count": {
+            "amounts": 1,
+            "balances": 0,
+            "appValues": 0
+          },
+          "via": [],
+          "example": {
+            "handle": "0xa74fe3662feec4c1844f6dd8e65c5e240952eedaa6ff00000000000000610500",
+            "block": 149962917,
+            "tx": "0x399d2a1d9292a1366c64b96c5e131ccbd86272c11e9de0f8dd9a0be0a0621b00"
+          }
+        }
+      ]
+    },
+    {
+      "account": "0x4B1c511485AE210B9a983af80f5D527928a9CE37",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 9,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x75f438aB86247fDDF5065f4455d83b0ec9159A45",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "other side of a transfer"
+      ],
+      "expected": {
+        "amounts": 2,
+        "balances": 0,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7C80478DEB1DdCef31d2f4F6A62B32942Ec9924a",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 3,
+        "balances": 3,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0x7D559DDde348321DEf33318e691593AFC0370537",
+      "kind": "wallet",
+      "level": "EXPECTED",
+      "roles": [
+        "an operator, for its own limit"
+      ],
+      "expected": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 1
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 7,
+        "balances": 7,
+        "appValues": 0
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    },
+    {
+      "account": "0xcF7318D550D87aaF10420CC02Cbd5508651e75e3",
+      "kind": "contract",
+      "level": "EXPECTED",
+      "roles": [
+        "token"
+      ],
+      "expected": {
+        "amounts": 1,
+        "balances": 1,
+        "appValues": 1
+      },
+      "review": {
+        "amounts": 0,
+        "balances": 0,
+        "appValues": 0
+      },
+      "currentBalanceOf": [],
+      "reasons": []
+    }
+  ],
+  "public": {
+    "count": {
+      "amounts": 1,
+      "balances": 0,
+      "appValues": 0
+    },
+    "reasons": [
+      {
+        "text": "You made it public.",
+        "count": 1,
+        "example": {
+          "handle": "0xd74bd71762cd0cc9d3ef87dccf2c11a8e58b186529ff00000000000000610500",
+          "block": 149962881,
+          "tx": "0x9c4d9f919374d66178154a882913d11c5a983a74411b70546fbf6ea35163ad2b"
+        }
+      }
+    ]
+  },
+  "apps": [],
+  "notCounted": {
+    "expiredOperators": 2,
+    "endedDelegations": 1,
+    "operatorsOnTokensNeverHeld": 0,
+    "transfersWithAmountsUnknownToTheAcl": 0,
+    "transfersTheHolderCannotRead": 0
+  },
+  "summary": {
+    "needReview": 10,
+    "canMove": 2,
+    "canReadPayments": 8,
+    "canReadCurrentBalance": 3,
+    "canReadOnlyAppValues": 0,
+    "canReadNothingYet": 0,
+    "expectedAccounts": 6,
+    "publicValues": {
+      "amounts": 1,
+      "balances": 0,
+      "appValues": 0
+    },
+    "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount."
+  },
+  "hashes": {
+    "report": "0x9d7249ec7490e1f1461078ce6b728e6e2858cdbfee2f70ebc51ee686334b69f2"
+  }
+}

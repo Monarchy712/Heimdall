@@ -96,8 +96,20 @@ Source: the owner's P3 brief of 22 Dec, which replaced the first version of this
 6. `verify` passes with 0 mismatches and at least 1 independent checkpoint;
 7. a fresh clone reproduces the new scan hashes.
 
-## P4 Fix flows
-Revoke operator, revoke delegation, scoped disclosure. Test: the delegate decrypts before the revoke and cannot after.
+## P4 Fix flows, 1 to 3 Jan
+Wallet-independent logic first, so that P5's web app can use the same code. Live tests use RECORDING treasuries. Nothing in P4 touches SHOWCASE.
+
+| ID | Task | Test |
+|---|---|---|
+| P4-T1 | `fix plan <address>`: every finding becomes one of three. **You can end this:** the exact call (`setOperator` with an expiry of 0, in both token layouts; `revokeDelegationForUserDecryption`). **Only someone else can:** token-level readers, delegates of other readers. **Cannot be undone:** permanent grants and public amounts, with what still helps (only future amounts can be protected) | offline, one per exposure type; the calldata of both layouts against the compiled contracts |
+| P4-T2 | A guard before sending: chain 97, the signer is the holder, the finding is still true on chain now, and the account is not SHOWCASE. The ACL allows one change per delegation and block, so an equal pending change is refused | offline, one per refusal |
+| P4-T3 | `fix apply`: send, wait for the receipt, then ask the chain through a provider that did not build the tape whether the access is gone. "Fixed" is only said after that answer | offline with a mock chain; live |
+| P4-T4 | Live on a RECORDING treasury: the bookkeeper reads one payment that nobody has decrypted; revoke; it is refused on another new payment, by the SDK and by the relayer. The same for the wildcard delegate | transaction hashes, block of the revoke |
+| P4-T5 | Live: the operator moves 1 token before the revoke; its next transfer reverts after it. The limited operator likewise | transaction hashes |
+| P4-T6 | Broad access replaced: end a delegation, then give the same auditor a total with `disclosure create`, and `disclosure check` says COMPLETE without a warning | live |
+| P4-T7 | `scan` after the fixes, on events up to a recent block: the ended access is gone, everything else is unchanged; `verify` passes | live |
+
+**GATE 4**, GO only if all hold: a delegate reads before the revoke and is refused after it, on amounts nobody had decrypted; an operator cannot move tokens after the revoke; no fix ever claims to undo a permanent grant; every guard has a passing test; `verify` passes on the fixed treasury.
 
 ## P5 Web app
 Connect a wallet or paste an address; plain-language findings; one-click fixes; light, dark and phone. Static, on GitHub Pages.

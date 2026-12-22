@@ -30,7 +30,31 @@ npm run heimdall -- scan 0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d
 npm run heimdall -- verify 0x45f1445c0e6359f1b3d9fcdb1175a03baf78ed7d
 ```
 
-`verify` compares the rebuilt answer with the chain itself, and the event history with a second provider. It needs both RPCs from `.env.example`. One difference is a FAIL. If the second provider cannot answer, the verdict is INCOMPLETE, never PASS. Add `--tamper drop` (or `alter`, `duplicate`, `reorder`) to change one event in memory and watch it fail.
+`verify` compares the rebuilt answer with the chain itself, and the event history with a second provider. It needs both RPCs from `.env.example`. One difference is a FAIL. If no provider other than the tape's builder can answer, the verdict is INCOMPLETE, never PASS. Add `--tamper drop` (or `alter`, `duplicate`, `reorder`) to change one event in memory and watch it fail, and `--event` to pick the kind of event.
+
+```bash
+npm run heimdall -- stats
+```
+
+`stats` counts how common each kind of exposure is, over every wallet in the tape. It is testnet data, and our own wallets are left out.
+
+### Show an auditor a total, and none of the payments
+```bash
+npm run heimdall -- disclosure create --auditor 0x... --from 149961107 --to 149961155
+```
+
+```bash
+npm run heimdall -- disclosure check 3
+```
+
+`create` finds every payment of the period and gives the auditor the encrypted sum (chain 97 only, from a test wallet in `.env`). `check` needs no key: it compares the disclosure with the chain's history and says whether a payment is missing. What a disclosure cannot do is listed in `docs/SPEC.md`.
+
+### Seeded demo treasuries
+```bash
+npm run heimdall -- seed check showcase
+```
+
+`data/seed.json` holds treasuries that we exposed on purpose, always labelled "seeded demo". `seed check` compares what we planted with what `scan` finds. `seed make recording` creates a new one.
 
 ## Test
 ```bash
@@ -40,4 +64,7 @@ forge test
 ```
 
 ## Reused work
-Parts of `cli/lib` (log fetcher, range ledger, canonical hashing, logging, RPC client) are adapted from [Janus](https://github.com/Monarchy712/Janus), an earlier MIT-licensed project by the same author. Each file says so on its first line. The Foundry configuration and `FHECounter` example come from Zama's [fhevm-foundry-template](https://github.com/zama-ai/fhevm-foundry-template).
+Parts of `cli/lib` (log fetcher, range ledger, canonical hashing, logging, RPC client) are adapted from [Janus](https://github.com/Monarchy712/Janus), an earlier MIT-licensed project by the same author. Each file says so on its first line. `src/vendor/openzeppelin-bc5919b` holds unchanged copies of [OpenZeppelin confidential contracts](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts) (MIT), used by one demo token. The Foundry configuration and `FHECounter` example come from Zama's [fhevm-foundry-template](https://github.com/zama-ai/fhevm-foundry-template).
+
+## License
+MIT, see `LICENSE`.

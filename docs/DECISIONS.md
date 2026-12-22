@@ -73,6 +73,17 @@
   If the second provider cannot answer, the verdict is INCOMPLETE with exit code 3, never PASS.
 - **Consequences:** Neither check is enough alone. A dropped grant to an account that appears nowhere else is invisible to the state check, and only the second list finds it (`cli/test/verify.test.ts`). **Known limit:** the free second provider keeps state for only about 10,000 blocks, so the older checkpoints are answered by the provider that built the tape (no longer true, see ADR-012). Those answers come from contract state and not from its log index, but it is the same company. `run.independentCheckpoints` in each report says how many blocks the second provider answered.
 
+## ADR-013 Two kinds of seeded treasury, and one vendored OpenZeppelin contract
+- **Date:** 2026-12-22. **Status:** Accepted
+- **Context:** The demo needs a treasury that stays exposed, so that judges can scan it, and another one whose access is revoked on camera. Three planted cases need contracts of our own: a token-level reader, an operator with a limit, and the airdrop attack from GATE 2's corrections. Operator limits are not in an OpenZeppelin release yet.
+- **Decision:**
+  1. `seed make showcase` creates SHOWCASE once. Its access never ends before 31 December 2027, and no command revokes on it. `seed make recording` creates a new RECORDING treasury every time.
+  2. The plan is one list in `cli/commands/seed.ts`. `seed check` compares it with what `scan` reports: every planted exposure must be found, and anything else is an error.
+  3. SHOWCASE also holds one delegation that was ended while seeding. Without it there would be no revoke event to run a tamper test on.
+  4. `src/vendor/openzeppelin-bc5919b/` holds unchanged copies of OpenZeppelin's master branch with their hashes. Only the demo token uses them.
+  5. Seeded accounts are named in `data/labels.json` with the note "seeded demo". `scan` prints those names and starts its conclusion with "Seeded demo treasury". `stats` leaves them out.
+- **Consequences:** An operator's encrypted limit is a value that the token gives to the holder and to the operator. `scan` now recognises it, so an operator that reads its own limit is EXPECTED. No real wallet on chain 97 has such an operator, so no real report changed.
+
 ## ADR-012 PASS needs an independent answer about the state, not only about the events
 - **Date:** 2026-12-22. **Status:** Accepted. Corrects ADR-010, which is otherwise still in force.
 - **Context:** An outside review found that ADR-010's promise was not kept. The sampled blocks were compared with the provider that built the tape, although the report credited the second provider. Only 1 of 12 checkpoints had an independent answer, and only while the tape's last block was recent: an hour later it would have been 0 of 12, still with PASS.

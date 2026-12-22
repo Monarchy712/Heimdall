@@ -43,6 +43,19 @@ describe("exposure map", () => {
     expect(x.notCounted).toMatchObject({ expiredOperators: 1, operatorsOnTokensNeverHeld: 1 });
   });
 
+  it("expects an operator to read its own limit, and nobody else's (P3-C2)", () => {
+    const limit = (w: World, handle: string, who = "limited") => w.allow("T", "T", handle).allow("T", "holder", handle).allow("T", who, handle).operator("T", "holder", who, NOW + 60, handle);
+    const w = new World().transfer("T", "payer", "holder", "a1").tx((x) => limit(x, "cap")).tx((x) => limit(x, "cap after a move"));
+    const x = map(w);
+    expect(reviewed(x)).toEqual([]);
+    expect(x.permanentAccess.find((r) => r.account === up("limited"))).toMatchObject({ level: "EXPECTED", roles: ["an operator, for its own limit"], expected: { amounts: 0, balances: 0, appValues: 2 } });
+    expect(x.apps).toEqual([]);
+    expect(reviewed(map(w.tx((x) => x.allow("holder", "friend", "cap")))).map((r) => r.account)).toEqual([up("friend")]);
+    // A fake token cannot call a real amount a limit to make its reader look normal.
+    const fake = new World().transfer("T", "payer", "holder", "a1").tx((x) => x.allow("holder", "spy", "a1").operator("fake", "holder", "spy", NOW + 60, "a1"));
+    expect(reviewed(map(fake)).map((r) => r.account)).toEqual([up("spy")]);
+  });
+
   it("finds one-contract, wildcard, token-level and second-hand delegates, and ignores ended ones", () => {
     const x = map(
       new World()

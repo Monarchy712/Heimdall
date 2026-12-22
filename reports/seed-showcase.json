@@ -1,0 +1,97 @@
+{
+  "treasury": "SHOWCASE",
+  "address": "0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9",
+  "note": "seeded demo",
+  "planted": 11,
+  "ok": true,
+  "found": [
+    {
+      "what": "operator without expiry",
+      "account": "0xa8ab3506caa0cffda1de41f8cf6b35d3705f950e",
+      "finding": "operator on cUSDCMock, no expiry",
+      "tx": "0x854dcfa77021b42bfd9a1359dd548e3f4c8ccafe14c94cfb9e8b87d1776eb3dc",
+      "says": "Can move any amount of your cUSDCMock, with no expiry."
+    },
+    {
+      "what": "operator with a limit",
+      "account": "0x7d559ddde348321def33318e691593afc0370537",
+      "finding": "operator on demoGBP, with a limit",
+      "tx": "0xa890f672b24b683bf8ae1dfd7fe8ea577f944ae18097d2edc2d18450834a01ad",
+      "says": "Can move up to an encrypted limit of your demoGBP until 2027-12-31 23:59 UTC."
+    },
+    {
+      "what": "delegate for one contract",
+      "account": "0x7d399dd3e02202d8d5d9e0db9875435f23414932",
+      "finding": "delegate for cUSDCMock",
+      "tx": "0x7a232c3e2f3b751ed441624dafe9ef9a0aebae4bbc12356557a3c1d0f3537520",
+      "says": "You let it decrypt everything you can read on cUSDCMock, until 2027-12-31 23:59 UTC: 7 amounts and 7 balances so far."
+    },
+    {
+      "what": "wildcard delegate",
+      "account": "0x97982917404438d0eb7dee84dd9ddd556f5204ed",
+      "finding": "delegate for every contract",
+      "tx": "0x7a232c3e2f3b751ed441624dafe9ef9a0aebae4bbc12356557a3c1d0f3537520",
+      "says": "You let it decrypt everything you can read on every contract, with no expiry: 12 amounts, 12 balances and 1 app value so far."
+    },
+    {
+      "what": "token-level reader",
+      "account": "0x18dee32ff362be3355ed2b50a786cee8c4676739",
+      "finding": "token-level reader on demoEUR",
+      "tx": "0x0f043cf98ac59f85899b0fd52b922be319495c0fd3ffa29b5b18fb245bc9856b",
+      "says": "The token contract demoEUR lets it read every holder's amounts, with no expiry. Only the token's owner can end this."
+    },
+    {
+      "what": "ex-observer",
+      "account": "0xc0cfffa8c2ce805a1b47df333a39ffa5391d46cd",
+      "finding": "permanent access, past-observer",
+      "tx": "0x58d6f39955105c6928c6b3645ed0166d8d307cc2f85415c58c0efb06ca0f0a5c",
+      "says": "It was your observer on demoEUR until block 149962947, and still reads 2 amounts and 2 balances from that time."
+    },
+    {
+      "what": "direct grant to an auditor",
+      "account": "0x13186472c9afe69f6f2397e391fbb60a1a2839ab",
+      "finding": "permanent access, you-allowed",
+      "tx": "0x9a76e8d7f8d4f4dfc45f15b2cf99576cbd7df94e5eb26caa1ed4ebcebc51ebd0",
+      "says": "You gave it permanent access to 1 amount. This cannot be undone."
+    },
+    {
+      "what": "re-share by the auditor",
+      "account": "0x82a18bbb6bf1a24607b3943d61a31fae4b6d0c35",
+      "finding": "permanent access, re-share",
+      "tx": "0x0a8f55682b673b315a5ab2067f6c296d6e806cfd87f18216d905a3e5051b1e67",
+      "says": "0x13186472C9AFE69f6f2397E391fbb60A1A2839ab shared 1 amount with it."
+    },
+    {
+      "what": "app that gave itself access",
+      "account": "0xb89efdce7852a0ebddcd2421dc7c1d96a99353ee",
+      "finding": "permanent access, self-grant",
+      "tx": "0x399d2a1d9292a1366c64b96c5e131ccbd86272c11e9de0f8dd9a0be0a0621b00",
+      "says": "It gave itself permanent access to 1 amount, using the temporary access it had during a transaction."
+    },
+    {
+      "what": "airdrop attack (A1)",
+      "account": "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db",
+      "finding": "permanent access, self-grant",
+      "tx": "0x6f68df9751d32206d9be0c7a507de63cca89fc57ddb9535a4fb0a4e0fe141db3",
+      "says": "It is the contract of another token you have used or received (demoDROP), and it can read 1 amount. That is normal if you used the two together. If you do not know this token, look closer."
+    },
+    {
+      "what": "public amount",
+      "account": "0xb00c0f7a9ceef24c0bace8f1c13b472dab59ace9",
+      "finding": "public, 1",
+      "tx": "0x9c4d9f919374d66178154a882913d11c5a983a74411b70546fbf6ea35163ad2b",
+      "says": "You made it public."
+    }
+  ],
+  "missing": [],
+  "unexplained": [],
+  "notCounted": {
+    "expiredOperators": 2,
+    "endedDelegations": 1,
+    "operatorsOnTokensNeverHeld": 0,
+    "transfersWithAmountsUnknownToTheAcl": 0,
+    "transfersTheHolderCannotRead": 0
+  },
+  "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount.",
+  "scanHash": "0x9d7249ec7490e1f1461078ce6b728e6e2858cdbfee2f70ebc51ee686334b69f2"
+}

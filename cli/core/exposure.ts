@@ -12,7 +12,10 @@ import type { Meta } from "./tape.js";
 export type Level = "EXPECTED" | "REVIEW";
 export type Kind = "contract" | "wallet";
 type Why = "operator" | "other-side-operator" | "observer" | "past-observer" | "other-side-observer" | "you-allowed" | "self-grant" | "token-allowed" | "app-allowed" | "re-share";
-/** amounts: transfers. balances: token balances. appValues: values another contract made and gave the holder first. */
+/**
+ * amounts: transfers. balances: token balances. appValues: values another contract made and gave the holder first; the
+ * encrypted limit of an operator counts as one.
+ */
 export interface Count {
   amounts: number;
   balances: number;
@@ -37,7 +40,7 @@ export interface Reader {
   kind: Kind;
   level: Level;
   /** why some or all of its access is expected */
-  roles: ("token" | "other side of a transfer" | "the app itself")[];
+  roles: ("token" | "other side of a transfer" | "the app itself" | "an operator, for its own limit")[];
   expected: Count;
   review: Count;
   /** tokens whose current balance this account can read, beyond what is expected */
@@ -109,7 +112,9 @@ export interface Own {
   /** the token, or for app values the app */
   token: Addr;
   type: keyof Count;
+  /** both sides of the transfer, or the operator whose limit this is */
   parties: Set<Addr>;
+  limit?: true;
 }
 const zero = (): Count => ({ amounts: 0, balances: 0, appValues: 0 });
 const total = (c: Count) => c.amounts + c.balances + c.appValues;
@@ -159,6 +164,12 @@ export function ownValues(s: State, holder: Addr, contracts: ReadonlySet<Addr>) 
     if (own.has(h)) continue;
     const grants = s.grants.get(h)!;
     const { caller, pos } = grants.get(holder)!;
+    // The same rule as for amounts: only the contract that gave the holder this value can say that it is a limit.
+    const limit = s.limits.get(h);
+    if (limit && limit.holder === holder && limit.token === caller) {
+      own.set(h, { token: caller, type: "appValues", parties: new Set([limit.operator]), limit: true });
+      continue;
+    }
     const first = [...grants.keys()].find((a) => a !== caller && (contracts.has(holder) || !contracts.has(a)));
     if (first !== holder || caller === holder) shared.set(caller, (shared.get(caller) ?? 0) + 1);
     else if (inTx.has(`${caller}|${pos.hash}`)) {
@@ -178,6 +189,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   const held = new Map<Addr, Count>();
   const apps = new Map<Addr, number>();
   for (const o of own.values()) {
+    if (o.limit) continue;
     if (o.type === "appValues") {
       apps.set(o.token, (apps.get(o.token) ?? 0) + 1);
       continue;
@@ -261,7 +273,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       if (!r) readers.set(a, (r = { roles: new Set(), expected: zero(), review: zero(), current: new Set(), reasons: new Map() }));
       // A token is expected on its own values only. Any contract can send the holder a transfer, so having sent one
       // says nothing about the holder's other values (ADR-009).
-      const role = a === o.token ? (o.type === "appValues" ? "the app itself" : "token") : o.parties.has(a) ? "other side of a transfer" : null;
+      const role = a === o.token ? (o.type === "appValues" && !o.limit ? "the app itself" : "token") : !o.parties.has(a) ? null : o.limit ? "an operator, for its own limit" : "other side of a transfer";
       if (role) {
         r.roles.add(role);
         r.expected[o.type]++;

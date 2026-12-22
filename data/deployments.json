@@ -4,5 +4,29 @@
     "block": 149961009,
     "tx": "0xb80d7e846962f3438d6081a921429a13b5c20ee3d1246fada9378e2ee719884d",
     "codeHash": "0x9ed69962396e9fd2abfb239a2302b42aa9c726bbcc1c7a94cbce3d8815ecae2b"
+  },
+  "DemoToken": {
+    "address": "0x7c80478deb1ddcef31d2f4f6a62b32942ec9924a",
+    "block": 149962760,
+    "tx": "0x0f043cf98ac59f85899b0fd52b922be319495c0fd3ffa29b5b18fb245bc9856b",
+    "codeHash": "0x009c78afd2a799314f5c69c01249d19865364c34a164fa120346f8795dadfb66"
+  },
+  "DemoLimitToken": {
+    "address": "0xcf7318d550d87aaf10420cc02cbd5508651e75e3",
+    "block": 149962771,
+    "tx": "0xdeb0f33a299924a0a863e824ea4ca1c0f4b461898372630224997ed7221382df",
+    "codeHash": "0x95f29e3e6b7902a4925f1851c57c9e54aee3d5e9c107409d0ffce056fb41e366"
+  },
+  "DemoPayouts": {
+    "address": "0xb89efdce7852a0ebddcd2421dc7c1d96a99353ee",
+    "block": 149962777,
+    "tx": "0x5ebe6a80b1811926b61284b50c8b380c9ef1e4f85bd421bed5a4eb6a57b33fde",
+    "codeHash": "0x999feabe24edf62404e9efd2cbd904eb3d1517d8c9d36a084a96a3901490166b"
+  },
+  "DemoAirdropToken": {
+    "address": "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db",
+    "block": 149962782,
+    "tx": "0xe4effffad84f866478a0844df89d09657b9e25f0d7c4fb0bb1218b6442dcdd48",
+    "codeHash": "0x957dcd26efc92177b9006904a09161aa1ccf2e66298ce6bce90de8289dfe81be"
   }
 }

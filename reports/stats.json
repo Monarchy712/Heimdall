@@ -3,27 +3,27 @@
   "data": "BNB Chain testnet, chain 97. Test activity, not real money.",
   "asOf": {
     "chainId": 97,
-    "block": 149947527,
-    "blockHash": "0x25b6c4f712d823d655a379aef277da83307c3f110f7a2c8053f4d279276422be",
-    "timestamp": 1797936812,
-    "tapeSha256": "be24977ea7cae30f951748fc3d1e2297fbbd3e1efea35c0029de8a03e2e19060",
-    "metaSha256": "b9414a3080abd62ab60fa111a3b5cb5029c6d0debb4525375aa6df4bdb49284a",
-    "events": 184378
+    "block": 149964007,
+    "blockHash": "0xee5aca5078739548a8fc27cbfba22bfdac843b53d98863320bbef72a9d4e932e",
+    "timestamp": 1797944244,
+    "tapeSha256": "16d1d9db0b7963b00eb1c6a24ca570f3a84798b197bf18eb9a6524e00ed9c474",
+    "metaSha256": "10de9ff9a75e4c34de1c8f4dc6163951717a946894824f5e9534ff36e1f906ef",
+    "events": 193102
   },
-  "wallets": 1380,
+  "wallets": 1414,
   "with": {
-    "activeOperator": 361,
-    "operatorWithoutExpiry": 107,
+    "activeOperator": 376,
+    "operatorWithoutExpiry": 114,
     "activeDelegate": 10,
-    "readerOfTransfersOrBalances": 530,
+    "readerOfTransfersOrBalances": 532,
     "readerOfTheCurrentBalance": 44
   },
   "leftOut": {
-    "ourOwn": 2,
-    "contracts": 709
+    "ourOwn": 7,
+    "contracts": 733
   },
-  "conclusion": "Testnet data: of 1,380 wallets with confidential tokens, 361 (26.2%) have an active operator, 107 (7.8%) one with no expiry, 10 (0.7%) an active delegate. An account that needs review can read a transfer or balance of 530 (38.4%), and the current balance of 44 (3.2%).",
+  "conclusion": "Testnet data: of 1,414 wallets with confidential tokens, 376 (26.6%) have an active operator, 114 (8.1%) one with no expiry, 10 (0.7%) an active delegate. An account that needs review can read a transfer or balance of 532 (37.6%), and the current balance of 44 (3.1%).",
   "hashes": {
-    "report": "0xc1ccfe8f16e16a1a639efa6c1eb146f422b09b49b79944b247b08c360fe807f2"
+    "report": "0x5290578f1b63cd7fc0634f3aa7f7bf1cc3b88be9566a35140e5cd8720328fdb9"
   }
 }

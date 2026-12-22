@@ -1,0 +1,135 @@
+{
+  "chainId": 97,
+  "treasury": "0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9",
+  "note": "seeded demo",
+  "publicAmount": "0xd74bd71762cd0cc9d3ef87dccf2c11a8e58b186529ff00000000000000610500",
+  "results": [
+    {
+      "who": "SEED_BOOKKEEPER",
+      "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+      "what": "a cUSDCMock payment, as delegate for one contract",
+      "handle": "0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500",
+      "expected": "9990000000",
+      "got": "9990000000",
+      "right": true
+    },
+    {
+      "who": "SEED_BOOKKEEPER",
+      "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+      "what": "a demoGBP payment, outside its contract",
+      "handle": "0x91289f5270a9eebd3fc9ca67170e502346ff3930ccff00000000000000610500",
+      "expected": "refused",
+      "got": "DelegationNotFoundError: No active delegation from 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9 to 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 for 0xcF7318D550D87aaF10420CC02Cbd5508651e75e3",
+      "right": true
+    },
+    {
+      "who": "SEED_ADVISER",
+      "account": "0x97982917404438d0EB7DEE84dd9DDD556f5204Ed",
+      "what": "a cUSDCMock payment, as wildcard delegate",
+      "handle": "0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500",
+      "expected": "9990000000",
+      "got": "9990000000",
+      "right": true
+    },
+    {
+      "who": "SEED_ADVISER",
+      "account": "0x97982917404438d0EB7DEE84dd9DDD556f5204Ed",
+      "what": "a demoGBP payment, as wildcard delegate",
+      "handle": "0x91289f5270a9eebd3fc9ca67170e502346ff3930ccff00000000000000610500",
+      "expected": "6400000000",
+      "got": "6400000000",
+      "right": true
+    },
+    {
+      "who": "SEED_FORMER",
+      "account": "0x28bAF0e0E651A95e905B0Bc7b10eb60b660CdEaB",
+      "what": "a cUSDCMock payment, after its delegation ended",
+      "handle": "0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500",
+      "expected": "refused",
+      "got": "DelegationNotFoundError: No active delegation from 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9 to 0x28bAF0e0E651A95e905B0Bc7b10eb60b660CdEaB for 0xbD875FBC6048461f703691793049Da082CeF9e78",
+      "right": true
+    },
+    {
+      "who": "SEED_SUPPORT",
+      "account": "0x18dEe32Ff362bE3355ED2B50a786Cee8C4676739",
+      "what": "a demoEUR payment, as the token's reader",
+      "handle": "0x35d633843dfeee6ef603d696afbc67c359aa60fd86ff00000000000000610500",
+      "expected": "3300000000",
+      "got": "3300000000",
+      "right": true
+    },
+    {
+      "who": "SEED_SUPPORT",
+      "account": "0x18dEe32Ff362bE3355ED2B50a786Cee8C4676739",
+      "what": "a demoEUR payment, naming the token twice",
+      "handle": "0x35d633843dfeee6ef603d696afbc67c359aa60fd86ff00000000000000610500",
+      "expected": "refused",
+      "got": "DecryptionFailedError: Failed to decrypt delegated encrypted values (delegator 0x7C80478DEB1DdCef31d2f4F6A62B32942Ec9924a cannot be equal to contractAddress\nVersion: @fhevm/sdk@0.13.9)",
+      "right": true
+    },
+    {
+      "who": "SEED_SUPPORT",
+      "account": "0x18dEe32Ff362bE3355ED2B50a786Cee8C4676739",
+      "what": "a cUSDCMock payment, a token it has nothing to do with",
+      "handle": "0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500",
+      "expected": "refused",
+      "got": "DecryptionFailedError: Failed to decrypt delegated encrypted values (Delegate 0x18dEe32Ff362bE3355ED2B50a786Cee8C4676739 is not delegated by 0x7C80478DEB1DdCef31d2f4F6A62B32942Ec9924a to user decrypt handle 0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500 on contract 0xb)",
+      "right": true
+    },
+    {
+      "who": "SEED_OBSERVER",
+      "account": "0xc0cFFFa8C2cE805a1b47dF333A39FFa5391D46cD",
+      "what": "a demoEUR payment from before it was removed",
+      "handle": "0x35d633843dfeee6ef603d696afbc67c359aa60fd86ff00000000000000610500",
+      "expected": "3300000000",
+      "got": "3300000000",
+      "right": true
+    },
+    {
+      "who": "SEED_OBSERVER",
+      "account": "0xc0cFFFa8C2cE805a1b47dF333A39FFa5391D46cD",
+      "what": "a demoEUR payment from after it was removed",
+      "handle": "0xa0be0c787af7fb5e05aa164d50b782e66391ca419aff00000000000000610500",
+      "expected": "refused",
+      "got": "NotEntitledError: Account 0xc0cFFFa8C2cE805a1b47dF333A39FFa5391D46cD is not entitled to decrypt encrypted value 0xa0be0c787af7fb5e05aa164d50b782e66391ca419aff00000000000000610500 on contract 0x7C80478DEB1DdCef31d2f4F6A62B32942Ec9924a. Thi (User 0xc0cFFFa8C2cE805a1b47dF333A39FFa5391D46cD is not authorized to decrypt handle 0xa0be0c787af7fb5e05aa164d50b782e66391ca419aff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+      "right": true
+    },
+    {
+      "who": "SEED_AUDITOR",
+      "account": "0x13186472C9AFE69f6f2397E391fbb60A1A2839ab",
+      "what": "the payment it was given",
+      "handle": "0x9fc81e9ed3036ef754665643e789f89ccfda9f78e9ff00000000000000610500",
+      "expected": "48200000000",
+      "got": "48200000000",
+      "right": true
+    },
+    {
+      "who": "SEED_AUDITOR",
+      "account": "0x13186472C9AFE69f6f2397E391fbb60A1A2839ab",
+      "what": "another payment",
+      "handle": "0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500",
+      "expected": "refused",
+      "got": "NotEntitledError: Account 0x13186472C9AFE69f6f2397E391fbb60A1A2839ab is not entitled to decrypt encrypted value 0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x13186472C9AFE69f6f2397E391fbb60A1A2839ab is not authorized to decrypt handle 0x231894c1b47b21cda949c0fa38c85fe41292046713ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+      "right": true
+    },
+    {
+      "who": "SEED_COLLEAGUE",
+      "account": "0x82a18bBb6bF1a24607B3943d61A31FAE4b6D0C35",
+      "what": "the payment the auditor passed on",
+      "handle": "0x9fc81e9ed3036ef754665643e789f89ccfda9f78e9ff00000000000000610500",
+      "expected": "48200000000",
+      "got": "48200000000",
+      "right": true
+    },
+    {
+      "who": "SEED_LIMITED",
+      "account": "0x7D559DDde348321DEf33318e691593AFC0370537",
+      "what": "a demoGBP payment, as an operator that never moved anything",
+      "handle": "0x91289f5270a9eebd3fc9ca67170e502346ff3930ccff00000000000000610500",
+      "expected": "refused",
+      "got": "NotEntitledError: Account 0x7D559DDde348321DEf33318e691593AFC0370537 is not entitled to decrypt encrypted value 0x91289f5270a9eebd3fc9ca67170e502346ff3930ccff00000000000000610500 on contract 0xcF7318D550D87aaF10420CC02Cbd5508651e75e3. Thi (User 0x7D559DDde348321DEf33318e691593AFC0370537 is not authorized to decrypt handle 0x91289f5270a9eebd3fc9ca67170e502346ff3930ccff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+      "right": true
+    }
+  ],
+  "pass": true
+}

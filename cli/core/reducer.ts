@@ -61,6 +61,8 @@ export interface State {
   delegations: Map<string, Delegation>;
   /** key: token|holder|operator */
   operators: Map<string, Operator>;
+  /** every encrypted limit an operator ever had, with whose it was */
+  limits: Map<Hex, { token: Addr; holder: Addr; operator: Addr }>;
   /** account -> its transfers, on either side */
   transfers: Map<Addr, Transfer[]>;
   observers: ObserverPeriod[];
@@ -95,6 +97,7 @@ export function reduce(events: Iterable<Ev>, block = Number.MAX_SAFE_INTEGER): S
     public: new Map(),
     delegations: new Map(),
     operators: new Map(),
+    limits: new Map(),
     transfers: new Map(),
     observers: [],
     denied: new Set(),
@@ -164,6 +167,7 @@ function apply(s: State, e: Ev): void {
     }
     case "operator":
       s.operators.set(`${e.token}|${e.holder}|${e.operator}`, { token: e.token, holder: e.holder, operator: e.operator, until: e.until, limit: e.limit, layout: e.layout, pos });
+      if (e.limit) s.limits.set(e.limit, { token: e.token, holder: e.holder, operator: e.operator });
       return;
     case "observer": {
       const open = s.observers.find((o) => o.token === e.token && o.account === e.account && !o.to);

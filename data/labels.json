@@ -1,7 +1,106 @@
 {
-  "0x603f97c527394229058fa69a9cd4d2c82e069ca6": { "name": "Test treasury", "note": "our own test wallet" },
-  "0xb9d3c992961b6242b9504303ccbc79a286230904": { "name": "Test auditor", "note": "our own test wallet" },
-  "0x73abbfe9e6289554769f138eda632af6487507a7": { "name": "Test delegate", "note": "our own test wallet" },
-  "0x4b1c511485ae210b9a983af80f5d527928a9ce37": { "name": "Test payer", "note": "our own test wallet" },
-  "0x14454f31f38184f869284d049f7aaeeb0a810b32": { "name": "Test outsider", "note": "our own test wallet" }
+  "0x13186472c9afe69f6f2397e391fbb60a1a2839ab": {
+    "name": "Last year's auditor",
+    "note": "seeded demo"
+  },
+  "0x14454f31f38184f869284d049f7aaeeb0a810b32": {
+    "name": "Test outsider",
+    "note": "our own test wallet"
+  },
+  "0x18dee32ff362be3355ed2b50a786cee8c4676739": {
+    "name": "Support desk of the demoEUR token",
+    "note": "seeded demo"
+  },
+  "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db": {
+    "name": "Airdrop token",
+    "note": "seeded demo"
+  },
+  "0x28baf0e0e651a95e905b0bc7b10eb60b660cdeab": {
+    "name": "Former accountant, access ended",
+    "note": "seeded demo"
+  },
+  "0x4b1c511485ae210b9a983af80f5d527928a9ce37": {
+    "name": "Test payer",
+    "note": "our own test wallet"
+  },
+  "0x603f97c527394229058fa69a9cd4d2c82e069ca6": {
+    "name": "Test treasury",
+    "note": "our own test wallet"
+  },
+  "0x73abbfe9e6289554769f138eda632af6487507a7": {
+    "name": "Test delegate",
+    "note": "our own test wallet"
+  },
+  "0x75f438ab86247fddf5065f4455d83b0ec9159a45": {
+    "name": "Supplier",
+    "note": "seeded demo"
+  },
+  "0x7c80478deb1ddcef31d2f4f6a62b32942ec9924a": {
+    "name": "demoEUR token",
+    "note": "seeded demo"
+  },
+  "0x7d399dd3e02202d8d5d9e0db9875435f23414932": {
+    "name": "Bookkeeper",
+    "note": "seeded demo"
+  },
+  "0x7d559ddde348321def33318e691593afc0370537": {
+    "name": "Payout bot with a limit",
+    "note": "seeded demo"
+  },
+  "0x82a18bbb6bf1a24607b3943d61a31fae4b6d0c35": {
+    "name": "The auditor's colleague",
+    "note": "seeded demo"
+  },
+  "0x97982917404438d0eb7dee84dd9ddd556f5204ed": {
+    "name": "Former adviser",
+    "note": "seeded demo"
+  },
+  "0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e": {
+    "name": "Heimdall's ScopedDisclosure contract",
+    "note": "our own contract"
+  },
+  "0x9f0620fed21e57060fa2c3a7a41e5d8bbb6153b0": {
+    "name": "Recording treasury 2",
+    "note": "seeded demo"
+  },
+  "0xa8ab3506caa0cffda1de41f8cf6b35d3705f950e": {
+    "name": "Old payout bot",
+    "note": "seeded demo"
+  },
+  "0xab199f00988c7b4d05f8a45d7a1924fb335f4f22": {
+    "name": "Second test auditor",
+    "note": "our own test wallet"
+  },
+  "0xb00c0f7a9ceef24c0bace8f1c13b472dab59ace9": {
+    "name": "Showcase treasury",
+    "note": "seeded demo"
+  },
+  "0xb89efdce7852a0ebddcd2421dc7c1d96a99353ee": {
+    "name": "Payout app",
+    "note": "seeded demo"
+  },
+  "0xb9d3c992961b6242b9504303ccbc79a286230904": {
+    "name": "Test auditor",
+    "note": "our own test wallet"
+  },
+  "0xc0cfffa8c2ce805a1b47df333a39ffa5391d46cd": {
+    "name": "Former observer",
+    "note": "seeded demo"
+  },
+  "0xca7faac5727a6c5d92ed7cd40d4c7d3b469efdd1": {
+    "name": "Recording treasury 1",
+    "note": "seeded demo"
+  },
+  "0xcf7318d550d87aaf10420cc02cbd5508651e75e3": {
+    "name": "demoGBP token, with operator limits",
+    "note": "seeded demo"
+  },
+  "0xe7784a26b887cf58c523b836c67d5330110bd40b": {
+    "name": "Test holder of the live disclosures",
+    "note": "our own test wallet"
+  },
+  "0xed5651ea8cd34e65cc74f8757c61176766e2a14e": {
+    "name": "Test auditor of the live disclosures",
+    "note": "our own test wallet"
+  }
 }

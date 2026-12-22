@@ -43,16 +43,16 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P3-A5 Distinct pairs apart from repeats: `cli/test/verdict.test.ts` (A5)
 - [x] P3-A6 `heimdall stats`: `cli/test/stats.test.ts`, `reports/stats.json` (1,380 wallets, ours left out through `data/labels.json`)
 - [x] P3-A7 LICENSE, rerun at the old block (5 of 5 PASS, 0 mismatches), corrections in GATE2.md
-- [ ] P3-B1 `ScopedDisclosure`: open, add, close
-- [ ] P3-B2 Every refusal rule
-- [ ] P3-B3 No way to re-share
-- [ ] P3-B4 Fuzz, reused total, overflow
-- [ ] P3-B5 Gas and FHE limits
-- [ ] P3-B6 `disclosure create` and `disclosure check`
-- [ ] P3-B7 Live run
-- [ ] P3-B8 Limits documented
-- [ ] P3-C1 `seed`: SHOWCASE and RECORDING
-- [ ] P3-C2 Planted exposures
-- [ ] P3-C3 Undecrypted payments in RECORDING
-- [ ] P3-C4 Labels file
-- [ ] P3-C5 Scan, verify, live tamper runs
+- [x] P3-B1 open, add, close (`src/ScopedDisclosure.sol`)
+- [x] P3-B2 every refusal rule, one test each; removing any rule makes a test fail (18 of 18)
+- [x] P3-B3 no way to re-share: every `Allowed` event listed, no delegatecall in the bytecode
+- [x] P3-B4 fuzz over random splits, reused total for the same and another auditor, overflow
+- [x] P3-B5 limits: 123 amounts per transaction, locally and live; batch size stays 100 (6,396,554 gas live)
+- [x] P3-B6 `disclosure create` and `disclosure check`
+- [x] P3-B7 live run: total 6,615.75 equals the sum, 11 of 11 other requests refused by SDK and relayer, 3 reuse attempts reverted (`reports/p3-disclosure.json`)
+- [x] P3-B8 limits documented in SPEC.md
+- [x] P3-C1 `seed make showcase` and `seed make recording`: SHOWCASE and two RECORDING treasuries on chain 97, `data/seed.json` (ADR-013)
+- [x] P3-C2 11 planted exposures each, operator limit live with OpenZeppelin `bc5919b` (built on the first attempt); `test/demo/Demo.t.sol`; readers tested live, 14 of 14 (`reports/p3-seed-readers.json`)
+- [x] P3-C3 6 payments in each RECORDING treasury that nobody has decrypted, listed in `data/seed.json`
+- [x] P3-C4 `data/labels.json`, "seeded demo"; `scan` prints it, `stats` leaves them out
+- [x] P3-C5 tape to block 149,964,007; `seed check` 11 of 11, 0 unexplained, on all three; `verify` PASS on SHOWCASE and RECORDING_1, 12 of 12 independent; 4 of 4 live tamper runs FAIL and name the event

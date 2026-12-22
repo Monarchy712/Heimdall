@@ -21,7 +21,7 @@ const url = () => {
 };
 const transport = () => http(url(), { retryCount: 5, retryDelay: 500, timeout: 30_000 });
 let client: ReturnType<typeof makeClient> | undefined;
-const makeClient = () => createPublicClient({ chain: CHAIN.viem, transport: transport() });
+const makeClient = () => createPublicClient({ chain: CHAIN.viem, transport: transport(), pollingInterval: 700 });
 export const pub = () => (client ??= makeClient());
 
 export const keyVar = (name: string) => `HEIMDALL_TEST_KEY_${name}`;
@@ -65,7 +65,7 @@ export async function deploy(from: string, name: string, args: readonly unknown[
 }
 
 /** Several ACL calls in one transaction. */
-export const aclCalls = (from: string, calls: { functionName: "allow" | "delegateForUserDecryption" | "revokeDelegationForUserDecryption"; args: readonly unknown[] }[]) =>
+export const aclCalls = (from: string, calls: { functionName: "allow" | "allowForDecryption" | "delegateForUserDecryption" | "revokeDelegationForUserDecryption"; args: readonly unknown[] }[]) =>
   send(from, CHAIN.acl, encodeFunctionData({ abi: ACL_ABI, functionName: "multicall", args: [calls.map((c) => encodeFunctionData({ abi: ACL_ABI, functionName: c.functionName, args: c.args } as never))] }));
 
 /** A new SDK instance with empty storage, so no cached value or permit can make a decrypt look successful. */
@@ -73,9 +73,9 @@ export function sdkFor(name: string): ZamaSDK {
   const chain = { ...fheChain, network: url() };
   return new ZamaSDK(createConfig({ chains: [chain], publicClient: pub() as never, walletClient: wallet(name) as never, relayers: { [chain.id]: node() } as never, storage: new MemoryStorage(), telemetry: "off" }));
 }
-/** Encrypt amounts for confidential transfers of one token. One proof covers all of them. */
-export async function encrypt(name: string, contract: Address, values: bigint[]) {
-  const e = await sdkFor(name).encrypt({ values: values.map((value) => ({ value, type: "euint64" as const })), contractAddress: contract, userAddress: addressOf(name) });
+/** Encrypt amounts for confidential transfers of one token. One proof covers all of them. `user` is whoever calls the token. */
+export async function encrypt(name: string, contract: Address, values: bigint[], user = addressOf(name)) {
+  const e = await sdkFor(name).encrypt({ values: values.map((value) => ({ value, type: "euint64" as const })), contractAddress: contract, userAddress: user });
   return { handles: e.encryptedValues as Hex[], proof: e.inputProof };
 }
 const TRANSFER = parseAbi(["function confidentialTransfer(address to, bytes32 encryptedAmount, bytes inputProof) returns (bytes32)"]);
@@ -108,7 +108,8 @@ export async function timed<T>(f: () => Promise<T>): Promise<Timed<T>> {
   try {
     return { ok: true, value: await f(), ms: Date.now() - t };
   } catch (e) {
-    return { ok: false, error: `${(e as Error).name}: ${errorMessage(e).slice(0, 220)}`, ms: Date.now() - t };
+    const inner = (e as Error).cause ? ` (${errorMessage((e as Error).cause).slice(0, 220)})` : "";
+    return { ok: false, error: `${(e as Error).name}: ${errorMessage(e).slice(0, 220)}${inner}`, ms: Date.now() - t };
   }
 }
 /** Ask for a value through the SDK as one of our wallets, for itself or for a `delegator`. */

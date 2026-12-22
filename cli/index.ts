@@ -216,6 +216,35 @@ export function buildProgram(): Command {
       }),
     );
 
+  const demo = program.command("seed").description("Demo treasuries on chain 97 with exposures planted on purpose, always labelled as seeded");
+  demo
+    .command("make")
+    .description("showcase: stays exposed for anyone to scan. recording: a new treasury for the live revoke, at any time")
+    .argument("<showcase|recording>")
+    .action((kind: string) =>
+      run(async () => {
+        loadDotEnv();
+        const { name, treasury } = await (await import("./commands/seed.js")).seed(kind);
+        print({ name, ...treasury });
+        conclude(`${OK} ${name} is at ${treasury.address}, with ${treasury.planted.length} planted exposures. Next: tape update, then seed check ${name}`);
+        return ExitCode.OK;
+      }),
+    );
+  demo
+    .command("check")
+    .description("Does scan find every planted exposure of this treasury, and nothing else? From the saved tape, no RPC needed")
+    .argument("<name>")
+    .option("--out <file>", "write the JSON here as well")
+    .action((name: string, o: { out?: string }) =>
+      run(async () => {
+        const r = (await import("./commands/seed.js")).checkSeed(name);
+        print(r);
+        if (o.out) writeJson(o.out, r);
+        conclude(`${r.ok ? OK : NO} ${r.treasury}, seeded demo: scan found ${r.found.length} of ${r.planted} planted exposures and ${r.unexplained.length} that nobody planted.`);
+        return r.ok ? ExitCode.OK : ExitCode.FAILED;
+      }),
+    );
+
   const wallets = program.command("wallets").description("Throwaway chain-97 test wallets");
   wallets
     .command("init")
@@ -233,4 +262,6 @@ export function buildProgram(): Command {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await buildProgram().parseAsync(process.argv);
+  // Zama's SDK keeps worker threads open, which would keep a finished command running for ever.
+  process.stdout.write("", () => process.exit());
 }

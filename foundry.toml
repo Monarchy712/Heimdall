@@ -14,6 +14,7 @@ bytecode_hash = "none"
 runs = 256
 
 [fmt]
+ignore = ["src/vendor/**"]
 line_length = 120
 
 [dependencies]

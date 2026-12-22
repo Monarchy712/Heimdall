@@ -31,6 +31,7 @@ export const ACL_ABI = parseAbi([
   "function isAccountDenied(address account) view returns (bool)",
   "function decryptionSignatureInvalidatedBefore(address account) view returns (uint256)",
   "function allow(bytes32 handle, address account)",
+  "function allowForDecryption(bytes32[] handlesList)",
   "function multicall(bytes[] data) returns (bytes[])",
   "function delegateForUserDecryption(address delegate, address contractAddress, uint64 expirationDate)",
   "function revokeDelegationForUserDecryption(address delegate, address contractAddress)",

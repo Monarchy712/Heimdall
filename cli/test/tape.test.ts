@@ -14,6 +14,14 @@ const none = { contracts: [], tokens: {} };
 const dir = () => mkdtempSync(join(tmpdir(), "heimdall-tape-"));
 
 describe("tape", () => {
+  it("remembers every provider that built a part of the tape, so none of them counts as independent", () => {
+    const d = mkdtempSync(join(tmpdir(), "tape-"));
+    const one = appendSegment(null, [log(1)], pin(5), none, "X", d);
+    const two = appendSegment(one, [log(6)], pin(8), none, "Y", d);
+    expect(two.manifest.builtFrom).toBe("X, Y");
+    expect(appendSegment(two, [log(9)], pin(10), none, "X", d).manifest.builtFrom).toBe("X, Y");
+  });
+
   it("has the same hash whether it was built at once or in updates", () => {
     const [a, b] = [dir(), dir()];
     const all = [1, 2, 5, 8, 9].map(log);

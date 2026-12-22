@@ -1,7 +1,7 @@
 import { describe, low, toEvent, type Addr, type Ev } from "../core/events.js";
 import { exposure, ownValues } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
-import { readTape, type Tape } from "../core/tape.js";
+import { builders, readTape, type Tape } from "../core/tape.js";
 import { compareLists, firstAnswer, scope, verifyStates, type Checkpoint, type Mismatch, type Pairs, type StateSource } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { canonicalHash } from "../lib/canonical.js";
@@ -116,11 +116,12 @@ const STEP = 1_000;
 
 /** The real providers: the configured ones, then the public keyless ones that pass the history guard. */
 export async function connect(all: Source[], tape: Tape, extra: Source[] = publicSources()): Promise<Providers & { calls: () => number; names: string[] }> {
-  const { builtFrom, fromBlock } = tape.manifest;
+  const { fromBlock } = tape.manifest;
+  const built = builders(tape.manifest);
   const checked = await checkSources([...all, ...extra]);
   const full = checked.filter((c) => c.history.ok).map((c) => c.source);
   if (!full.length) throw new HistoryError(`no RPC holds chain history back to block ${CHAIN.aclDeployBlock}`);
-  const independent = (s: Source) => s.name !== builtFrom;
+  const independent = (s: Source) => !built.includes(s.name);
   const builder = full.find((s) => !independent(s));
   const second = all.find(independent);
   const views = new Map<string, ReturnType<typeof chainView>>();

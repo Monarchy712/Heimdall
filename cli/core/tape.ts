@@ -39,7 +39,7 @@ export interface Manifest {
   sha256: string;
   meta: { file: string; sha256: string };
   segments: Segment[];
-  /** name of the environment variable whose RPC the last segment came from; not part of any hash */
+  /** names of the environment variables whose RPCs supplied the segments, joined by ", "; not part of any hash */
   builtFrom: string;
 }
 export interface Tape {
@@ -90,6 +90,9 @@ export function readTape(dir = TAPE_DIR): Tape {
 }
 
 /** Append a segment (or start a tape). The manifest is written last, so an interrupted write leaves the old tape valid. */
+/** Every provider that supplied a part of the tape. None of them is independent of it (ADR-012). */
+export const builders = (m: Pick<Manifest, "builtFrom">): string[] => m.builtFrom.split(", ");
+
 export function appendSegment(old: Tape | null, add: SlimLog[], pinned: Manifest["pinned"], meta: Meta, builtFrom: string, dir = TAPE_DIR): Tape {
   mkdirSync(dir, { recursive: true });
   const from = old ? old.manifest.pinned.block + 1 : Number(CHAIN.aclDeployBlock);
@@ -109,7 +112,7 @@ export function appendSegment(old: Tape | null, add: SlimLog[], pinned: Manifest
     sha256: hashLogs(logs),
     meta: { file: metaFile, sha256: sha([metaText]) },
     segments: [...(old?.manifest.segments ?? []), { file, from, to: pinned.block, events: add.length }],
-    builtFrom,
+    builtFrom: [...new Set([...(old ? builders(old.manifest) : []), builtFrom])].join(", "),
   };
   writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   if (old && old.manifest.meta.file !== metaFile) rmSync(join(dir, old.manifest.meta.file), { force: true });
