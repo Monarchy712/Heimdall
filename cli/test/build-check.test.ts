@@ -41,6 +41,13 @@ describe("no key and no private RPC URL in a published build (P4-D2)", () => {
     expect(run(texts(names.slice(1)), "licenses.md").licences).toBe(false);
     expect(run("x").licences).toBe(false); // no such file
   });
+  it("the address of a contract in the link of an explorer is no token, and nothing next to it is excused", () => {
+    const a = "0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88";
+    expect(run(`u="https://repo.sourcify.dev/97/${a}"; v="https://testnet.bscscan.com/address/${a.toLowerCase()}#code"`, "assets/a.js", {}).leaks).toEqual([]);
+    expect(run(`u="https://bsc.other.io/${token}/${a}"`, "assets/a.js", {}).leaks).toHaveLength(1);
+    expect(run(`u="https://bsc.other.io/v2/${a.slice(2)}"`, "assets/a.js", {}).leaks).toHaveLength(1);
+    expect(run(`u="https://bsc.other.io/v2/0x${token}${token}"`, "assets/a.js", {}).leaks).toHaveLength(1);
+  });
   it("finds any URL with a token, and looks inside compressed files", () => {
     expect(run(`u="https://bsc.other.io/v2/${token}"`, "assets/a.js", {}).leaks).toHaveLength(1);
     expect(run(gzipSync(key), "data.json.gz").leaks).toHaveLength(1);

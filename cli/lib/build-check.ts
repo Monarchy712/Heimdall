@@ -24,6 +24,8 @@ const MIXED = "(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])";
 const TOKEN_URL = new RegExp(`(?:https?|wss?)://(?:[^\\s"'\`<>\\\\)/@]+:[^\\s"'\`<>\\\\)/@]+@|[A-Za-z0-9.-]*?(?<![A-Za-z0-9])${MIXED}[A-Za-z0-9]{20,}(?![A-Za-z0-9])|${REST}[/=]${MIXED}(?:[A-Za-z0-9]{20,}|[A-Za-z0-9_-]{24,})(?![A-Za-z0-9_-]))`, "g");
 // Zama's public key files carry their ID in the URL. The ID is public.
 // A package file of the npm registry (package-lock.json) has a long name with digits, but only up to its version.
+/** An address in the link of an explorer is no token. 64 digits could be a key, so they still count. */
+const ADDRESS = /(?<=[/=])0x[0-9a-f]{40}(?![0-9a-z])/gi;
 const PUBLIC_URL = /amazonaws\.com\/PUB-p\d+\/(PublicKey|CRS)\/|^https:\/\/registry\.npmjs\.org\/(@[\w.-]+\/)?[\w.-]+\/-\/[\w.-]+$/;
 
 export function secretsOf(env: Record<string, string | undefined>): { name: string; parts: string[] }[] {
@@ -63,7 +65,8 @@ export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, o
       if (address) found.push(`the private key of ${address}`);
       else tested.add(n);
     }
-  if ([...text.matchAll(TOKEN_URL)].some((m) => !PUBLIC_URL.test(/^[^\s"'`<>\\)]*/.exec(text.slice(m.index, m.index + 2_000))![0]))) found.push("a URL with what looks like an API token");
+  const urls = [...text.matchAll(TOKEN_URL)].map((m) => /^[^\s"'`<>\\)]*/.exec(text.slice(m.index, m.index + 2_000))![0]);
+  if (urls.some((u) => !PUBLIC_URL.test(u) && u.replace(ADDRESS, "0x").search(TOKEN_URL) >= 0)) found.push("a URL with what looks like an API token");
   return [...new Set(found)];
 }
 

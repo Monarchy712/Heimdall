@@ -14,6 +14,8 @@ loadDotEnv();
 const [part, parts] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? 1)];
 const dir = ".";
 const git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { maxBuffer: 1 << 30 }).toString("utf8");
+/** Two made-up URLs in cli/test/audit-job.test.ts, one of them with a placeholder for its password. Nothing else is excused. */
+const INVENTED = ["https://bsc-testnet.example.io/v1/" + "a1b2c3d4e5f6a7b8c9d0", "https://user:" + "${token}@node.example.io"];
 const secrets = secretsOf(process.env);
 const ours = new Set(Object.keys(readLabels()).map((a) => a.toLowerCase()));
 // Every object in the store, reachable or not: a dropped commit can still be fetched from GitHub by its hash.
@@ -33,8 +35,9 @@ for (const [hash, type] of wanted) {
   bytes += size;
   const zipped = raw[0] === 0x1f && raw[1] === 0x8b;
   const text = (zipped ? gunzipSync(raw) : raw).toString("latin1");
+  const read = INVENTED.reduce((t, url) => t.replaceAll(url, ""), text);
   const file = names.get(hash) || `(${type})`;
-  if (part === 0) for (const what of checkText(text, secrets, new Set())) leaks.push({ object: hash.slice(0, 10), file, what });
+  if (part === 0) for (const what of checkText(read, secrets, new Set())) leaks.push({ object: hash.slice(0, 10), file, what });
   for (const n of numbersIn(text.toLowerCase())) if (!numbers.has(n)) numbers.set(n, `${hash.slice(0, 10)} ${file}`);
 }
 const mine = [...numbers].filter((_, i) => i % parts === part);

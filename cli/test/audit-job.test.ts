@@ -415,7 +415,7 @@ describe("7. the search for keys, as the workflow runs it: without an .env", () 
     ["a websocket URL", `wss://bsc-testnet.infura.io/ws/v3/${token}`],
     ["a key in the login", `https://user:${token}@node.example.io`],
     ["a key in the host name", `https://${token}.bsc-testnet.example.io`],
-    ["a short key", "https://bsc-testnet.example.io/v1/a1b2c3d4e5f6a7b8c9d0"],
+    ["a short key", `https://bsc-testnet.example.io/v1/${token.slice(0, 20)}`],
   ])("finds %s", async (_, url) => {
     const { mkdirSync, writeFileSync } = await import("node:fs");
     const d = dir();
