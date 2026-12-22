@@ -2,7 +2,7 @@
 
 **See who can see.** Heimdall shows a holder of ERC-7984 confidential tokens who can move those tokens and who can read the encrypted amounts. It rebuilds the answer from chain history, checks it against the chain's own view functions, and helps the holder fix problems.
 
-Status: in development for the BNB Privacy Hackathon (Zama track). The command line scanner works; the web app and the fixes are not built yet. See `docs/PLAN.md`.
+Status: in development for the BNB Privacy Hackathon (Zama track). The command line works: scan, verify, fix and disclose. The web app is not built yet. See `docs/PLAN.md`.
 
 ## Set up
 Needs Node 22.12+ and Foundry 1.9.
@@ -38,16 +38,29 @@ npm run heimdall -- stats
 
 `stats` counts how common each kind of exposure is, over every wallet in the tape. It is testnet data, and our own wallets are left out.
 
+### Fix what can be fixed
+```bash
+npm run heimdall -- fix plan 0x9F0620fEd21e57060FA2C3a7a41E5D8bBb6153B0
+```
+
+`fix plan` sorts every finding into three groups: you can end this, only someone else can, or it cannot be undone. For the first group it prints the unsigned call, which any wallet or multisig can send. For the others it says what still helps.
+
+```bash
+npm run heimdall -- fix apply 0x... <finding> --as <test wallet>
+```
+
+`fix apply` sends one fix (chain 97 only, from a test wallet in `.env`). It then asks a provider that did not build the history whether the permission is over, scans again, and lists what the account can still move or read. **Ending access protects new payments. It does not make anyone forget an amount.**
+
 ### Show an auditor a total, and none of the payments
 ```bash
 npm run heimdall -- disclosure create --auditor 0x... --from 149961107 --to 149961155
 ```
 
 ```bash
-npm run heimdall -- disclosure check 3
+npm run heimdall -- disclosure check 1
 ```
 
-`create` finds every payment of the period and gives the auditor the encrypted sum (chain 97 only, from a test wallet in `.env`). `check` needs no key: it compares the disclosure with the chain's history and says whether a payment is missing. What a disclosure cannot do is listed in `docs/SPEC.md`.
+`create` finds every payment of the period and gives the auditor the encrypted sum (chain 97 only, from a test wallet in `.env`). The holder confirms 2 transactions for up to 100 payments. It refuses payments that the auditor may already know, for example from an earlier delegation. `disclosure cancel` ends one that was not finished. `check` needs no key: it compares the disclosure with the chain's history and says whether a payment is missing. What a disclosure cannot do is listed in `docs/SPEC.md`.
 
 ### Seeded demo treasuries
 ```bash
