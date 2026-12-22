@@ -126,12 +126,12 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [ ] P6-B1 The real site in Chrome and Firefox
 - [ ] P6-B2 Three scheduled runs in a row
 - [ ] P6-B3 "Ask Zama's network anyway": built (`cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`); the real relayer's answer comes with P6-B1
-- [ ] P6-C1 Audit: contract
-- [ ] P6-C2 Audit: scanner
-- [ ] P6-C3 Audit: fixes and wallet
-- [ ] P6-C4 Audit: page
-- [ ] P6-C5 Audit: data job and workflow
-- [ ] P6-C6 Audit: dependencies
+- [x] P6-C1 Audit: contract, 7 findings, none that the contract could block: ADR-019, `test/ScopedDisclosureLimits.t.sol`, `web/test/pay.web.ts`
+- [x] P6-C2 Audit: scanner, 18 findings: ADR-020, `cli/test/audit-scanner.test.ts`
+- [x] P6-C3 Audit: fixes and wallet, 22 findings and 1 of our own: ADR-022, `cli/test/{audit-fixes,audit-create,audit-held}.test.ts`, `web/test/audit-fixes.web.ts`
+- [x] P6-C4 Audit: page, 19 findings: ADR-023, `cli/test/audit-page.test.ts`, `web/test/audit-page.web.ts`
+- [x] P6-C5 Audit: data job and workflow, 14 findings: ADR-021, `cli/test/audit-job.test.ts`
+- [x] P6-C6 Audit: dependencies, 7 findings, no known problem in 152 packages: ADR-024, `cli/test/build-check.test.ts`
 - [ ] P6-D1 README
 - [ ] P6-D2 Every number and claim
 - [ ] P6-D3 Threat model

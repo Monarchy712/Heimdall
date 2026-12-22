@@ -175,8 +175,8 @@ export function buildProgram(): Command {
         loadDotEnv();
         const r = checkBuild(dir, process.env, Object.keys(readLabels()));
         print(r);
-        conclude(r.leaks.length ? `${NO} ${r.leaks.length} possible leaks. Do not publish.` : `${OK} No key and no private RPC URL in ${r.files} files.`);
-        return r.leaks.length ? ExitCode.FAILED : ExitCode.OK;
+        conclude(r.leaks.length ? `${NO} ${r.leaks.length} possible leaks. Do not publish.` : !r.licences ? `${NO} The licence texts of the packages in the page are missing (licenses.md). Do not publish.` : `${OK} No key and no private RPC URL in ${r.files} files.`);
+        return r.leaks.length || !r.licences ? ExitCode.FAILED : ExitCode.OK;
       }),
     );
 

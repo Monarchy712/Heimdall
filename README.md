@@ -85,7 +85,7 @@ forge test
 ```
 
 ## Reused work
-Parts of `cli/lib` (log fetcher, range ledger, canonical hashing, logging, RPC client) are adapted from [Janus](https://github.com/Monarchy712/Janus), an earlier MIT-licensed project by the same author. Each file says so on its first line. `src/vendor/openzeppelin-bc5919b` holds unchanged copies of [OpenZeppelin confidential contracts](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts) (MIT), used by one demo token. The Foundry configuration and `FHECounter` example come from Zama's [fhevm-foundry-template](https://github.com/zama-ai/fhevm-foundry-template).
+Parts of `cli/lib` (log fetcher, range ledger, canonical hashing, logging, RPC client) are adapted from [Janus](https://github.com/Monarchy712/Janus), an earlier MIT-licensed project by the same author. Each file says so on its first line. `src/vendor/openzeppelin-bc5919b` holds unchanged copies of [OpenZeppelin confidential contracts](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts) (MIT), used by one demo token. The Foundry configuration comes from Zama's [fhevm-foundry-template](https://github.com/zama-ai/fhevm-foundry-template).
 
 ## License
-MIT, see `LICENSE`.
+Our own code is MIT, see `LICENSE`. The web page also contains Zama's SDK (`@zama-fhe/sdk`, `@fhevm/sdk`), which is BSD-3-Clause-Clear: that licence grants no patent rights. The page ships the licence text of every package in it as `licenses.md`.

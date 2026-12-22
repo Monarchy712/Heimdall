@@ -41,6 +41,9 @@ jobs:
       - run: npm ci --ignore-scripts
       # In every run, not only after a push: otherwise the next hourly run would publish a commit whose tests failed.
       - run: npm run lint && npm test
+      # Known problems in the packages that we ship. A warning only: a new report must not stop the hourly data.
+      - if: github.event_name == 'push'
+        run: npm audit --omit=dev || echo "::warning title=npm audit::A package that we ship has a known problem. See the log of this step."
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: npm run build:web

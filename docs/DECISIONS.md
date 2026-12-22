@@ -295,3 +295,14 @@ An auditor wrote 27 failing tests for the page (`cli/test/audit-page.test.ts`, `
 10. **Inside a frame of another site the page shows only a link to itself.** The policy in a page cannot forbid frames, and GitHub Pages does not let us send the header that can.
 
 Accepted: if two of the providers lie together, the page can be wrong. `verify` asks more of them. If a computer's clock is more than 2 minutes slow, honest blocks are refused as well. The page then says that the clock may be slow.
+
+## ADR-024: Dependencies (2026-12-23)
+
+An audit of all 152 packages found no known problem (`npm audit`: 0, OSV: 0). What changed:
+
+1. **The page ships the licence texts** of the packages in it (`licenses.md`, linked at the bottom). `site check` fails without them, so nothing is published then. Zama's packages are BSD-3-Clause-Clear, which grants no patent rights. The README says so.
+2. **`tsx` is a real dependency,** because the command line runs with it. Before, `npm ci --omit=dev` gave an install in which no command worked.
+3. **The example contract of Zama's template is gone** (`FHECounter`). Nothing used it.
+4. **`npm audit` runs after each push and only warns.** A new report about a package must not stop the hourly data.
+
+Accepted: 84% of the code that the page may load is Zama's library for encrypting. The page never encrypts, so browsers do not download it, but the SDK offers no build without it. The OpenZeppelin contracts 0.5.3 were made with `@fhevm/solidity` 0.11.1, and we compile them with 0.14.9. Only that one knows chain 97 (ADR-001), and all contract tests run with it.

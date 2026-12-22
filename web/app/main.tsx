@@ -146,7 +146,7 @@ function App() {
       )}
       <footer>
         <p>
-          Heimdall reads public data and never holds your keys. It is an independent project, not made or endorsed by Zama or BNB Chain. <a href={REPO} target="_blank" rel="noopener noreferrer">Source code</a>
+          Heimdall reads public data and never holds your keys. It is an independent project, not made or endorsed by Zama or BNB Chain. <a href={REPO} target="_blank" rel="noopener noreferrer">Source code</a>. <a href="licenses.md" target="_blank" rel="noopener noreferrer">Licences</a>
         </p>
       </footer>
     </>

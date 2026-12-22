@@ -34,6 +34,13 @@ describe("no key and no private RPC URL in a published build (P4-D2)", () => {
   it("finds a key of one of our wallets without any .env", () => {
     expect(run(`k="${key.slice(2)}"`, "assets/a.js", {}, [privateKeyToAddress(key)]).leaks).toEqual([{ file: "assets/a.js", what: `the private key of ${privateKeyToAddress(key).toLowerCase()}` }]);
   });
+  it("a page without the licence texts of its packages is not published (P6-C6)", () => {
+    const names = ["@fhevm/sdk", "@zama-fhe/sdk", "preact", "viem"];
+    const texts = (n: string[]) => n.map((p) => `## ${p} - 1.0.0 (MIT)\n\ntext\n`).join("\n");
+    expect(run(texts(names), "licenses.md")).toMatchObject({ leaks: [], licences: true });
+    expect(run(texts(names.slice(1)), "licenses.md").licences).toBe(false);
+    expect(run("x").licences).toBe(false); // no such file
+  });
   it("finds any URL with a token, and looks inside compressed files", () => {
     expect(run(`u="https://bsc.other.io/v2/${token}"`, "assets/a.js", {}).leaks).toHaveLength(1);
     expect(run(gzipSync(key), "data.json.gz").leaks).toHaveLength(1);

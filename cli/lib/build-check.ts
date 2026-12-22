@@ -68,7 +68,7 @@ export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, o
 }
 
 const HISTORY = /\/data\/tape\/events-[\d-]+\.packed\.json\.gz$/;
-export function checkBuild(dir: string, env: Record<string, string | undefined>, ourAddresses: string[]): { files: number; leaks: Leak[] } {
+export function checkBuild(dir: string, env: Record<string, string | undefined>, ourAddresses: string[]): { files: number; leaks: Leak[]; licences: boolean } {
   const secrets = secretsOf(env);
   const ours = new Set(ourAddresses.map((a) => a.toLowerCase()));
   const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name));
@@ -87,5 +87,8 @@ export function checkBuild(dir: string, env: Record<string, string | undefined>,
   const tested = new Set<string>();
   for (const f of files) if (HISTORY.test(f)) for (const n of numbersIn(read(f))) tested.add(n);
   const leaks = files.flatMap((f) => checkText(read(f), secrets, ours, tested).map((what) => ({ file: relative(dir, f), what })));
-  return { files: files.length, leaks };
+  // A page made of other people's packages has to carry the texts of their licences (P6-C6).
+  const texts = files.find((f) => relative(dir, f) === "licenses.md");
+  const licences = !files.some((f) => relative(dir, f) === "index.html") || (!!texts && ["@zama-fhe/sdk", "@fhevm/sdk", "preact", "viem"].every((p) => readFileSync(texts, "utf8").includes(`## ${p} - `)));
+  return { files: files.length, leaks, licences };
 }

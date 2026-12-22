@@ -6,5 +6,6 @@ export default defineConfig({
   base: "./",
   publicDir: false,
   worker: { format: "es" },
-  build: { outDir: new URL("../dist/site", import.meta.url).pathname, emptyOutDir: true, target: "es2022", reportCompressedSize: false },
+  // The licences of the packages in the page ask that their text comes with it. `site check` looks for this file.
+  build: { license: { fileName: "licenses.md" }, outDir: new URL("../dist/site", import.meta.url).pathname, emptyOutDir: true, target: "es2022", reportCompressedSize: false },
 });
