@@ -73,7 +73,9 @@ export function drive(page: Page, url: string, problems: string[] = []): Pick<Vi
           typeof name !== "string",
         );
         const e = hit.asElement();
-        if (e) return void (await (e as any).click());
+        // The page can draw itself again between the two steps. Then nothing was clicked, and a person would click again.
+        const clicked = e && (await (e as any).click().then(() => true, (x: Error) => (/not clickable|detached|not an Element/i.test(x.message) && Date.now() < until ? false : Promise.reject(x))));
+        if (clicked) return;
         if (Date.now() > until) throw new Error(`there is no button ${String(name)}. The page shows:\n${(await text()).slice(0, 1_500)}`);
         await new Promise((r) => setTimeout(r, 50));
       }

@@ -175,7 +175,7 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
       ))}
       {c.apart.length > 0 && (
         <p>
-          {plural(c.apart.length, "more payment")} in the period {c.apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read {c.apart.length === 1 ? "it" : "them"} without it:{" "}
+          {plural(c.apart.length, "more payment")} in the period {c.apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read {c.apart.length === 1 ? "it" : "them"} directly:{" "}
           {c.apart.slice(0, 5).map((t, i) => (
             <>
               {i > 0 && ", "}
@@ -191,7 +191,7 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
   const limit = <p class="limit">This cannot show whether the holder has other wallets.</p>;
   if (c.result === "COMPLETE")
     return (
-      <Notice kind={c.warnings.length || c.token ? "warn" : "good"} title={`COMPLETE${c.token ? `, but ${c.token.short}` : ""}: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period, and nothing else.`} live>
+      <Notice kind={c.warnings.length || c.token ? "warn" : "good"} title={`COMPLETE${c.token ? `, but ${c.token.short}` : ""}: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period${c.apart.length ? " that the auditor cannot read directly" : ""}, and nothing else.`} live>
         {notes}
         {limit}
       </Notice>

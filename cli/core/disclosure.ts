@@ -194,7 +194,7 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
   const upTo = sure.payments.whole ? "" : `Payments are confirmed up to block ${sure.payments.to}. After that only one provider reported them.`;
   const conclusion = [
     result === "COMPLETE"
-      ? `COMPLETE${token ? `, but ${token.short}` : ""}: the total holds all ${plural(payments.length, "payment")} ${scope}, and nothing else.`
+      ? `COMPLETE${token ? `, but ${token.short}` : ""}: the total holds all ${plural(payments.length, "payment")} ${scope}${apart.length ? " that the auditor cannot read directly" : ""}, and nothing else.`
       : result === "NOT CONFIRMED"
         ? `NOT CONFIRMED: ${differs.length ? `${differs[0]!.only} reports ${sure.payments.differs.length ? "a payment" : "an event of this total"} in block ${differs[0]!.block} that ${differs[0]!.not} does not, or not the same (transaction ${differs[0]!.tx}).` : sure.payments.whole ? "Only one provider reported the events of this total." : `the ${plural(payments.length, "payment")} that we know ${scope} are in the total, but nobody could confirm that there are no others.`} ${upTo}`.trim()
       : result === "CANCELLED"
@@ -204,7 +204,7 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
         : `NOT COMPLETE: ${[missing.length ? `${plural(missing.length, "payment")} missing` : "", extra.length ? `${plural(extra.length, "amount")} that should not be there` : ""].filter(Boolean).join(", ")}, for payments ${scope}.`,
     result === "NOT COMPLETE" ? upTo : "",
     token?.long ?? "",
-    apart.length ? `${plural(apart.length, "more payment")} in the period ${apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read ${apart.length === 1 ? "it" : "them"} without it.` : "",
+    apart.length ? `${plural(apart.length, "more payment")} in the period ${apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read ${apart.length === 1 ? "it" : "them"} directly.` : "",
     special.length ? `${plural(special.length, "mint or burn", "mints and burns")} in the period, listed separately${special.some((x) => x.included) ? ` (${special.filter((x) => x.included).length} in the total)` : ""}.` : "",
     warnings.length ? `Warning: ${warnings.join(" ")}` : "",
     "This cannot show whether the holder has other wallets.",

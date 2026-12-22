@@ -82,7 +82,8 @@ describe("disclosure check", () => {
     for (const f of [(x: World) => x.allow("shop", "auditor", "p2"), (x: World) => x.open("shop", "p2")]) {
       const r = check(without, {}, base().tx(f));
       expect(r).toMatchObject({ result: "COMPLETE", payments: 2, missing: [], apart: [expect.objectContaining({ amount: H("p2") })] });
-      expect(r.conclusion).toContain("1 more payment in the period is not in the total, because the auditor can read it without it.");
+      expect(r.conclusion).toMatch(/holds all 2 payments .* that the auditor cannot read directly, and nothing else\. 1 more payment/); // "all" and "1 more" alone would contradict each other
+      expect(r.conclusion).toContain("1 more payment in the period is not in the total, because the auditor can read it directly.");
     }
     // Access that ends does not count: the auditor may not have looked.
     expect(check(without, {}, base().tx((x) => x.delegate("shop", "auditor", "T", FOREVER))).result).toBe("NOT COMPLETE");

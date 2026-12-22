@@ -125,7 +125,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P6-A5 Demo line on every SHOWCASE screen: `DemoLine` in `web/app/parts.tsx`, `web/test/pay.web.ts` opens 6 screens by direct link
 - [ ] P6-B1 The real site in Chrome and Firefox
 - [ ] P6-B2 Three scheduled runs in a row
-- [ ] P6-B3 "Ask Zama's network anyway": built (`cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`); the real relayer's answer comes with P6-B1
+- [x] P6-B3 "Ask Zama's network anyway": `cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`; the real relayer refuses in Chrome and Firefox (`reports/p6-live.json`)
 - [x] P6-C1 Audit: contract, 7 findings, none that the contract could block: ADR-019, `test/ScopedDisclosureLimits.t.sol`, `web/test/pay.web.ts`
 - [x] P6-C2 Audit: scanner, 18 findings: ADR-020, `cli/test/audit-scanner.test.ts`
 - [x] P6-C3 Audit: fixes and wallet, 22 findings and 1 of our own: ADR-022, `cli/test/{audit-fixes,audit-create,audit-held}.test.ts`, `web/test/audit-fixes.web.ts`
