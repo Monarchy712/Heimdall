@@ -10,7 +10,7 @@ import type { Hex } from "./rpc.js";
  * Search files that will be published for keys and private RPC URLs. Three independent ways:
  *   1. any secret value from the environment, whole or in part (a key without 0x, the host or the token of a URL);
  *   2. any 32-byte number that is the private key of an address we use, which works without an .env;
- *   3. any URL that looks like it carries an API token.
+ *   3. any URL that looks like it carries an API token: in its path, its query, its login or its host name.
  * It reports the file and the kind of secret, never the secret.
  */
 export interface Leak {
@@ -18,7 +18,10 @@ export interface Leak {
   what: string;
 }
 const strip = (s: string) => s.toLowerCase().replace(/^0x/, "");
-const TOKEN_URL = /https?:\/\/[^\s"'`<>\\)]*?(?:\/|=)(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}(?![A-Za-z0-9_-])/g;
+const REST = "[^\\s\"'`<>\\\\)]*?";
+const MIXED = "(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])";
+/** A login, a long word without hyphens in the host name, or a long word after a slash or an equals sign. */
+const TOKEN_URL = new RegExp(`(?:https?|wss?)://(?:[^\\s"'\`<>\\\\)/@]+:[^\\s"'\`<>\\\\)/@]+@|[A-Za-z0-9.-]*?(?<![A-Za-z0-9])${MIXED}[A-Za-z0-9]{20,}(?![A-Za-z0-9])|${REST}[/=]${MIXED}(?:[A-Za-z0-9]{20,}|[A-Za-z0-9_-]{24,})(?![A-Za-z0-9_-]))`, "g");
 // Zama's public key files carry their ID in the URL. The ID is public.
 // A package file of the npm registry (package-lock.json) has a long name with digits, but only up to its version.
 const PUBLIC_URL = /amazonaws\.com\/PUB-p\d+\/(PublicKey|CRS)\/|^https:\/\/registry\.npmjs\.org\/(@[\w.-]+\/)?[\w.-]+\/-\/[\w.-]+$/;

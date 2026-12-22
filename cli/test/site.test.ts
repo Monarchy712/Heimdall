@@ -164,7 +164,9 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
     expect(startFrom(saved(), null, savedDisclosures(path)).disclosures).toEqual({ block: MIDDLE, logs: [opened] });
   });
   it("if a disclosure disappeared from the published list", () => {
-    const site = (logs: SlimLog[]): Published => ({ tape: saved(), checked: [], disclosures: { block: END, logs } });
+    const t = saved();
+    const tape = { ...t, manifest: { ...t.manifest, pinned: { ...t.manifest.pinned, block: END } } };
+    const site = (logs: SlimLog[]): Published => ({ tape, checked: [], disclosures: { block: END, logs } });
     const repo = { block: MIDDLE, logs: [opened] };
     expect(startFrom(saved(), site([opened]), repo).disclosures.block).toBe(END);
     expect(() => startFrom(saved(), site([]), repo)).toThrow(/Events never disappear/);
@@ -240,8 +242,11 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
       const shorter: Tape = { ...good.tape, logs, manifest: { ...good.tape.manifest, events: logs.length, sha256: hashLogs(logs) } };
       expect(() => requireContains(shorter, good.tape, "the published history")).toThrow(/Events never disappear/);
     }
-    const logs = good.tape.logs.slice(1);
-    expect(() => startFrom(saved(), { ...good, tape: { ...good.tape, logs, manifest: { ...good.tape.manifest, events: logs.length, sha256: hashLogs(logs) } } })).toThrow(/the history in the repository/);
+    // Within its own blocks the repository decides: what the site lost there comes back, and an event that only the site has is refused.
+    const site2 = (logs: SlimLog[]) => ({ ...good, tape: { ...good.tape, logs, manifest: { ...good.tape.manifest, events: logs.length, sha256: hashLogs(logs) } } });
+    expect(startFrom(saved(), site2(good.tape.logs.slice(1))).tape.logs).toEqual(good.tape.logs);
+    const [one, ...rest] = good.tape.logs;
+    expect(() => startFrom(saved(), site2([[one![0], one![1], one![2] + 1, ...one!.slice(3)] as SlimLog, ...rest]))).toThrow(/not in the history of the repository/);
     expect(() => requireContains(saved(), good.tape, "the published history")).toThrow(/ends at block/);
   });
 

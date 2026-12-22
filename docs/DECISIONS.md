@@ -248,3 +248,16 @@ An auditor who had not seen the code wrote 22 failing tests: ways to hide access
 7. **An address with other bits before it**, which no compiler writes, makes a token event unreadable. The report says when a token sent such events.
 
 What stays possible: anybody can send one address about 15,000 events. The page then says that there are too many, and the command line still scans the address.
+
+## ADR-021: What the audit of the data job changed (2026-12-23)
+
+An auditor wrote 29 failing tests about a bad provider, a bad published copy, cheap look-alike events, and the workflow (`cli/test/audit-job.test.ts`). It corrects ADR-013 in these points:
+
+1. **The repository decides about its own blocks.** The job used to stop if the published history and the repository differed. Now an event that the published copy lost comes back from the repository, and an event that only the published copy has is refused. Token names and the record of who confirmed what follow the same rule.
+2. **What comes after the repository's last block** is known from the published site alone. Each run asks other providers for 40,000 of these blocks again, in turn. A difference stops the job with a message that says how to repair it. The workflow can also be started by hand from the repository's history (`from_repository`).
+3. **One contract cannot stop the job.** A contract that answers every provider differently gets no name. Which of many addresses are contracts is one question for 1,000 addresses (`src/verify/HasCode.sol`, compared with 3,816 known addresses on two providers: no difference). A token event keeps at most eight words of data.
+4. **Providers.** The time of the last block is compared as well as its hash. Two providers more than 2,000 blocks apart mean that one stands still. One that is a few blocks behind is not a contradiction. A question ends after 20 seconds. Any one of the three providers can be missing.
+5. **The tests run in every workflow run**, not only after a push. Before, a commit with failing tests was published by the next hourly run.
+6. **Many small addresses with the same first digits** go into further parts of their bucket, not into a file each.
+
+Accepted: if thirdweb has no free requests left and Sentio leaves out the first event ever of a contract that gave nobody access, no provider notices it in that hour. The next turn of point 2 with thirdweb or Sentio as the open source stops the job, and the repository repairs the history. Token names and contract flags that were first seen after the repository's last block come from the published copy; two providers agreed on them at the time.

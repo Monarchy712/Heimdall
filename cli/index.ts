@@ -148,8 +148,8 @@ export function buildProgram(): Command {
             const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), o.to ? Number(o.to) : undefined) : start;
             const written = writeSite(now, dir, { commit: process.env.GITHUB_SHA ?? null, tapeFrom: from });
             const { pinned, events } = now.tape.manifest;
-            const lastDay = now.tape.logs.length - now.tape.logs.findIndex((l) => l[0] > pinned.block - DAY_OF_BLOCKS);
-            return { lastDay, before: { manifest: (old?.tape ?? start.tape).manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
+            const lastDay = now.tape.logs.filter((l) => l[0] > pinned.block - DAY_OF_BLOCKS).length;
+            return { lastDay, before: { manifest: start.tape.manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
           };
           const { before, lastDay, ...r } = await cut();
           const checked = checkSite(dir, before);

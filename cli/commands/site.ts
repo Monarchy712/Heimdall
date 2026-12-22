@@ -7,8 +7,8 @@ import { unpack } from "../core/pack.js";
 import { reduce, type State } from "../core/reducer.js";
 import { reportOf, scanReport } from "../core/report.js";
 import { holdersIn, indexHistory, mergeLogs, type HistoryIndex } from "../core/slice.js";
-import { bothMeta, BUCKETS, bucketOf, DELEGATIONS, DISCLOSED, fromBucket, fromOwn, metaOf, ownFile, siteFiles, type Bucket, type Checked, type Cut, type OwnFile, type Shared, type SiteIndex } from "../core/site.js";
-import { append, builders, hashLogs, readTape, TapeError, writeTape, type Tape } from "../core/tape.js";
+import { bothMeta, BUCKETS, bucketOf, DELEGATIONS, DISCLOSED, fromBucket, fromOwn, metaOf, ownFile, partOf, siteFiles, type Bucket, type Checked, type Cut, type OwnFile, type Shared, type SiteIndex } from "../core/site.js";
+import { append, builders, hashLogs, readTape, TapeError, withMeta, writeTape, type Tape } from "../core/tape.js";
 import { compareLists, type Mismatch } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
@@ -46,6 +46,8 @@ export interface Published {
   tape: Tape;
   checked: Checked[];
   disclosures: Shared;
+  /** the last block of the repository's history. What comes after it was read from the published site */
+  repository?: number;
 }
 /** The history of the published site, checked against its own hashes. Null if nothing was ever published. */
 export async function published(get: Get, dir: string): Promise<Published | null> {
@@ -92,20 +94,54 @@ function longer(a: Shared, b: Shared): Shared {
   return long;
 }
 
-/** Start from whichever history reaches further, if one contains the other. */
+/**
+ * Start from the repository's history, and go on with what the published site has after it. The repository went through a
+ * review, and everything in it was compared as a whole with another provider (data/confirmed.json). So it decides about
+ * its own blocks: an event that the site lost there comes back, and one that only the site has is an error (P6-C5).
+ */
 export function startFrom(committed: Tape, site: Published | null, saved: Shared = savedDisclosures(), confirmed: Checked[] = confirmedIn(committed)): Published {
-  if (!site) return { tape: committed, checked: confirmed, disclosures: saved };
-  // What the job confirmed beyond the repository's own record. A block that both cover is listed once.
-  const upTo = Math.max(0, ...confirmed.map((c) => c.to));
-  const checked = [...confirmed, ...site.checked.filter((c) => c.to > upTo)];
-  site = { ...site, checked, disclosures: longer(site.disclosures, saved) };
-  if (site.tape.manifest.pinned.block >= committed.manifest.pinned.block) {
-    requireContains(site.tape, committed, "the history in the repository");
-    return site;
+  const end = committed.manifest.pinned.block;
+  if (!site) return { tape: committed, checked: confirmed, disclosures: saved, repository: end };
+  const last = site.tape.manifest.pinned.block;
+  if (site.disclosures.block > Math.max(last, saved.block)) throw new SiteError(`the published list of disclosures says that it reaches block ${site.disclosures.block}, but the published history ends at ${last}`);
+  const disclosures = longer(site.disclosures, saved);
+
+  const common = Math.min(end, last);
+  const upTo = (t: Tape, block: number) => {
+    const i = t.logs.findIndex((l) => l[0] > block);
+    return i < 0 ? t.logs : t.logs.slice(0, i);
+  };
+  const [ours, theirs] = [upTo(committed, common), upTo(site.tape, common)];
+  const same = ours.length === theirs.length && hashLogs(ours) === hashLogs(theirs);
+  if (!same) {
+    const known = new Set(ours.map((l) => JSON.stringify(l)));
+    const strange = theirs.filter((l) => !known.has(JSON.stringify(l)));
+    if (strange.length) throw new SiteError(`up to block ${common} the published history has ${strange.length} events that are not in the history of the repository. First: block ${strange[0]![0]}, log ${strange[0]![2]}. Events never disappear, so nothing is published`);
+    log("site.repaired", { upTo: common, missing: ours.length - theirs.length });
   }
-  requireContains(committed, site.tape, "the published history");
-  return { ...site, tape: committed };
+  let tape = committed;
+  if (last > end) {
+    const known = new Set<string>(addressesIn(committed.logs).all);
+    const meta = { contracts: [...new Set([...committed.meta.contracts, ...site.tape.meta.contracts.filter((a) => !known.has(a))])].sort(), tokens: sorted({ ...site.tape.meta.tokens, ...committed.meta.tokens }) };
+    const { pinned, builtFrom } = site.tape.manifest;
+    tape = same ? site.tape : append(committed, site.tape.logs.slice(theirs.length), pinned, meta, builtFrom);
+    if (!isDeepStrictEqual(tape.meta, meta)) tape = withMeta(tape, meta);
+    tape = { ...tape, manifest: { ...tape.manifest, builtFrom: [...new Set([...builders(committed.manifest), ...builders(site.tape.manifest)])].join(", ") } };
+  }
+
+  // Who confirmed what: about its own blocks only the repository can say it, and no block counts twice.
+  const checked = [...confirmed];
+  let next = Math.max(end, ...confirmed.map((c) => c.to)) + 1;
+  for (const c of site.checked) {
+    if (c.to > last) throw new SiteError(`the published record says that block ${c.to} was confirmed, but the published history ends at ${last}`);
+    if (c.to < next) continue;
+    const from = Math.max(c.from, next);
+    checked.push({ ...c, from, events: tape.logs.filter((l) => l[0] >= from && l[0] <= c.to).length });
+    next = c.to + 1;
+  }
+  return { tape, checked, disclosures, repository: end };
 }
+const sorted = <T>(o: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 const disclosureContracts = () => Object.entries(deployments()).filter(([k]) => k.startsWith("ScopedDisclosure")).map(([, d]) => d);
 
@@ -118,6 +154,8 @@ async function recent(s: Source, stream: Stream, from: number, to: number): Prom
 async function firstOf(list: Source[], stream: Stream, from: number, to: number): Promise<{ by: string; logs: SlimLog[] }> {
   for (const s of list) {
     try {
+      // One that is a few blocks behind would leave out the newest events, and that would look like a contradiction.
+      if (Number(await patient(() => s.rpc.blockNumber("finalized"), { waitMs: 2_000 })) < to) throw new Error("it has not reached the last block yet");
       return { by: s.name, logs: await recent(s, stream, from, to) };
     } catch (e) {
       log("site.noAnswer", { provider: s.name, stream: stream.name, reason: errorMessage(e).slice(0, 200) });
@@ -182,6 +220,38 @@ export async function updateDisclosures(from: Source[], to: number, path = DISCL
   return now;
 }
 
+/** Blocks between two providers' last final blocks. Usually it is a handful; an hour has about 8,000. */
+const STILL = 2_000;
+/** Blocks of the published history that are asked for once more in each run. */
+const PART = 40_000;
+/**
+ * What comes after the repository's last block is known from the published site alone. A copy that was changed there would
+ * go on for ever, so each run asks other providers for one part of it again, in turn. After a month without a new history
+ * in the repository, the turn takes about eight days.
+ */
+async function askAgain(start: Published, p: JobSources, target: number): Promise<void> {
+  const { tape, repository } = start;
+  const last = tape.manifest.pinned.block;
+  if (repository === undefined || repository >= last) return;
+  const parts = Math.ceil((last - repository) / PART);
+  const from = repository + 1 + (Math.floor(target / 8_000) % parts) * PART;
+  const to = Math.min(last, from + PART - 1);
+  const mine = tape.logs.filter((l) => l[0] >= from && l[0] <= to);
+  const isAcl = (l: SlimLog) => l[4] === low(CHAIN.acl);
+  let found: Mismatch[];
+  let by: string;
+  try {
+    const [acl, tokens] = await Promise.all([firstOf(p.acl, ACL_STREAM, from, to), tokenEvents(p.tokens, tape.logs, [], from, to)]);
+    by = `${acl.by}, ${p.tokens.name}`;
+    found = [...compareLists(mine.filter(isAcl), acl.logs, acl.by), ...compareLists(mine.filter((l) => !isAcl(l)), tokens, p.tokens.name)];
+  } catch (e) {
+    // These events were confirmed when they were published. Without an answer now, the next runs ask again.
+    return log("site.notAskedAgain", { from, to, reason: errorMessage(e).slice(0, 200) });
+  }
+  if (found.length) throw new SiteError(`the published history differs from the chain between blocks ${from} and ${to}, in ${found.length} events. Nothing is published. First: ${found[0]!.event}, ${found[0]!.rebuilt}, ${found[0]!.chain}. To repair it: run "tape update" and "tape confirm", and push the result, or start this workflow by hand from the repository's history`);
+  log("site.askedAgain", { from, to, events: mine.length, by });
+}
+
 /** The events after the last block of `start`, collected from one provider and confirmed by two others. */
 export async function extend(start: Published, p: JobSources, to?: number): Promise<Published> {
   const old = start.tape;
@@ -189,9 +259,12 @@ export async function extend(start: Published, p: JobSources, to?: number): Prom
   if ([...p.acl, p.tokens].some((s) => s.name === p.builder.name)) throw new SiteError(`${p.builder.name} cannot confirm its own events`);
   const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 2_000 });
   const heads = await Promise.all([p.builder, p.tokens].map(async (s) => Number(await ask(() => s.rpc.blockNumber("finalized")))));
-  const target = to ?? Math.min(...heads);
+  // A block that is not final can still change, whoever asks for it.
+  const target = Math.min(to ?? Infinity, ...heads);
+  if (Math.max(...heads) - Math.min(...heads) > STILL) throw new NoAnswer(`${p.builder.name} and ${p.tokens.name} are ${Math.max(...heads) - Math.min(...heads)} blocks apart, so one of them stands still`);
   const [mine, theirs] = await Promise.all([p.builder, p.tokens].map((s) => ask(() => s.rpc.getBlockHeader(BigInt(pinned.block)))));
   for (const [s, h] of [[p.builder, mine], [p.tokens, theirs]] as const) if (h!.hash !== pinned.hash) throw new SiteError(`${s.name} has another block ${pinned.block} than the published history`);
+  await askAgain(start, p, target);
   const disclosures = await moreDisclosures(start.disclosures, p, target);
   if (target <= pinned.block) return { ...start, disclosures };
 
@@ -204,21 +277,25 @@ export async function extend(start: Published, p: JobSources, to?: number): Prom
     ask(() => p.builder.rpc.getBlockHeader(BigInt(target))),
     ask(() => p.tokens.rpc.getBlockHeader(BigInt(target))),
   ]);
-  if (h.hash !== h2.hash) throw new SiteError(`${p.builder.name} and ${p.tokens.name} have different blocks ${target}`);
+  if (h.hash !== h2.hash || h.timestamp !== h2.timestamp) throw new SiteError(`${p.builder.name} and ${p.tokens.name} have different blocks ${target}`);
   const isAcl = (l: SlimLog) => l[4] === low(CHAIN.acl);
   refuse([...compareLists(logs.filter(isAcl), acl.logs, acl.by), ...compareLists(logs.filter((l) => !isAcl(l)), tokens, p.tokens.name)], "event");
   log("site.confirmed", { from, to: target, events: logs.length, acl: acl.by, tokens: p.tokens.name });
 
   const seen = new Set<string>(addressesIn(old.logs).all);
-  const unknown = addressesIn(logs).all.filter((a) => !seen.has(a));
+  const named = addressesIn(logs);
+  // Also a contract that was seen before and sends its first token event only now.
+  const unknown = [...new Set([...named.all.filter((a) => !seen.has(a)), ...named.tokens.filter((t) => !old.meta.tokens[t])])];
   const [fresh, again] = await Promise.all([p.builder, p.tokens].map((s) => readMeta(s.rpc, logs, BigInt(target), unknown, { concurrency: s.concurrency })));
-  if (!isDeepStrictEqual(fresh, again)) throw new SiteError(`${p.builder.name} and ${p.tokens.name} disagree about which new addresses are contracts, or about a token's name`);
-  const meta = { contracts: [...new Set([...old.meta.contracts, ...fresh!.contracts])].sort(), tokens: Object.fromEntries(Object.entries({ ...fresh!.tokens, ...old.meta.tokens }).sort(([a], [b]) => (a < b ? -1 : 1))) };
+  // A contract can answer every provider differently, on purpose. Then it has no name, and the job goes on.
+  for (const t of Object.keys(fresh!.tokens) as Addr[]) if (!isDeepStrictEqual(fresh!.tokens[t], again!.tokens[t])) fresh!.tokens[t] = again!.tokens[t] = { symbol: "", decimals: null };
+  if (!isDeepStrictEqual(fresh, again)) throw new SiteError(`${p.builder.name} and ${p.tokens.name} disagree about which new addresses are contracts`);
+  const meta = { contracts: [...new Set([...old.meta.contracts, ...fresh!.contracts])].sort(), tokens: sorted({ ...fresh!.tokens, ...old.meta.tokens }) };
   const tape = append(old, logs, { block: target, hash: h.hash, timestamp: Number(h.timestamp) }, meta, p.builder.name);
   const last = start.checked.at(-1);
   const now: Checked = { from, to: target, events: logs.length, acl: acl.by, tokens: p.tokens.name };
   const joins = last && last.to + 1 === from && last.acl === now.acl && last.tokens === now.tokens;
-  return { tape, disclosures, checked: joins ? [...start.checked.slice(0, -1), { ...now, from: last.from, events: last.events + now.events }] : [...start.checked, now] };
+  return { ...start, tape, disclosures, checked: joins ? [...start.checked.slice(0, -1), { ...now, from: last.from, events: last.events + now.events }] : [...start.checked, now] };
 }
 
 /** The first set of providers that can do the whole job. A contradiction is final: nobody else is asked then. */
@@ -300,14 +377,18 @@ export function checkSite(dir: string, old: Pick<Tape, "manifest"> | null, every
     const path = bucketOf(`0x${i.toString(16).padStart(3, "0")}`);
     const b = json<Bucket>(path);
     if (b.block !== block) throw new SiteError(`${path} is not from this history`);
-    const logs = unpack(b.events);
-    const meta = metaOf(b);
+    const parts = new Map([0, ...new Set(Object.values(b.part ?? {}))].map((k) => {
+      const p = k ? json<Bucket>(partOf(Object.keys(b.part!).find((a) => b.part![a as Addr] === k) as Addr, k)) : b;
+      if (p.block !== block) throw new SiteError(`part ${k} of ${path} is not from this history`);
+      return [k, { p, logs: unpack(p.events), meta: metaOf(p) }] as const;
+    }));
     for (const [name, size] of Object.entries(b.holders)) {
       const a = name as Addr;
       n++;
       if (size < 0) continue;
-      const own = b.rows[a] ? null : json<OwnFile>(ownFile(a));
-      const f = own ? fromOwn(own, index.asOf) : fromBucket(b, a, index.asOf, logs, meta)!;
+      const { p, logs, meta } = parts.get(b.part?.[a] ?? 0)!;
+      const own = p.rows[a] ? null : json<OwnFile>(ownFile(a));
+      const f = own ? fromOwn(own, index.asOf) : fromBucket(p, a, index.asOf, logs, meta)!;
       if (f.holder !== a || f.logs.length !== size || (own && own.block !== block)) throw new SiteError(`the file of ${a} is not from this history`);
       if (n % step) continue;
       compared++;

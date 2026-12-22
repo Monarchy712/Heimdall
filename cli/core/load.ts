@@ -16,7 +16,7 @@ import { lateValues, madeIn, mayBeOlder } from "./fresh.js";
 import { reduce, type State } from "./reducer.js";
 import { HistoryProblem, scanReport, type ScanReport } from "./report.js";
 import { unpack } from "./pack.js";
-import { bothMeta, bucketOf, DELEGATIONS, fromBucket, fromOwn, metaOf, ownFile, TOKENS, type Bucket, type Cut, type OwnFile, type SiteIndex, type Tokens } from "./site.js";
+import { bothMeta, bucketOf, DELEGATIONS, fromBucket, fromOwn, metaOf, ownFile, partOf, TOKENS, type Bucket, type Cut, type OwnFile, type SiteIndex, type Tokens } from "./site.js";
 import { addressesNamed, holderFile, indexHistory, mergeLogs, type HolderFile } from "./slice.js";
 import type { Meta } from "./tape.js";
 
@@ -92,9 +92,11 @@ export async function loadSaved(holder: Addr, get: GetJson): Promise<Saved> {
     if (size < 0 && tokens.tokens[holder]) throw new LoadError("not a treasury", `This is the contract of a token. By design it can read every balance and payment of its holders. Look up a holder instead. ${command}`);
     if (size < 0 && bucket.idle.includes(holder)) throw new LoadError("not a treasury", `This is the contract of an app. It never held a confidential token and never let anybody move or read one. It can read ${size === -1 ? "a value" : "values"} that its users gave it. ${command}`);
     if (size < 0) throw new LoadError("too large", `This address has ${-size} events, too many for a web page. That is normal for an app. It can also mean that somebody sent it many worthless events. ${command}`);
-    const own = size && !bucket.rows[holder] ? ((await read(ownFile(holder), again)) as OwnFile | null) : null;
+    const k = bucket.part?.[holder];
+    const part = size && k ? ((await read(partOf(holder, k), again)) as Bucket | null) : bucket;
+    const own = size && !k && !bucket.rows[holder] ? ((await read(ownFile(holder), again)) as OwnFile | null) : null;
     const { block } = index.asOf;
-    if ([bucket.block, shared.block, tokens.block, ...(own ? [own.block] : [])].some((b) => b !== block) || (size && !bucket.rows[holder] && !own)) {
+    if ([bucket.block, shared.block, tokens.block, ...(own ? [own.block] : []), ...(part ? [part.block] : [])].some((b) => b !== block) || (size && !part?.rows[holder] && !own)) {
       if (!again) continue;
       throw new LoadError("being updated", "The saved history is being updated right now. Try again in a minute.");
     }
@@ -105,7 +107,7 @@ export async function loadSaved(holder: Addr, get: GetJson): Promise<Saved> {
     try {
       delegations = unpack(shared.events);
       sharedMeta = metaOf(shared);
-      if (size) file = own ? fromOwn(own, index.asOf) : fromBucket(bucket, holder, index.asOf);
+      if (size) file = own ? fromOwn(own, index.asOf) : fromBucket(part!, holder, index.asOf);
     } catch {
       throw damaged();
     }

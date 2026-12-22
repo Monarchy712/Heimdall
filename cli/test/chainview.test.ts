@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { matrixBits } from "../lib/chainview.js";
-import { ACL_MATRIX_CODE } from "../lib/matrix-bytecode.js";
+import { ACL_MATRIX_CODE, HAS_CODE } from "../lib/matrix-bytecode.js";
 
 const ARTIFACT = "out/AclMatrix.sol/AclMatrix.json";
 
@@ -16,5 +16,8 @@ describe("batched access checks", () => {
   });
   it.skipIf(!existsSync(ARTIFACT))("uses the code compiled from AclMatrix.sol", () => {
     expect(ACL_MATRIX_CODE).toBe(JSON.parse(readFileSync(ARTIFACT, "utf8")).bytecode.object);
+  });
+  it.skipIf(!existsSync(ARTIFACT.replaceAll("AclMatrix", "HasCode")))("uses the code compiled from HasCode.sol", () => {
+    expect(HAS_CODE).toBe(JSON.parse(readFileSync(ARTIFACT.replaceAll("AclMatrix", "HasCode"), "utf8")).bytecode.object);
   });
 });

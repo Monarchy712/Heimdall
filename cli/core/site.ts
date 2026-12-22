@@ -45,7 +45,8 @@ export interface Cut {
  * data/b/<first three digits>.json.gz: every address that starts with these digits, and how many events concern it.
  * It always exists, so a missing file is never mistaken for "no history". Negative: there is no file, because there are too
  * many events for a web page, or because this contract can be no treasury.
- * The events of small holders are in here. A larger one has a file of its own, data/holders/<address>.json.gz.
+ * The events of small holders are in here, and if there are too many of them, in further parts of the same form:
+ * data/b/<digits>-<part>.json.gz. A larger one has a file of its own, data/holders/<address>.json.gz.
  */
 export interface Bucket extends Cut {
   holders: Record<Addr, number>;
@@ -53,6 +54,8 @@ export interface Bucket extends Cut {
   idle: Addr[];
   /** which of `events` concern a small holder, as steps from the one before */
   rows: Record<Addr, number[]>;
+  /** small holders whose events are in a further part, and in which one */
+  part?: Record<Addr, number>;
 }
 export interface OwnFile extends Cut {
   holder: Addr;
@@ -71,6 +74,7 @@ export const DELEGATIONS = "delegations.json.gz"; // a Cut
 export const TOKENS = "tokens.json.gz";
 export const DISCLOSED = "disclosures.json.gz";
 export const bucketOf = (a: Addr) => `b/${a.slice(2, 5)}.json.gz`;
+export const partOf = (a: Addr, part: number) => `b/${a.slice(2, 5)}-${part}.json.gz`;
 export const ownFile = (a: Addr) => `holders/${a}.json.gz`;
 export const BUCKETS = 4096;
 
@@ -85,8 +89,13 @@ export function mostEvents(counts: number[], budget = MAX_ROWS): number {
   for (const n of sizes) if ((sum += n) > budget) return n - 1;
   return MAX_EVENTS;
 }
-/** A bucket with more events than this gives its largest holders their own files. So nobody can fill up a neighbour's bucket. */
+/**
+ * A bucket with more events than this gives its largest holders their own files, and the others go into further parts. So
+ * nobody can fill up a neighbour's bucket, and thousands of made-up addresses do not become thousands of files (P6-C5).
+ */
 export const MAX_BUCKET = 3_000;
+/** The fewest events that are worth a file of their own. */
+const OWN_FILE = 300;
 
 /**
  * Contracts that no treasury can be, so they get no file: a token itself, and an app that never held a confidential token
@@ -124,23 +133,37 @@ export function* siteFiles(x: HistoryIndex, asOf: Basis, labels: Labels, budget 
     const all = group.map((a) => ({ a, rows: holderRows(x, a) })).sort((p, q) => p.rows.length - q.rows.length || (p.a < q.a ? -1 : 1));
     const holders: Bucket["holders"] = {};
     const idle: Addr[] = [];
-    const small: typeof all = [];
+    const parts: (typeof all)[] = [[]];
+    const part: Record<Addr, number> = {};
     let used = 0;
     for (const { a, rows } of all) {
       const none = noTreasury(x, delegators, a);
       if (none && !x.meta.tokens[a]) idle.push(a);
-      if (rows.length > most || none) {
+      // An app can be here without any event that is shown: it only let somebody read through it.
+      if (rows.length > most || (none && rows.length)) {
         holders[a] = -rows.length;
         continue;
       }
       holders[a] = rows.length;
-      if ((used += rows.length) <= MAX_BUCKET) small.push({ a, rows });
-      else yield [ownFile(a), { holder: a, ...facts(at(rows), [a]) }];
+      if (used + rows.length > MAX_BUCKET) {
+        if (rows.length > OWN_FILE) {
+          yield [ownFile(a), { holder: a, ...facts(at(rows), [a]) }];
+          continue;
+        }
+        parts.push([]);
+        used = 0;
+      }
+      used += rows.length;
+      parts.at(-1)!.push({ a, rows });
+      if (parts.length > 1) part[a] = parts.length - 1;
     }
-    const union = [...new Set(small.flatMap((s) => s.rows))].sort((p, q) => p - q);
-    const place = new Map(union.map((row, i) => [row, i]));
-    const steps = (rows: number[]) => rows.map((r, i) => place.get(r)! - (i ? place.get(rows[i - 1]!)! : 0));
-    yield [path, { holders, idle, rows: Object.fromEntries(small.map((s) => [s.a, steps(s.rows)])), ...facts(at(union), small.map((s) => s.a)) }];
+    for (const [k, small] of parts.entries()) {
+      const union = [...new Set(small.flatMap((s) => s.rows))].sort((p, q) => p - q);
+      const place = new Map(union.map((row, i) => [row, i]));
+      const steps = (rows: number[]) => rows.map((r, i) => place.get(r)! - (i ? place.get(rows[i - 1]!)! : 0));
+      const main = k ? { holders: {}, idle: [] } : { holders, idle, ...(parts.length > 1 ? { part } : {}) };
+      yield [k ? partOf(small[0]!.a, k) : path, { ...main, rows: Object.fromEntries(small.map((s) => [s.a, steps(s.rows)])), ...facts(at(union), small.map((s) => s.a)) }];
+    }
   }
 }
 
