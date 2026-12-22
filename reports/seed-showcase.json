@@ -88,10 +88,9 @@
   "notCounted": {
     "expiredOperators": 2,
     "endedDelegations": 1,
-    "operatorsOnTokensNeverHeld": 0,
     "transfersWithAmountsUnknownToTheAcl": 0,
     "transfersTheHolderCannotRead": 0
   },
-  "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount.",
-  "scanHash": "0xc9eaaa34101ab69ef868c1d9d032612c3641f6c58deec4b955190b67b4038215"
+  "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move some of your tokens (1 cUSDCMock and 1 demoGBP), 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount.",
+  "scanHash": "0x325e2cff7487ac1752f73a305a68f31b4520ea38faaa71ee4f1aab31304e23a6"
 }
