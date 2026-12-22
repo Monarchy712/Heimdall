@@ -1,5 +1,5 @@
 import { CHAIN } from "../lib/chains.js";
-import { messageOf } from "../lib/errors.js";
+import { OurWords, plainly } from "../lib/errors.js";
 import type { Followed, Hex, Rpc } from "../lib/rpc.js";
 import { slim, type SlimLog } from "../lib/slim.js";
 import { confirmEnded, knownChange, lookNow, type Ask, type Confirmation } from "./ask.js";
@@ -49,7 +49,7 @@ export type Step =
   | { step: "unclear"; tx: Hex; block: number | null; why: string }
   | { step: "dropped"; tx: Hex }
   | { step: "reverted"; tx: Hex; block: number }
-  | { step: "in a block"; tx: Hex; block: number; timestamp: number; logs: SlimLog[]; seconds: number };
+  | { step: "in a block"; tx: Hex; block: number; timestamp: number; logs: SlimLog[]; seconds: number; from: string };
 export type FixStep =
   | Step
   | { step: "confirming"; tx: Hex; block: number }
@@ -81,10 +81,22 @@ export async function firstAnswer<T>(sources: Source[], f: (rpc: Rpc) => Promise
     try {
       return await f(s.rpc);
     } catch (e) {
-      failed.push(`${s.name}: ${messageOf(e).slice(0, 120)}`);
+      failed.push(`${s.name}: ${plainly(e)}`);
     }
   }
-  throw new Error(failed.join("; ") || "no provider");
+  throw new OurWords(failed.join("; ") || "no provider");
+}
+/** For a fact that everything after it rests on, such as the time of a block: the first answer that two providers give. */
+export async function twoAgree<T extends string | number>(sources: Source[], f: (rpc: Rpc) => Promise<T>): Promise<T> {
+  const ask = (s: Source): Promise<T | null> => f(s.rpc).then((x) => x, () => null);
+  const said = (await Promise.all(sources.slice(0, 2).map(ask))) as (T | null)[];
+  for (let next = 2; ; next++) {
+    const agreed = said.find((x, i) => x !== null && said.indexOf(x) < i);
+    if (agreed !== undefined && agreed !== null) return agreed;
+    const s = sources[next];
+    if (!s) throw new OurWords("no two providers gave the same answer");
+    said.push(await ask(s));
+  }
 }
 
 const because = (n: Pick<Now, "chainId" | "signer">, holder: Addr) => (n.chainId !== CHAIN.id ? "chain" : low(n.signer) !== low(holder) ? "account" : "other");
@@ -110,7 +122,7 @@ export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc
     const again = refuseWallet(await wallet(), holder);
     if (again) return end({ step: "refused", because: "account", why: `The wallet changed while we checked. ${again}` });
   } catch (e) {
-    return end({ step: "refused", because: "other", why: `The checks before sending did not finish, so nothing was sent. ${messageOf(e).slice(0, 200)}` });
+    return end({ step: "refused", because: "other", why: `The checks before sending did not finish, so nothing was sent. ${plainly(e)}.` });
   }
   on({ step: "asking the wallet" });
   let tx: Hex;
@@ -130,12 +142,12 @@ export function refuseWallet(w: Pick<Now, "chainId" | "signer">, holder: Addr): 
 }
 
 /** The first provider that knows the transaction. `all`: every one of them answered, so "not seen" means something. */
-async function find(read: Source[], tx: Hex): Promise<{ f: Followed; rpc: Rpc; all: boolean }> {
-  let last: { f: Followed; rpc: Rpc } | null = null;
+async function find(read: Source[], tx: Hex): Promise<{ f: Followed; rpc: Rpc; name: string; all: boolean }> {
+  let last: { f: Followed; rpc: Rpc; name: string } | null = null;
   let all = true;
-  for (const { rpc } of read) {
+  for (const { rpc, name } of read) {
     try {
-      last = { f: await rpc.follow!(tx), rpc };
+      last = { f: await rpc.follow!(tx), rpc, name };
       if (last.f.receipt || last.f.seen) break;
     } catch {
       all = false;
@@ -165,7 +177,7 @@ export async function follow(p: Pending, t: Omit<Tools, "signer" | "problem">, o
     const isSlow = now() - p.at > SLOW;
     if (isSlow !== slow) on({ step: "waiting", tx: p.tx, slow: (slow = isSlow) });
     try {
-      const { f, rpc, all } = await find(t.read, p.tx);
+      const { f, rpc, name, all } = await find(t.read, p.tx);
       nonce = f.nonce ?? nonce;
       if (f.receipt) {
         const { ok, block, logs } = f.receipt;
@@ -173,7 +185,7 @@ export async function follow(p: Pending, t: Omit<Tools, "signer" | "problem">, o
         if (!ok) return end({ step: "reverted", tx: p.tx, block });
         const header = await firstAnswer(t.read, (rpc) => rpc.getBlockHeader(BigInt(block)));
         if (!p.ask) t.keep(null); // a fix is over only after somebody independent says so
-        const s: Step = { step: "in a block", tx: p.tx, block, timestamp: Number(header.timestamp), logs: logs.map(slim), seconds: Math.max(0, (now() - p.at) / 1000) };
+        const s: Step = { step: "in a block", tx: p.tx, block, timestamp: Number(header.timestamp), logs: logs.map(slim), seconds: Math.max(0, (now() - p.at) / 1000), from: name };
         on(s);
         return s;
       }
@@ -221,7 +233,7 @@ async function after(s: Step, p: Pick<Pending, "ask" | "notAsked">, t: Omit<Tool
     return t.keep(null), on(none), none;
   }
   on({ step: "confirming", tx: s.tx, block });
-  const c: Confirmation = await confirmEnded(p.ask, t.confirm, p.notAsked ?? [], block);
+  const c: Confirmation = await confirmEnded(p.ask, t.confirm, [...(p.notAsked ?? []), ...(inBlock ? [inBlock.from] : [])], block);
   t.keep(null);
   // The one that took its place did not end the permission: it was cancelled.
   if (s.step === "replaced" && c.ended === false) return on(s), s;

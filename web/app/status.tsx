@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { View } from "../../cli/core/load.js";
-import { ago, Notice, plural, Spinner, utc } from "./parts.js";
+import { ago, Notice, plural, Spinner, Token, utc } from "./parts.js";
 import { nameOf, to } from "./site.js";
 import { treasury, update, useCell } from "./store.js";
 
@@ -68,6 +68,11 @@ export function Status({ view }: { view: View }) {
       )}
       {missing.length > 0 && (
         <Notice kind="bad" title={`A payment is missing for ${missing.map((b) => b.symbol).join(", ")}`} live>
+          {missing.map((b) => (
+            <p key={b.token}>
+              <Token address={b.token} symbol={b.symbol} view={view} />
+            </p>
+          ))}
           <p>The token has a newer balance than this history knows. Someone may be missing from this page. Check again in a minute.</p>
         </Notice>
       )}

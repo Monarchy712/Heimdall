@@ -178,7 +178,7 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
       if (host === RELAYER && o.chain.relayer !== "down")
         return o.chain.relayer === "busy"
           ? { status: 429, body: `{"status":"failed","error":{"label":"rate_limited","message":"Too many requests"}}` }
-          : { status: 400, body: `{"status":"failed","requestId":"1","error":{"label":"not_allowed_on_host_acl","message":"Not allowed on host ACL: ACL check failed for 1 handle(s)"}}` };
+          : { status: 400, body: JSON.stringify({ status: "failed", requestId: "1", error: { label: "not_allowed_on_host_acl", message: o.chain.relayerSays } }) };
       const f = name && o.chain.failures.get(name);
       if (!name || f === "down") return null;
       if (f === "busy") return { status: 429, body: `{"error":"Too Many Requests"}` };

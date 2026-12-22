@@ -376,7 +376,7 @@ export function checkSite(dir: string, old: Pick<Tape, "manifest"> | null, every
   for (let i = 0; i < BUCKETS; i++) {
     const path = bucketOf(`0x${i.toString(16).padStart(3, "0")}`);
     const b = json<Bucket>(path);
-    if (b.block !== block) throw new SiteError(`${path} is not from this history`);
+    if (b.block !== block || b.path !== path) throw new SiteError(`${path} is not from this history`);
     const parts = new Map([0, ...new Set(Object.values(b.part ?? {}))].map((k) => {
       const p = k ? json<Bucket>(partOf(Object.keys(b.part!).find((a) => b.part![a as Addr] === k) as Addr, k)) : b;
       if (p.block !== block) throw new SiteError(`part ${k} of ${path} is not from this history`);

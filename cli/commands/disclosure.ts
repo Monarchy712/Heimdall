@@ -110,7 +110,7 @@ export async function check(id: string, all: Source[], h?: History, contract?: s
     expiryBlocks(at, d.auditor),
     confirmPayments(d, { checked: at.checked, logs: at.logs, from: at.source.name }, at.second),
     // Its events came from one provider just now, whatever their age, so all of them are asked for again.
-    confirmTotal(d, { logs: events, by: at.source.name }, { checked: [], logs: at.logs }, at.second),
+    confirmTotal(d, { logs: events, by: at.source.name, saved: 0 }, { checked: [], logs: at.logs }, at.second),
     zamasList(at),
   ]);
   const sure: Sure = { payments, total, listed: listed && listed.includes(d.token) };

@@ -57,6 +57,8 @@ export class MockChain {
   hidden: { by: PublicRpc; block: number } | null = null;
   /** what the relayer answers to a request that reaches it */
   relayer: "refuses" | "busy" | "down" = "down";
+  /** the words next to the relayer's own code for a refusal */
+  relayerSays = "Not allowed on host ACL: ACL check failed for 1 handle(s)";
   /** events of the disclosure contract, which are no part of the holder's history */
   totals: SlimLog[] = [];
   /** the contract's own reason to refuse the next disclosure, as it would answer a trial call */

@@ -2,6 +2,7 @@
 import { createPublicClient, http } from "viem";
 import type { Chain } from "viem";
 import { CHAIN } from "./chains.js";
+import { onlyAsked } from "./slim.js";
 
 export type Hex = `0x${string}`;
 
@@ -116,7 +117,7 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?
     async getLogs(filter, fromBlock, toBlock) {
       await turn();
       // The page asks many small questions about tokens. Together they are one request each 25, not 100 requests.
-      return send<RawLog[]>(batchLogs && filter.topics.length ? few : single, "eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
+      return onlyAsked(await send<RawLog[]>(batchLogs && filter.topics.length ? few : single, "eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]), filter, fromBlock, toBlock);
     },
     async call(to, data, block) {
       // A multicall is large already. Fifty of them in one request exceed the body limit of some providers.

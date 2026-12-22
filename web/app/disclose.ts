@@ -1,3 +1,4 @@
+import { OurWords } from "../../cli/lib/errors.js";
 import type { Scope } from "../../cli/core/calls.js";
 import { low } from "../../cli/core/events.js";
 import { covers } from "../../cli/core/load.js";
@@ -17,7 +18,7 @@ export async function loadTotals(again = false): Promise<void> {
   try {
     totals.set({ list: await loadDisclosures(getJson, PROVIDERS.events), error: null, busy: false });
   } catch (e) {
-    totals.set({ ...totals.value, error: (e as Error).message, busy: false });
+    totals.set({ ...totals.value, error: e instanceof OurWords ? e.message : "The list of totals could not be loaded. Try again.", busy: false });
   }
 }
 

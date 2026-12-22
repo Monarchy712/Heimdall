@@ -15,8 +15,8 @@ import { wallet, type Wallet } from "./wallet.js";
  */
 export type Reading = { state: "asking"; since: number } | { state: "read"; value: bigint; ms: number } | { state: "not read"; why: NotRead; ms: number; anyway: boolean };
 export const readings = new Cell<ReadonlyMap<string, Reading>>(new Map());
-/** By wallet: after a switch to another account, what the first one read is not on screen. */
-export const keyOf = (account: string, amount: Hex) => `${low(account)}|${amount}`;
+/** By wallet: after a switch to another account, what the first one read is not on screen. By token: a fake one can repeat a value. */
+export const keyOf = (account: string, amount: Hex, contract: string) => `${low(account)}|${amount}|${low(contract)}`;
 const put = (key: string, r: Reading) => readings.set(new Map(readings.value).set(key, r));
 
 /** Keeps the session's key and permit, and refuses the SDK's cache of decrypted values: a cached amount would look like access. */
@@ -73,7 +73,7 @@ const answered = new Set<string>();
 export async function readAmount(amount: Hex, contract: string, delegator: string | null, anyway = false): Promise<Reading | null> {
   const w = wallet.value;
   if (!w) return null;
-  const key = keyOf(w.account, amount);
+  const key = keyOf(w.account, amount, contract);
   if (readings.value.get(key)?.state === "asking") return null;
   const began = Date.now();
   put(key, { state: "asking", since: began });
@@ -112,8 +112,9 @@ export async function readTogether(amounts: Hex[], contract: string): Promise<bi
     clearTimeout(timer);
   }
 }
-/** 1234500 with 6 decimals is "1.2345". Without known decimals the plain number is shown. */
+/** 1234500 with 6 decimals is "1.2345". Without known decimals the plain number is shown, and that it is one. */
 export function amountText(value: bigint, decimals: number | null | undefined): string {
+  if (decimals === null || decimals === undefined) return `${value.toLocaleString("en-US")} of the smallest unit (this page does not know the token's decimals)`;
   if (!decimals) return value.toLocaleString("en-US");
   const s = value.toString().padStart(decimals + 1, "0");
   const rest = s.slice(-decimals).replace(/0+$/, "").padEnd(2, "0");

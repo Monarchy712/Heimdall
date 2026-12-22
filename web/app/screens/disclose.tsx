@@ -5,11 +5,12 @@ import { confirmPayments, type Confirmation } from "../../../cli/core/confirm.js
 import { expiriesToDate, labelProblem, tokenDoubt } from "../../../cli/core/disclosure.js";
 import { low, type Addr } from "../../../cli/core/events.js";
 import { KEEP_EXPOSED } from "../../../cli/core/fix.js";
-import { LoadError, parseAddress, type View } from "../../../cli/core/load.js";
+import { parseAddress, type View } from "../../../cli/core/load.js";
 import { paymentsOf } from "../../../cli/core/payments.js";
 import { knownFrom, listedIn, MAX_PAYMENTS } from "../../../cli/core/total.js";
 import { weigh, type Weight } from "../../../cli/core/weigh.js";
 import { CHAIN } from "../../../cli/lib/chains.js";
+import { OurWords, plainly } from "../../../cli/lib/errors.js";
 import type { Hex } from "../../../cli/lib/rpc.js";
 import { afterReload, job, loadTotals, sending, startDisclosure, totals, type Job } from "../disclose.js";
 import { fix, running } from "../fix.js";
@@ -45,8 +46,8 @@ const firstBlock = (view: View) => Math.min(Number(CHAIN.aclDeployBlock), ...(vi
 /** The blocks of two days in UTC, both included. The last day may still be running: then up to the newest block we know. */
 async function blocksOf(f: Form, view: View): Promise<[number, number]> {
   const [a, b] = [start(f.from), start(f.to) + DAY];
-  if (!(a < b)) throw new Error("The first day must not be after the last day.");
-  if (a > view.asOf.timestamp) throw new Error("This period has not begun yet.");
+  if (!(a < b)) throw new OurWords("The first day must not be after the last day.");
+  if (a > view.asOf.timestamp) throw new OurWords("This period has not begun yet.");
   const [first, last] = [firstBlock(view), view.asOf.block];
   const wanted = [a, b].filter((t) => t <= view.asOf.timestamp).map(BigInt);
   const at = await blocksAt(wanted, timeOf, first, last, 15);
@@ -88,13 +89,13 @@ export function Disclose({ view }: { view: View }) {
     show({ busy: true, error: null, preview: null });
     try {
       const auditor = parseAddress(form.auditor);
-      if (!form.from || !form.to) throw new Error("Choose the first and the last day.");
+      if (!form.from || !form.to) throw new OurWords("Choose the first and the last day.");
       const wrong = labelProblem(form.label);
-      if (wrong) throw new Error(wrong);
+      if (wrong) throw new OurWords(wrong);
       const [from, last] = await blocksOf(form, view);
       await pick(from, last, auditor);
     } catch (x) {
-      show({ busy: false, preview: null, error: x instanceof LoadError || x instanceof Error ? x.message.split("\n")[0]!.slice(0, 200) : String(x) });
+      show({ busy: false, preview: null, error: x instanceof OurWords ? x.message : `The check did not finish: ${plainly(x)}. Try again.` });
     }
   };
 

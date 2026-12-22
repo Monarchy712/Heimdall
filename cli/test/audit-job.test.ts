@@ -44,8 +44,7 @@ const source = (name: string, list: SlimLog[], head: number, contracts: string[]
     getLogs: async (f, from, to) =>
       [upgraded, ...list.map(raw)].filter((l) => {
         const b = BigInt(l.blockNumber);
-        const t = f.topics[0];
-        return b >= from && b <= to && (!f.address || [f.address].flat().some((a) => a.toLowerCase() === l.address)) && (!t || [t].flat().includes(l.topics[0]!));
+        return b >= from && b <= to && (!f.address || [f.address].flat().some((a) => a.toLowerCase() === l.address)) && f.topics.every((t, i) => t === null || [t].flat().some((x) => x.toLowerCase() === l.topics[i]?.toLowerCase()));
       }),
     // one call that tells which of many addresses are contracts (src/verify/HasCode.sol)
     run: async (code) => `0x01${(code.slice(HAS_CODE.length + 128).match(/.{64}/g) ?? []).map((w) => (contracts.map(A).includes(`0x${w.slice(24)}`) ? "01" : "00")).join("")}` as Hex,

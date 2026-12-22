@@ -1,19 +1,19 @@
 import { decodeErrorResult, decodeFunctionData, keccak256, type Address } from "viem";
 import { ACL_ABI, DISCLOSURE_ABI, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
-import { messageOf } from "../lib/errors.js";
+import { plainly } from "../lib/errors.js";
 import { multicall } from "../lib/multicall.js";
 import { patient } from "../lib/patient.js";
 import { pool } from "../lib/pool.js";
 import type { Hex, Rpc } from "../lib/rpc.js";
-import { slim, type SlimLog } from "../lib/slim.js";
+import { onlyAsked, slim, type SlimLog } from "../lib/slim.js";
 import { allowAll, discloseCall, type Call, type Scope } from "./calls.js";
 import { blocksAt } from "./choose.js";
 import { askSecond, confirmPayments, gapsIn, knownIn, type Confirmation, type Known } from "./confirm.js";
 import { checkDisclosure, expiriesToDate, readDisclosure, type Disclosure, type DisclosureCheck } from "./disclosure.js";
 import { low, type Addr } from "./events.js";
 import { LoadError, patience, type GetJson, type Provider, type View } from "./load.js";
-import { firstAnswer, follow, send, undecided, type Pending, type Step, type Tools } from "./send.js";
+import { firstAnswer, follow, send, twoAgree, undecided, type Pending, type Step, type Tools } from "./send.js";
 import { DISCLOSED, type Shared } from "./site.js";
 import { mergeLogs } from "./slice.js";
 
@@ -30,8 +30,9 @@ export interface Disclosures {
   block: number;
   /** false: no provider could supply the newest ones */
   current: boolean;
-  /** who supplied the ones after the saved list. Two providers confirmed the saved ones */
+  /** who supplied the ones after the saved list. Two providers confirmed the saved ones, up to block `saved` */
   by: string | null;
+  saved: number;
 }
 export async function loadDisclosures(get: GetJson, providers: Provider[]): Promise<Disclosures> {
   const saved = (await get(DISCLOSED).catch((e: unknown) => {
@@ -46,13 +47,17 @@ export async function loadDisclosures(get: GetJson, providers: Provider[]): Prom
       const head = Number(await ask(() => p.rpc.blockNumber("finalized")));
       const from = Array.from({ length: Math.max(0, Math.ceil((head - saved.block) / p.window)) }, (_, i) => saved.block + 1 + i * p.window);
       const topics = [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED]];
-      const parts = await pool(from, p.lanes, (f) => ask(() => p.rpc.getLogs({ address: [...CHAIN.disclosureContracts], topics }, BigInt(f), BigInt(Math.min(head, f + p.window - 1)))));
-      return { logs: mergeLogs(saved.logs, parts.flat().filter((l) => !l.removed).map(slim)), block: Math.max(head, saved.block), current: true, by: p.name };
+      const filter = { address: [...CHAIN.disclosureContracts], topics };
+      const parts = await pool(from, p.lanes, async (f) => {
+        const to = Math.min(head, f + p.window - 1);
+        return onlyAsked(await ask(() => p.rpc.getLogs(filter, BigInt(f), BigInt(to))), filter, f, to);
+      });
+      return { logs: mergeLogs(saved.logs, parts.flat().filter((l) => !l.removed).map(slim)), block: Math.max(head, saved.block), current: true, by: p.name, saved: saved.block };
     } catch {
       // the next one
     }
   }
-  return { ...saved, current: false, by: null };
+  return { ...saved, current: false, by: null, saved: saved.block };
 }
 
 /** A link can name any contract, and anyone can deploy one that shows a false total. */
@@ -74,9 +79,11 @@ export const knownFrom = (view: View): Known => ({
 export const listedIn = (view: View, token: string): boolean | null => view.check?.registry?.includes(low(token) as Addr) ?? null;
 
 /** The events of one total: the period, the payments in it and the token are in there, and nowhere else. */
-export async function confirmTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by">, k: Pick<Known, "checked" | "logs">, second: Provider[]): Promise<Pick<Confirmation, "whole" | "differs">> {
+export async function confirmTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by" | "saved">, k: Pick<Known, "checked" | "logs">, second: Provider[]): Promise<Pick<Confirmation, "whole" | "differs">> {
   const at = [d.opened, ...d.batches, ...(d.closed ? [d.closed] : []), ...(d.cancelled ? [d.cancelled] : [])].map((x) => x.block);
-  const gaps = gapsIn(k.checked, Math.min(...at), Math.max(...at));
+  // The list can be older than the index: a tab keeps it. What came after it is from one provider, whatever the index says.
+  const checked = k.checked.map((c) => ({ from: c.from, to: Math.min(c.to, all.saved) })).filter((c) => c.to >= c.from);
+  const gaps = gapsIn(checked, Math.min(...at), Math.max(...at));
   if (!gaps.length) return { whole: true, differs: [] };
   const id: Hex = `0x${BigInt(d.id).toString(16).padStart(64, "0")}`;
   const mine = all.logs.filter((l) => l[4] === d.contract && l[5][1] === id);
@@ -99,10 +106,10 @@ export interface Askable {
  * holder than the history knows. A balance that fits proves only that the newest payment is known, so the payments that
  * the hourly job has not confirmed are compared with a second provider (P6-A2).
  */
-export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by">, view: View, { views, second }: Askable): Promise<TotalCheck | null> {
+export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by" | "saved">, view: View, { views, second }: Askable): Promise<TotalCheck | null> {
   if (view.asOf.block < d.lastBlock) return null;
   if (view.check?.balances.some((b) => b.token === d.token && b.same === false)) return null;
-  const time = (b: number) => firstAnswer(views, async (rpc) => Number((await rpc.getBlockHeader(BigInt(b))).timestamp));
+  const time = (b: number) => twoAgree(views, async (rpc) => Number((await rpc.getBlockHeader(BigInt(b))).timestamp));
   const [over, payments, total] = await Promise.all([
     blocksAt(expiriesToDate(view.state, d, view.asOf.timestamp), time, Number(CHAIN.aclDeployBlock), view.asOf.block, 15),
     confirmPayments(d, knownFrom(view), second),
@@ -171,7 +178,7 @@ export async function sendTotal(scope: Scope, holder: Addr, amounts: Hex[], t: T
   try {
     first = await firstAnswer(t.read, missing);
   } catch (e) {
-    const s: TotalStep = { part: 1, of: 2, step: { step: "refused", because: "other", why: `The checks before sending did not finish, so nothing was sent. ${messageOf(e).slice(0, 200)}` } };
+    const s: TotalStep = { part: 1, of: 2, step: { step: "refused", because: "other", why: `The checks before sending did not finish, so nothing was sent. ${plainly(e)}.` } };
     on(s);
     return s;
   }

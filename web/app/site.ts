@@ -44,7 +44,13 @@ export type Route =
   | { page: "practice" }
   | { page: "unknown" };
 export function parseRoute(hash: string): Route {
-  const [a, b = "", c, d = ""] = hash.replace(/^#?\/?/, "").split("/").map(decodeURIComponent);
+  let parts: string[];
+  try {
+    parts = hash.replace(/^#?\/?/, "").split("/").map(decodeURIComponent);
+  } catch {
+    return { page: "unknown" }; // a broken percent sign
+  }
+  const [a, b = "", c, d = ""] = parts;
   if (!a) return { page: "start" };
   if (a === "practice") return { page: "practice" };
   if (a === "total") return { page: "total", contract: b, id: c ?? "" };

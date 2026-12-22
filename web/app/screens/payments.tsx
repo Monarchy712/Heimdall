@@ -27,7 +27,7 @@ function Waiting({ since }: { since: number }) {
 export function Amount({ amount, contract, delegator, unit, decimals, label = "Read amount", ready }: { amount: Hex; contract: string; delegator: string | null; unit: string; decimals: number | null; label?: string; ready: boolean }) {
   const w = useCell(wallet);
   const all = useCell(readings);
-  const r: Reading | undefined = w ? all.get(keyOf(w.account, amount)) : undefined;
+  const r: Reading | undefined = w ? all.get(keyOf(w.account, amount, contract)) : undefined;
   const again = r?.state === "not read";
   return (
     <div class="amount">

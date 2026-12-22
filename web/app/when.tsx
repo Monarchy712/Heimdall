@@ -1,16 +1,17 @@
 import { useEffect } from "preact/hooks";
-import { firstAnswer } from "../../cli/core/send.js";
+import { twoAgree } from "../../cli/core/send.js";
 import { utc } from "./parts.js";
-import { PROVIDERS } from "./site.js";
+import { PROVIDERS, SECOND } from "./site.js";
 import { Cell, useCell } from "./store.js";
 
-/** Events carry no time, so a date comes from the block itself. Asked once for each block, many in one request. */
+/** Events carry no time, so a date comes from the block itself, and only if two providers give the same one (P6-C4). Asked once for each block, many in one request. */
 const times = new Cell<ReadonlyMap<number, number | null>>(new Map());
+const TIMES = [...PROVIDERS.views, ...SECOND].filter((p, i, all) => all.findIndex((x) => x.name === p.name) === i);
 const asked = new Map<number, Promise<number>>();
 export function timeOf(block: number): Promise<number> {
   let t = asked.get(block);
   if (!t) {
-    asked.set(block, (t = firstAnswer(PROVIDERS.views, async (rpc) => Number((await rpc.getBlockHeader(BigInt(block))).timestamp))));
+    asked.set(block, (t = twoAgree(TIMES, async (rpc) => Number((await rpc.getBlockHeader(BigInt(block))).timestamp))));
     const put = (v: number | null) => times.set(new Map(times.value).set(block, v));
     t.then(put, () => (asked.delete(block), put(null)));
   }

@@ -1,11 +1,11 @@
-import { isAddress } from "viem";
+import { isAddress, parseAbi } from "viem";
 import { patient, type Patience } from "../lib/patient.js";
-import { isRateLimit, messageOf } from "../lib/errors.js";
+import { OurWords, plainly } from "../lib/errors.js";
 import { addressesIn, readMeta } from "../lib/meta.js";
 import { multicall } from "../lib/multicall.js";
 import { pool } from "../lib/pool.js";
 import type { Hex, LogFilter, RawLog, Rpc } from "../lib/rpc.js";
-import { slim, TOKEN_TOPICS, type SlimLog } from "../lib/slim.js";
+import { onlyAsked, slim, TOKEN_TOPICS, type SlimLog } from "../lib/slim.js";
 import { REGISTRY_ABI, TOKEN_ABI, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { askAll } from "./ask.js";
@@ -29,7 +29,7 @@ import type { Meta } from "./tape.js";
  * history could not be read.
  */
 export type Code = "not an address" | "typing mistake" | "no data" | "being updated" | "damaged" | "too large" | "not a treasury" | "old browser";
-export class LoadError extends Error {
+export class LoadError extends OurWords {
   constructor(
     public code: Code,
     message: string,
@@ -101,6 +101,8 @@ export async function loadSaved(holder: Addr, get: GetJson): Promise<Saved> {
       throw new LoadError("being updated", "The saved history is being updated right now. Try again in a minute.");
     }
     const damaged = () => new LoadError("damaged", "The saved history of this address is damaged, so nothing is shown. Try again later.");
+    // The files of other addresses would look like an address without a history.
+    if (bucket.path !== bucketOf(holder) || (part && k && part.path !== partOf(holder, k))) throw damaged();
     let file: HolderFile | null = null;
     let delegations: SlimLog[];
     let sharedMeta: Meta;
@@ -138,7 +140,12 @@ export interface Fresh {
 export const MAX_GAP = 220_000;
 const topic = (a: Addr): Hex => `0x${a.slice(2).padStart(64, "0")}`;
 const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, (i + 1) * n));
-export class TooOld extends Error {}
+export class TooOld extends OurWords {}
+/** Two computers' clocks can differ a little. A block from much later would make every permission with an end look over. */
+const AHEAD = 120;
+const notFromTheFuture = (timestamp: bigint, clock: () => number) => {
+  if (Number(timestamp) > clock() / 1000 + AHEAD) throw new OurWords("its newest block is from the future, or the clock of this computer is slow");
+};
 
 /** How often to wait for a provider that is too busy: long only if there is no other one left to ask. */
 export const patience = (last: boolean, p: Provider): Patience => (p.rest ? { waitMs: p.rest, tries: last ? 3 : 1, together: true } : { waitMs: 400, tries: last ? 5 : 1 });
@@ -148,11 +155,12 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
   const { block: from, blockHash } = index.asOf;
   const ask = <T>(f: () => Promise<T>) => patient(f, patience(last, p));
   const [head, then] = await Promise.all([ask(() => p.rpc.blockNumber("finalized")).then(Number), ask(() => p.rpc.getBlockHeader(BigInt(from)))]);
-  if (then.hash !== blockHash) throw new Error(`it has another block ${from} than the saved history`);
+  if (then.hash !== blockHash) throw new OurWords(`it has another block ${from} than the saved history`);
   const to = Math.max(head, from);
   const header = to === from ? then : await ask(() => p.rpc.getBlockHeader(BigInt(to)));
   const behind = Math.round(clock() / 1000 - Number(header.timestamp));
-  if (behind > 600) throw new Error(`its newest block is ${Math.round(behind / 60)} minutes old`);
+  if (behind > 600) throw new OurWords(`its newest block is ${Math.round(behind / 60)} minutes old`);
+  notFromTheFuture(header.timestamp, clock);
   if (to - from > MAX_GAP) throw new TooOld(`the saved history ends ${to - from} blocks ago`);
 
   // The last events before the snapshot are asked for again. A provider that does not return them has a hole.
@@ -163,7 +171,7 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
   const read = async (jobs: { filter: LogFilter; range: readonly [number, number] }[]) => {
     of += jobs.length;
     const parts = await pool(jobs, p.lanes, async ({ filter, range: [a, b] }) => {
-      const logs = await ask(() => p.rpc.getLogs(filter, BigInt(a), BigInt(b)));
+      const logs = onlyAsked(await ask(() => p.rpc.getLogs(filter, BigInt(a), BigInt(b))), filter, a, b);
       onProgress(++done, of);
       return logs;
     });
@@ -171,7 +179,7 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
   };
   const acl = await read(ranges(start).map((range) => ({ range, filter: { address: CHAIN.acl, topics: [] } })));
   const seen = new Set(acl.map((l) => JSON.stringify(l).toLowerCase()));
-  if (anchor.some((l) => !seen.has(JSON.stringify(l).toLowerCase()))) throw new Error("it does not return events that are known to exist");
+  if (anchor.some((l) => !seen.has(JSON.stringify(l).toLowerCase()))) throw new OurWords("it does not return events that are known to exist");
   const news = acl.filter((l) => l[0] > from);
 
   // Token events: payments and operators that name the holder, and every change of an observer. A token that appeared
@@ -257,9 +265,10 @@ export function validTokens(answer: unknown): Addr[] | null {
   const pairs = answer as readonly { confidentialTokenAddress: Hex; isValid: boolean }[] | null;
   return pairs && pairs.filter((x) => x.isValid).map((x) => low(x.confidentialTokenAddress));
 }
-export async function checkNow(r: Result, p: Provider, last = true): Promise<Check> {
+export async function checkNow(r: Result, p: Provider, last = true, clock: () => number = Date.now): Promise<Check> {
   const block = Math.max(r.asOf.block, Number(await patient(() => p.rpc.blockNumber("finalized"), patience(last, p))));
   const header = await patient(() => p.rpc.getBlockHeader(BigInt(block)), patience(last, p), (m) => /not found/.test(m));
+  notFromTheFuture(header.timestamp, clock);
   const holder = low(r.map.holder);
   const asks = r.plan.findings.flatMap((f) => f.ask.map((ask) => ({ id: f.id, ask })));
   const { latestBalance } = ownValues(r.state, holder, new Set(r.meta.contracts));
@@ -294,11 +303,6 @@ export interface View extends Result {
   /** providers that failed on the way to a result, also when another one worked */
   failed: { provider: string; for: string; why: string }[];
 }
-const why = (e: unknown) => {
-  const m = messageOf(e);
-  const used = /no free requests left for \d+ minutes/.exec(m)?.[0];
-  return used ? `it has ${used}` : isRateLimit(m) ? "it is too busy" : /fetch|network|load failed|HTTP request failed|timed? ?out/i.test(m) ? "it did not answer" : m.split("\n")[0]!.slice(0, 160);
-};
 
 /** The whole way from an address to a checked result. `show` is called with every state worth showing. */
 export async function load(input: string, get: GetJson, providers: { events: Provider[]; views: Provider[] }, show: (v: View) => void = () => {}, clock?: () => number, onProgress?: (done: number, of: number) => void): Promise<View> {
@@ -308,7 +312,7 @@ export async function load(input: string, get: GetJson, providers: { events: Pro
   view = await refresh(view, providers, clock, onProgress);
   show(view);
   if (view.phase !== "current") return view;
-  view = await recheck(view, providers.views);
+  view = await recheck(view, providers.views, clock);
   show(view);
   return view;
 }
@@ -331,7 +335,7 @@ export async function refresh(v: View, providers: { events: Provider[] }, clock?
       return { ...v, ...result(v.saved, fresh, v.own), fresh, phase: "current", stale: null, check: null, failed: failed.map((f) => ({ ...f, for: "new events" })) };
     } catch (e) {
       if (e instanceof TooOld) old = true;
-      failed.push({ provider: p.name, why: why(e) });
+      failed.push({ provider: p.name, why: plainly(e) });
       if (old) break;
     }
   }
@@ -339,19 +343,48 @@ export async function refresh(v: View, providers: { events: Provider[] }, clock?
   return { ...v, ...result(v.saved, null), fresh: null, check: null, phase: "stale", stale: { text, failed }, failed: failed.map((f) => ({ ...f, for: "new events" })) };
 }
 
+const DECIMALS = parseAbi(["function decimals() view returns (uint8)"]);
+/**
+ * Zama's list, and the decimals of tokens that are newer than the saved history, from one more provider. The one that
+ * supplied the newest events also counts as a second voice about the list, but not about the decimals: it named them.
+ */
+async function secondNames(v: View, others: Provider[]): Promise<{ registry: Addr[]; decimals: Map<Addr, number | null> } | null> {
+  const newer = (Object.keys(v.fresh?.meta.tokens ?? {}) as Addr[]).filter((t) => !v.saved.tokens[t]);
+  for (const p of others) {
+    try {
+      const r = await patient(() => multicall(p.rpc, [REGISTRY_CALL, ...newer.map((to) => ({ to, abi: DECIMALS, functionName: "decimals", args: [] }))], BigInt(v.asOf.block)), patience(false, p));
+      const registry = validTokens(r[0]);
+      if (registry) return { registry, decimals: new Map(newer.map((t, i) => [t, r[i + 1] === null || p.name === v.fresh?.by ? null : Number(r[i + 1])])) };
+    } catch {
+      // the next one
+    }
+  }
+  return null;
+}
+/** Decimals that two providers do not agree on are not known. */
+function withDecimals(v: View, second: ReadonlyMap<Addr, number | null>): View {
+  const { fresh } = v;
+  const wrong = [...second].filter(([t, d]) => fresh!.meta.tokens[t]!.decimals !== d);
+  if (!wrong.length) return v;
+  const tokens = { ...fresh!.meta.tokens, ...Object.fromEntries(wrong.map(([t]) => [t, { ...fresh!.meta.tokens[t]!, decimals: null }])) };
+  return { ...v, fresh: { ...fresh!, meta: { ...fresh!.meta, tokens } } };
+}
+
 /** Ask the chain about every finding. Never the provider that supplied a part of the saved history. */
-export async function recheck(v: View, views: Provider[]): Promise<View> {
+export async function recheck(v: View, views: Provider[], clock?: () => number): Promise<View> {
   const failed = v.failed.filter((f) => f.for !== "the check");
   const others = views.filter((x) => !v.saved.index.builtFrom.includes(x.name) && x.name !== v.fresh?.by);
   for (const p of others) {
     try {
-      const check = await checkNow(v, p, p === others.at(-1));
+      // A token is in Zama's list only if two providers say so: that tag, and a total without a warning, rest on it.
+      const [one, second] = await Promise.all([checkNow(v, p, p === others.at(-1), clock), secondNames(v, [...others, ...views.filter((x) => !others.includes(x))].filter((x) => x !== p))]);
+      const check: Check = { ...one, registry: one.registry && second && one.registry.filter((t) => second.registry.includes(t)) };
       // A permission can run out between the page's block and this answer. Then it is over, and nothing contradicts it.
-      const now = extend(v, null, check.timestamp);
+      const now = extend(second ? withDecimals(v, second.decimals) : v, null, check.timestamp);
       const left = new Set(now.plan.findings.map((f) => f.id));
       return { ...now, check: { ...check, findings: Object.fromEntries(Object.entries(check.findings).filter(([id]) => left.has(id))) }, failed };
     } catch (e) {
-      failed.push({ provider: p.name, for: "the check", why: why(e) });
+      failed.push({ provider: p.name, for: "the check", why: plainly(e) });
     }
   }
   return { ...v, check: null, failed };

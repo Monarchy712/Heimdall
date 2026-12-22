@@ -1,4 +1,5 @@
 import { CHAIN } from "../../cli/lib/chains.js";
+import { printable } from "../../cli/lib/errors.js";
 import type { Hex } from "../../cli/lib/rpc.js";
 import { PUBLIC_RPCS } from "../../cli/lib/public-rpcs.js";
 import { Cell } from "./store.js";
@@ -49,7 +50,7 @@ export function walletProblem(e: unknown): { code: number | null; text: string }
   if (code === 4001) return { code, text: "You rejected the request in your wallet. Nothing was sent." };
   if (code === -32002) return { code, text: "Your wallet already has a request open. Open the wallet and answer it first." };
   if (code === 4100) return { code, text: "Your wallet does not allow this account to be used here. Connect it again." };
-  const m = String((e as { message?: unknown })?.message ?? e).split("\n")[0]!.slice(0, 200);
+  const m = printable(String((e as { message?: unknown })?.message ?? e).split("\n")[0]!);
   return { code, text: `Your wallet answered: ${m}` };
 }
 

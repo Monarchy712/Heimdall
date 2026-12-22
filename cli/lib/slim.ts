@@ -1,5 +1,6 @@
 import { TOPIC } from "./abi.js";
-import type { Hex, RawLog } from "./rpc.js";
+import { OurWords } from "./errors.js";
+import type { Hex, LogFilter, RawLog } from "./rpc.js";
 
 /** A raw log without redundant fields: [block, tx index, log index, tx hash, emitter, topics, data]. */
 export type SlimLog = [block: number, tx: number, log: number, hash: Hex, emitter: Hex, topics: Hex[], data: Hex];
@@ -19,3 +20,15 @@ export const slim = (l: RawLog): SlimLog => [
   l.topics,
   l.data.length > MOST_DATA && TOKEN_TOPICS.includes(l.topics[0] as (typeof TOKEN_TOPICS)[number]) ? (l.data.slice(0, MOST_DATA) as Hex) : l.data,
 ];
+
+/**
+ * The answer to one question about events, if every event in it was asked for. An event with an older block number would
+ * count as confirmed by two providers, and one in the place of a saved event would push that one out (P6-C4).
+ */
+export function onlyAsked(logs: RawLog[], f: LogFilter, from: bigint | number, to: bigint | number): RawLog[] {
+  const has = (want: Hex | Hex[], x: string | undefined) => [want].flat().some((w) => w.toLowerCase() === x?.toLowerCase());
+  const [a, b] = [Number(from), Number(to)];
+  const strange = (l: RawLog) => !(Number(l.blockNumber) >= a && Number(l.blockNumber) <= b) || (!!f.address && !has(f.address, l.address)) || f.topics.some((t, i) => t !== null && !has(t, l.topics[i]));
+  if (logs.some(strange)) throw new OurWords("it returned events that nobody asked for");
+  return logs;
+}

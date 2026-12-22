@@ -59,7 +59,8 @@ export function Total({ contract, id }: { contract: string; id: string }) {
         )}
       </main>
     );
-  return <Found d={d} all={list.list!} />;
+  // By its number: what was found out about one total is never on the page of another one.
+  return <Found key={`${d.contract}/${d.id}`} d={d} all={list.list!} />;
 }
 
 function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
@@ -77,7 +78,7 @@ function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
     return () => void (gone = true);
   }, [view, d, t.busy]);
   const c = check?.result ?? null;
-  const done = !!check && !!view && view.phase !== "saved" && !t.busy;
+  const done = !!check && check.of === view && !!view && view.phase !== "saved" && !t.busy;
   const symbol = view?.meta.tokens[d.token]?.symbol || d.token;
   const decimals = view?.meta.tokens[d.token]?.decimals ?? null;
   const side = d.direction === "in" ? "received by" : "sent by";

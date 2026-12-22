@@ -278,3 +278,20 @@ An auditor wrote 27 failing tests about wrong accounts, wrong calls and false en
 10. **A wallet is identified by its own number for this page view,** not by its `rdns`, which another extension can copy.
 
 Not solved: if the chain reorganises after the receipt, the page does not look again. The independent answer comes from a later block, which makes this unlikely. Two tabs share one place for a waiting transaction, so the second one can overwrite the first. The transaction itself is not affected.
+
+## ADR-023: What the audit of the page changed (2026-12-23)
+
+An auditor wrote 27 failing tests for the page (`cli/test/audit-page.test.ts`, `web/test/audit-page.web.ts`). The common cause: one provider that lies could still make a green COMPLETE, or an empty list of permissions. Rules that hold from now on:
+
+1. **An answer about events may hold only what was asked for:** those blocks, those contracts, those topics. Anything else means that the provider is not used. An event with an older block number counted as confirmed before, or pushed a confirmed event out.
+2. **"Confirmed" has two ends.** Events of totals count as confirmed only up to the block of the list that they came from, also when the page has a newer index.
+3. **A block from the future is refused** (more than 2 minutes ahead of the computer's clock). It made every permission with an end look over.
+4. **Two providers must say the same** about the time of a block, about Zama's token list, and about the decimals of a token that is newer than the saved history. If they do not, the page shows the block number, "we could not look up the token", or the amount in the smallest unit.
+5. **Whoever says that a fix is in a block does not also say that the permission is over** (ADR-015).
+6. **A token's address stands next to its name wherever somebody decides something:** the overview, the page of a permission, and the alarm about a missing payment.
+7. **A verdict belongs to one total, and a read amount to one token.** Neither is shown for another one.
+8. **Each file of the saved history says where it belongs.** The file of other addresses looked like an address without a history.
+9. **The page does not show the text of a provider or of a link as its own words.** Our own phrases have their own class of error. The words of a wallet or of Zama's SDK are quoted, without hidden characters.
+10. **Inside a frame of another site the page shows only a link to itself.** The policy in a page cannot forbid frames, and GitHub Pages does not let us send the header that can.
+
+Accepted: if two of the providers lie together, the page can be wrong. `verify` asks more of them. If a computer's clock is more than 2 minutes slow, honest blocks are refused as well. The page then says that the clock may be slow.

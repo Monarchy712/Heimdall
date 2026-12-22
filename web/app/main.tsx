@@ -1,4 +1,5 @@
 import { render } from "preact";
+import { isAddress } from "viem";
 import { useEffect, useRef } from "preact/hooks";
 import { WalletBar } from "./connect.js";
 import { FixBanner, JobBanner } from "./fix-panel.js";
@@ -18,7 +19,8 @@ import { open, route, treasury, useCell } from "./store.js";
 const TITLES: Record<Route["page"], string> = { start: "See who can see", overview: "Overview", finding: "Permission", payments: "Payments", disclose: "Disclose a total", data: "About this data", total: "A disclosed total", practice: "Practice", unknown: "Page not found" };
 
 function Head({ r }: { r: Route }) {
-  const address = "address" in r ? r.address : null;
+  // Only an address: any other text from a link would stand in our own header, as if we had written it.
+  const address = "address" in r && isAddress(r.address, { strict: false }) ? r.address : null;
   const tab = (page: Route["page"], href: string, text: string) => (
     <a href={href} aria-current={r.page === page || (page === "overview" && r.page === "finding") ? "page" : undefined}>
       {text}
@@ -152,5 +154,22 @@ function App() {
 }
 const root = document.getElementById("app")!;
 root.textContent = "";
-render(<App />, root);
-resume();
+// Another site could show this page in a frame and lay its own words over our buttons. A header against that cannot be set
+// on GitHub Pages, and the policy in the page itself does not cover frames.
+if (window.top !== window.self) {
+  render(
+    <main id="main">
+      <h1>Open Heimdall in its own tab</h1>
+      <p>
+        Another site shows this page inside itself, so it could hide or cover a part of it.{" "}
+        <a href={location.href} target="_blank" rel="noopener noreferrer">
+          Open it in a new tab
+        </a>
+      </p>
+    </main>,
+    root,
+  );
+} else {
+  render(<App />, root);
+  resume();
+}

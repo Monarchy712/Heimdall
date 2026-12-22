@@ -17,7 +17,7 @@ w.block = CUT + 3;
 w.tx((x) => x.delegate("holder", "bob", "T", FOREVER)).transfer("T", "payer", "holder", "a3").tx((x) => x.operator("T", "holder", "op", 0)).tx((x) => x.observer("T", "holder", "0", "watcher")).tx((x) => x.allow("holder", "auditor", "a1"));
 w.tx((x) => x.delegate("newcomer", "carol", "T", FOREVER).operator("U", "newcomer", "op2", NEVER));
 const HEAD = w.block + 4;
-const run = (who: string, get = siteOf(w, CUT), events = [node("a", w, HEAD)], views = [node("b", w, HEAD)], show?: (v: View) => void) => load(who, get, { events, views }, show, clock(HEAD));
+const run = (who: string, get = siteOf(w, CUT), events = [node("a", w, HEAD)], views = [node("b", w, HEAD), node("c", w, HEAD)], show?: (v: View) => void) => load(who, get, { events, views }, show, clock(HEAD));
 const truth = (who: string) => exposure(reduce(w.events, HEAD), who, timeOf(HEAD), m);
 
 describe("from an address to a checked result (P5-C1)", () => {
@@ -109,8 +109,8 @@ describe("when the saved history cannot be used, nothing is shown", () => {
     await expect(run(holder, get)).rejects.toMatchObject({ code });
   });
   it("a large holder has its own file, and it must be the right one", async () => {
-    const { block, contracts, tokens, labels, events, rows } = (await siteOf(w, CUT)(bucketOf(holder))) as Bucket;
-    const own = (o: object, there = true) => async (p: string) => (p === bucketOf(holder) ? { block, holders: { [holder]: rows[holder]!.length }, rows: {}, contracts, tokens, labels, events } : p === ownFile(holder) ? (there ? { block, holder, contracts, tokens, labels, events, ...o } : null) : siteOf(w, CUT)(p));
+    const { path, block, contracts, tokens, labels, events, rows } = (await siteOf(w, CUT)(bucketOf(holder))) as Bucket;
+    const own = (o: object, there = true) => async (p: string) => (p === bucketOf(holder) ? { path, block, holders: { [holder]: rows[holder]!.length }, rows: {}, contracts, tokens, labels, events } : p === ownFile(holder) ? (there ? { block, holder, contracts, tokens, labels, events, ...o } : null) : siteOf(w, CUT)(p));
     const alone = unpack(events).length === rows[holder]!.length;
     expect(alone).toBe(true); // nobody else is in this bucket
     expect((await run(holder, own({}))).saved.report).toEqual((await run(holder)).saved.report);

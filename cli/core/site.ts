@@ -49,6 +49,8 @@ export interface Cut {
  * data/b/<digits>-<part>.json.gz. A larger one has a file of its own, data/holders/<address>.json.gz.
  */
 export interface Bucket extends Cut {
+  /** where this file belongs. Served in another place, it would say that an address has no history */
+  path: string;
   holders: Record<Addr, number>;
   /** those without a file because they are apps that never held a token (`noTreasury`) */
   idle: Addr[];
@@ -162,7 +164,8 @@ export function* siteFiles(x: HistoryIndex, asOf: Basis, labels: Labels, budget 
       const place = new Map(union.map((row, i) => [row, i]));
       const steps = (rows: number[]) => rows.map((r, i) => place.get(r)! - (i ? place.get(rows[i - 1]!)! : 0));
       const main = k ? { holders: {}, idle: [] } : { holders, idle, ...(parts.length > 1 ? { part } : {}) };
-      yield [k ? partOf(small[0]!.a, k) : path, { ...main, rows: Object.fromEntries(small.map((s) => [s.a, steps(s.rows)])), ...facts(at(union), small.map((s) => s.a)) }];
+      const here = k ? partOf(small[0]!.a, k) : path;
+      yield [here, { path: here, ...main, rows: Object.fromEntries(small.map((s) => [s.a, steps(s.rows)])), ...facts(at(union), small.map((s) => s.a)) }];
     }
   }
 }
@@ -179,6 +182,8 @@ export function metaOf(c: Cut): Meta {
 export function fromBucket(b: Bucket, holder: Addr, asOf: Basis, logs: SlimLog[] = unpack(b.events), meta: Meta = metaOf(b)): HolderFile | null {
   const steps = b.rows[holder];
   if (!steps) return null;
+  // The first one says where to begin, and each of the others goes forward. A repeated event would hide another one.
+  if (steps.some((s, k) => k > 0 && !(s > 0))) throw new Error("the packed events are damaged");
   let i = 0;
   return { format: 2, holder, asOf, meta, labels: b.labels, logs: steps.map((s) => logs[(i += s)]!) };
 }
