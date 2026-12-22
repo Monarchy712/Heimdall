@@ -84,3 +84,33 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P4-D6 ADR-011 accepted with measurements
 
 `npm test`: `Test Files 23 passed (23)`, `Tests 220 passed (220)`. `forge test`: `91 tests passed, 0 failed, 0 skipped`. **GATE 4: GO**, `docs/reports/GATE4.md`.
+
+## P5 Web app
+- [x] P5-A1 Permissions given before the first payment: shown, endable, counted apart: `cli/test/exposure.test.ts`, `cli/test/fix.test.ts`, `cli/test/verdict.test.ts` (P5-A1). 55 of 2,011 real wallets see a hidden operator, 37 of them one that can move tokens today
+- [ ] P5-A2 Snapshot gap: a value that may be older than the snapshot is named
+- [ ] P5-B1 Data job: extend, cut, build, publish
+- [ ] P5-B2 The job refuses wrong hashes, a different second list, and missing events
+- [ ] P5-B3 Keyless RPCs only
+- [ ] P5-B4 Relative paths
+- [ ] P5-B5 Secret check over the full git history
+- [ ] P5-B6 Minimal page on local main, PUSH NOW
+- [ ] P5-C1 Loader and its six hard cases
+- [ ] P5-C2 Start
+- [ ] P5-C3 Overview
+- [ ] P5-C4 Finding
+- [ ] P5-C5 About this data
+- [ ] P5-C6 Token addresses, registry mark, untrusted text
+- [ ] P5-D1 Wallet connection and its eight cases
+- [ ] P5-D2 Fix screen
+- [ ] P5-D3 Overview updates without a reload
+- [ ] P5-D4 Copy the unsigned call
+- [ ] P5-E1 Payments list and "Read amount"
+- [ ] P5-E2 Who refused
+- [ ] P5-E3 Disclose a total by date
+- [ ] P5-E4 Auditor page
+- [ ] P5-F1 Practice mode
+- [ ] P5-G1 Light, dark, phone, keyboard, contrast
+- [ ] P5-G2 Design
+- [ ] P5-G3 Privacy and content security policy
+- [ ] P5-G4 Browser tests in Chrome and Firefox, screenshots
+- [ ] P5-G5 docs/MANUAL_TEST.md

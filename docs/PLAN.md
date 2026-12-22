@@ -148,9 +148,75 @@ From the owner's brief of 22 Dec 2026, after an outside review of P3. Nothing he
 8. D2 works in a real browser engine, or the exact blocker and a proven alternative are documented.
 
 ## P5 Web app
-Connect a wallet or paste an address; plain-language findings; one-click fixes; light, dark and phone. Static, on GitHub Pages.
+From the owner's brief of 22 Dec 2026, after GATE 4. The user is a company treasurer, not a developer. Every result comes from the pure code in `cli/core`; the web code holds no second version of a rule. Live tests use a new treasury (`seed make recording`), never SHOWCASE or RECORDING_2.
 
-The 7 screens and the 6 steps, in order, are at the end of `docs/reports/GATE4.md`. Hosting, RPCs and data refresh are decided in ADR-011.
+### Part A: corrections, failing test first
+| ID | Task | Test |
+|---|---|---|
+| P5-A1 | An operator or an observer on a token the holder never held is shown and can be ended, worded "can move any X you receive later", and counted apart from operators that can move tokens today | `scan`, `fix plan`, real wallets changed; what `verify` covers is said exactly (ADR-012) |
+| P5-A2 | A value that reached the holder after the snapshot may be older than the snapshot. If it is not proven new, the page says that earlier readers appear after the next refresh, and never "only you" | an old and a new value; "cannot be checked" counts as old |
+
+### Part B: data job and first publish
+| ID | Task | Test |
+|---|---|---|
+| P5-B1 | One command, run hourly by GitHub: extend the last published history, cut the holder files, build, publish without a commit | the whole job locally |
+| P5-B2 | It refuses to publish if a hash is wrong, the second provider's list differs, or an event disappears. The old site stays | tampered data, each kind |
+| P5-B3 | Keyless RPCs only, if they are enough | the job without `.env` |
+| P5-B4 | Relative paths, so that the site works under any repository name | served under `/Heimdall/` and under another path |
+| P5-B5 | Secret check over every object in the git history | `cli/spikes/history-secrets.ts` |
+| P5-B6 | Minimal page, merged into local main, message "PUSH NOW" | |
+
+### Part C: loader and read-only screens
+| ID | Task |
+|---|---|
+| P5-C1 | Loader: holder file, new events, fallback provider, live check of each finding on screen. Handles: no holder file, mixed-case address, contract, very large wallet, old data, every provider failing. A wallet missing from the snapshot still shows permissions given since, on any known token |
+| P5-C2 | Start: paste an address, connect a wallet, or the demo treasury |
+| P5-C3 | Overview: headline about action; can move; can read new payments (standing permissions only); can read only past amounts (history, not a task); totals disclosed and values that may belong to others |
+| P5-C4 | Finding: what, why, the proving transaction, what helps |
+| P5-C5 | About this data. The page never shows PASS |
+| P5-C6 | Token addresses next to symbols, tokens from Zama's registry marked, labels and symbols treated as untrusted text |
+
+### Part D: wallet and fixes
+| ID | Task |
+|---|---|
+| P5-D1 | EIP-6963 wallets, switch to chain 97. Wrong account, wrong chain, account changed halfway, rejected, pending, dropped, reverted, reloaded while waiting |
+| P5-D2 | Fix: plain English, one click, progress, "Ended, confirmed by ..." or NOT CONFIRMED, and what the account can still do. Every guard of `cli/core/fix.ts` |
+| P5-D3 | The overview updates without a reload |
+| P5-D4 | The unsigned call can be copied for a multisig. No product is named unless tested |
+
+### Part E: payments and disclosure
+| ID | Task |
+|---|---|
+| P5-E1 | Payments list, "encrypted" instead of an amount, "Read amount" as the holder or as a delegate |
+| P5-E2 | A refusal says who refused: the SDK's check of the ACL, or the relayer. Decrypted amounts live in memory only |
+| P5-E3 | Payment selection moves into `cli/core`. Disclose a total by date; payments the auditor may know are refused, and the period since its access ended is offered |
+| P5-E4 | Auditor page from a link with public data only. Only disclosure contracts known by address |
+
+### Part F: practice mode, if small
+P5-F1: the visitor gives an address that nobody controls a permission on a testnet token, sees it found, and ends it.
+
+### Part G: quality
+| ID | Task |
+|---|---|
+| P5-G1 | Light, dark, phone; keyboard, focus, contrast, names for screen readers; never colour alone |
+| P5-G2 | Calm and specific design, no jargon on the first screen, no logos that suggest endorsement |
+| P5-G3 | No analytics or outside files, SDK telemetry off, a content security policy with only the needed hosts; the page says who can see which address is looked up |
+| P5-G4 | Browser tests in Chrome and Firefox for every screen and every error in C1, D1 and E2, plus the live flow; screenshots of every screen |
+| P5-G5 | `docs/MANUAL_TEST.md`: at most 15 steps with a real MetaMask |
+
+If late, cut in this order: practice mode, visual polish, multisig copy. **Never cut:** the live revoke, the refusal, the honest data messages.
+
+**GATE 5**, GO only if all hold:
+1. A1 and A2 are fixed, with tests and the number of real wallets changed;
+2. the page gives the CLI's scan hash for the 8 known addresses at the same block;
+3. in a real browser engine: a delegate reads, the holder ends its access, the delegate is refused, the overview updates;
+4. a total is disclosed and read through the auditor page, and a single payment is refused;
+5. every error in C1 and D1 has a passing test and a clear message;
+6. the data job runs from start to finish locally, and refuses tampered data;
+7. no secret in the build or in the full git history;
+8. no screen claims more than was checked.
+
+Listed apart as NOT YET PROVEN, because they need a push or a real wallet: the public site, the scheduled job on GitHub, MetaMask.
 
 ## P6 Audit
 Full audit, clean-clone reproduction, every acceptance criterion in SPEC.md re-run. Freeze on 10 Jan.

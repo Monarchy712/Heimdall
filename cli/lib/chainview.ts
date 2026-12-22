@@ -1,4 +1,4 @@
-import { concat, decodeFunctionResult, encodeAbiParameters, encodeFunctionData, parseAbi, type Abi } from "viem";
+import { concat, decodeFunctionResult, encodeAbiParameters, encodeFunctionData, hexToBytes, parseAbi, type Abi } from "viem";
 import { low, type Addr } from "../core/events.js";
 import type { ChainView, DelegationKey, HandleQuestion, OperatorQuestion } from "../core/verify.js";
 import { ACL_ABI, OBSERVER_ABI, TOKEN_ABI, TOKEN_ABI_V1, TOKEN_ABI_V2, UNLIMITED } from "./abi.js";
@@ -32,7 +32,7 @@ export function matrixCall(handles: Hex[], accounts: Addr[]): Hex {
 }
 /** Bit k of the answer, after the leading 0x01 byte. */
 export function matrixBits(answer: Hex, bits: number): (k: number) => boolean {
-  const b = Buffer.from(answer.slice(2), "hex");
+  const b = hexToBytes(answer);
   if (b[0] !== 1 || b.length !== 1 + Math.ceil(bits / 8)) throw new Error(`unexpected matrix answer of ${b.length} bytes for ${bits} bits`);
   return (k) => (b[1 + (k >> 3)]! & (0x80 >> (k & 7))) !== 0;
 }
@@ -43,7 +43,7 @@ export function matrixBits(answer: Hex, bits: number): (k: number) => boolean {
  */
 export function chainView(rpc: Rpc, { concurrency = 8, maxPairs = MAX_PAIRS } = {}): ChainView & { calls: () => number } {
   let calls = 0;
-  const many = async (block: number, qs: { to: Addr; abi: Abi | readonly unknown[]; functionName: string; args: readonly unknown[] }[]): Promise<unknown[]> => {
+  const many = async (block: number, qs: { to: Addr; abi: Abi | readonly unknown[]; functionName: string; args: readonly unknown[] }[], silent = false): Promise<unknown[]> => {
     const chunks: (typeof qs)[] = [];
     for (let i = 0; i < qs.length; i += 150) chunks.push(qs.slice(i, i + 150));
     const parts = await pool(chunks, concurrency, async (c) => {
@@ -52,6 +52,7 @@ export function chainView(rpc: Rpc, { concurrency = 8, maxPairs = MAX_PAIRS } = 
       const r = decodeFunctionResult({ abi: MULTICALL_ABI, functionName: "aggregate3", data: await retry(() => rpc.call(MULTICALL3, data, BigInt(block))) });
       return r.map((x, i) => {
         const q = c[i]!;
+        if ((!x.success || x.returnData === "0x") && silent) return null;
         if (!x.success || x.returnData === "0x") throw new Error(`${q.functionName} failed on ${q.to} at block ${block}`);
         return decodeFunctionResult({ abi: q.abi as Abi, functionName: q.functionName, data: x.returnData }) as unknown;
       });
@@ -90,11 +91,11 @@ export function chainView(rpc: Rpc, { concurrency = 8, maxPairs = MAX_PAIRS } = 
     handleDelegated: async (block, qs: HandleQuestion[]) => (await many(block, qs.map((q) => ({ to: acl, abi: ACL_ABI, functionName: "isHandleDelegatedForUserDecryption", args: [q.delegator, q.delegate, q.contract, q.handle] })))) as boolean[],
     denied: async (block, accounts) => (await many(block, accounts.map((a) => ({ to: acl, abi: ACL_ABI, functionName: "isAccountDenied", args: [a] })))) as boolean[],
     async operator(block, qs: OperatorQuestion[]) {
-      const r = await many(block, qs.map((q) => ({ to: q.token, abi: q.layout === 1 ? TOKEN_ABI_V1 : TOKEN_ABI_V2, functionName: "isOperator", args: [q.holder, q.operator] })));
-      return r.map((x) => (Array.isArray(x) ? { active: x[0] as boolean, limit: x[0] && x[1] !== UNLIMITED ? low(x[1] as Hex) : null } : { active: x as boolean, limit: null }));
+      const r = await many(block, qs.map((q) => ({ to: q.token, abi: q.layout === 1 ? TOKEN_ABI_V1 : TOKEN_ABI_V2, functionName: "isOperator", args: [q.holder, q.operator] })), true);
+      return r.map((x) => (x === null ? null : Array.isArray(x) ? { active: x[0] as boolean, limit: x[0] && x[1] !== UNLIMITED ? low(x[1] as Hex) : null } : { active: x as boolean, limit: null }));
     },
     balance: async (block, qs) => ((await many(block, qs.map((q) => ({ to: q.token, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [q.holder] })))) as Hex[]).map(low),
-    observer: async (block, qs) => ((await many(block, qs.map((q) => ({ to: q.token, abi: OBSERVER_ABI, functionName: "observer", args: [q.account] })))) as Hex[]).map(low),
+    observer: async (block, qs) => ((await many(block, qs.map((q) => ({ to: q.token, abi: OBSERVER_ABI, functionName: "observer", args: [q.account] })), true)) as (Hex | null)[]).map((x) => x && low(x)),
     async isContract(block, accounts) {
       calls += accounts.length;
       const code = await pool(accounts, 60, (a) => retry(() => rpc.getCode(a, BigInt(block))));

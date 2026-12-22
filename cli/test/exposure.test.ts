@@ -42,7 +42,8 @@ describe("exposure map", () => {
     expect(by[up("limited")]).toMatch(/^Can move up to an encrypted limit of your T until 2033/);
     expect(by[up("limited")]).not.toMatch(/any amount/);
     expect(Object.keys(by)).toHaveLength(3);
-    expect(x.notCounted).toMatchObject({ expiredOperators: 1, operatorsOnTokensNeverHeld: 1 });
+    expect(x.notCounted).toMatchObject({ expiredOperators: 1 });
+    expect(x.canMoveLater.map((m) => m.account)).toEqual([up("spam")]);
   });
 
   it("expects an operator to read its own limit, and nobody else's (P3-C2)", () => {
@@ -140,7 +141,7 @@ describe("exposure map", () => {
   it("A3: an account that reads only app values is never said to read your transfers or balances", () => {
     const x = map(new World().transfer("T", "payer", "holder", "a1").tx((w) => w.allow("engine", "engine", "v").allow("app", "app", "v").allow("app", "holder", "v")));
     expect(x.summary).toMatchObject({ canReadPayments: 0, canReadCurrentBalance: 0, canReadOnlyAppValues: 1 });
-    expect(x.summary.conclusion).toBe("1 account needs review: 1 can read only values that apps made for you, none of your transfers or balances.");
+    expect(x.summary.conclusion).toBe("1 account needs review: 1 can read only values that apps made for you, none of them known to be a transfer or a balance.");
   });
 
   it("A3: counts transfers and balances, the current balance and app values apart", () => {
@@ -157,7 +158,7 @@ describe("exposure map", () => {
     expect(x.delegates.find((d) => d.account === up("bob"))!.currentBalanceOf).toEqual(["T"]);
     expect(x.summary).toMatchObject({ needReview: 6, canMove: 1, canReadPayments: 3, canReadCurrentBalance: 2, canReadOnlyAppValues: 1, canReadNothingYet: 1 });
     expect(x.summary.conclusion).toBe(
-      "6 accounts need review: 1 can move your tokens, 3 can read some of your transfers or balances (2 of them a current balance), 1 can read only values that apps made for you, none of your transfers or balances, 1 can read nothing yet but has standing permission.",
+      "6 accounts need review: 1 can move your tokens, 3 can read some of your transfers or balances (2 of them a current balance), 1 can read only values that apps made for you, none of them known to be a transfer or a balance, 1 can read nothing yet but has standing permission.",
     );
   });
 
@@ -257,5 +258,75 @@ describe("totals disclosed with ScopedDisclosure (P4-C8)", () => {
   it("trusts exactly the contracts that this project deployed", () => {
     const d = JSON.parse(readFileSync("data/deployments.json", "utf8")) as Record<string, { address: string }>;
     expect([...CHAIN.disclosureContracts].sort()).toEqual(Object.entries(d).filter(([k]) => k.startsWith("ScopedDisclosure")).map(([, v]) => v.address).sort());
+  });
+});
+
+describe("permissions given before the first payment, or on a token that hides its payments (P5-A1)", () => {
+  const NEVER = 2 ** 48 - 1;
+  const setOperator = (token: string, who: string, limit: string | null = null) => new World().tx((w) => w.operator(token, "holder", who, NEVER, limit));
+
+  it("shows an operator on a token that never reached the holder, in its own words and its own count", () => {
+    const x = map(setOperator("T", "op"));
+    expect(x.canMove).toEqual([]);
+    expect(x.canMoveLater).toEqual([expect.objectContaining({ account: up("op"), token: "T", tokenAddress: up("T"), until: "no expiry", reason: "Can move any T you receive later, with no expiry." })]);
+    expect(x.summary).toMatchObject({ needReview: 1, canMove: 0, canMoveLater: 1 });
+    expect(x.summary.conclusion).toBe("You hold no confidential token that we know of. 1 account needs review: 1 can move tokens you receive later.");
+    const limited = map(setOperator("T", "op", "cap")).canMoveLater[0]!;
+    expect(limited.reason).toBe("Can move T you receive later, up to an encrypted limit, with no expiry.");
+    expect(limited.reason).not.toMatch(/any/);
+  });
+
+  it("counts it apart from an operator that can move tokens today, and drops it when it is over", () => {
+    const w = setOperator("L", "later").transfer("T", "payer", "holder", "a1").tx((x) => x.operator("T", "holder", "now", NEVER));
+    const x = map(w, ["T", "L"], ["T", "L"]);
+    expect(x.summary).toMatchObject({ needReview: 2, canMove: 1, canMoveLater: 1 });
+    expect(x.summary.conclusion).toBe("2 accounts need review: 1 can move your tokens, 1 can move tokens you receive later.");
+    expect(map(w.tx((y) => y.operator("L", "holder", "later", 0)), ["T", "L"], ["T", "L"]).canMoveLater).toEqual([]);
+  });
+
+  it("the first payment makes it an operator that can move tokens today", () => {
+    const x = map(setOperator("T", "op").transfer("T", "payer", "holder", "a1"));
+    expect(x.canMoveLater).toEqual([]);
+    expect(x.canMove.map((m) => m.reason)).toEqual(["Can move any amount of your T, with no expiry."]);
+  });
+
+  it("shows an observer set before any token arrives, and one set after the last payment", () => {
+    const early = map(new World().tx((w) => w.observer("T", "holder", "0", "watcher")));
+    expect(early.observers).toEqual([expect.objectContaining({ account: up("watcher"), token: "T", later: true, reason: "Will read every T payment and balance you receive later, as your observer." })]);
+    expect(early.summary).toMatchObject({ needReview: 1, willRead: 1 });
+    expect(early.summary.conclusion).toBe("You hold no confidential token that we know of. 1 account needs review: 1 will read every new payment, as your observer.");
+    const after = map(new World().transfer("T", "payer", "holder", "a1").tx((w) => w.observer("T", "holder", "0", "watcher")));
+    expect(after.observers).toEqual([expect.objectContaining({ account: up("watcher"), later: false, reason: "Reads every new T payment and balance of yours, as your observer." })]);
+    expect(after.summary).toMatchObject({ needReview: 1, canReadPayments: 0, willRead: 1 });
+  });
+
+  // Three real tokens called ACME: the payment event names the holder, but the token opens only the balance to it.
+  const hidden = () => new World().tx((w) => w.allow("T", "T", "b1").allow("T", "holder", "b1").allow("T", "T", "a1").transferEvent("T", "payer", "holder", "a1"));
+  it("a token that hides the payment amount from the holder is still a token the holder has", () => {
+    const x = map(hidden().tx((w) => w.operator("T", "holder", "op", NEVER)).tx((w) => w.allow("T", "spy", "b1")));
+    expect(x.tokens).toEqual([expect.objectContaining({ token: up("T"), amounts: 0, balances: 1 })]);
+    expect(x.canMove.map((m) => m.account)).toEqual([up("op")]);
+    expect(x.canMoveLater).toEqual([]);
+    expect(x.notCounted.transfersTheHolderCannotRead).toBe(1);
+    expect(x.summary).toMatchObject({ canReadPayments: 1, canReadCurrentBalance: 1, canReadOnlyAppValues: 0 });
+  });
+
+  it("a token that gives values without any payment event: its operator counts, and the text says what is not known", () => {
+    const x = map(new World().tx((w) => w.allow("T", "T", "v").allow("T", "holder", "v")).tx((w) => w.operator("T", "holder", "op", NEVER)));
+    expect(x.canMoveLater).toEqual([]);
+    expect(x.canMove.map((m) => m.reason)).toEqual(["Can move any amount of your T, with no expiry. This token reports no payments to you, so we cannot tell whether you hold any now."]);
+    expect(x.summary.canMove).toBe(1);
+  });
+
+  it("a contract that only names the holder in an event never becomes a token the holder has", () => {
+    const x = map(new World().tx((w) => w.transferEvent("fake", "payer", "holder", "real").operator("fake", "holder", "spy", NEVER)), ["T", "fake"], ["T", "fake"]);
+    expect(x.tokens).toEqual([]);
+    expect(x.canMove).toEqual([]);
+    expect(x.canMoveLater.map((m) => m.account)).toEqual([up("spy")]);
+  });
+
+  it("values from an app are not called free of balances, only not known to be one", () => {
+    const x = map(new World().transfer("T", "payer", "holder", "a1").tx((w) => w.allow("app", "app", "v").allow("app", "holder", "v").allow("app", "spy", "v")));
+    expect(x.summary.conclusion).toContain("1 can read only values that apps made for you, none of them known to be a transfer or a balance");
   });
 });

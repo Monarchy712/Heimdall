@@ -15,6 +15,7 @@ Sources: the project brief and `docs/research/DECISION.MD` (which calls the proj
 | Type | Source | Can it be undone? |
 |---|---|---|
 | Operator | `OperatorSet` on the token | Yes: `setOperator` with an expiry of 0 |
+| Operator or observer on a token the holder never had | the same events | Yes. Shown as "can move any X you receive later" and counted apart (ADR-012) |
 | Delegation for one contract | ACL `DelegatedForUserDecryption` | Yes: revoke |
 | Wildcard delegation | same event, contract `0xFFfF…FFfF` | Yes: revoke |
 | Token-level reader | a delegation made **by the token contract** (ADR-006). Its own section, shown even when empty | Only by the token owner |

@@ -66,10 +66,11 @@ const ROLE: Record<Reader["roles"][number], string> = {
 export function waysOf(e: Exposure): Way[] {
   const out: Way[] = [];
   for (const m of e.canMove) out.push({ key: operatorKey(m.tokenAddress, m.account), account: m.account, text: `move your ${m.token} as your operator, ${m.limit ? "up to an encrypted limit, " : ""}${when(m.until)}` });
+  for (const m of e.canMoveLater) out.push({ key: operatorKey(m.tokenAddress, m.account), account: m.account, text: `move ${m.limit ? "" : "any "}${m.token} you receive later, ${m.limit ? "up to an encrypted limit, " : ""}as your operator ${when(m.until)}` });
   for (const d of e.delegates) out.push({ key: delegationKey(d), account: d.account, text: `decrypt everything you can read on ${d.scope}, new payments included, as your delegate ${when(d.until)} (${values(d.count)} so far)` });
   for (const t of e.tokenLevelReaders) for (const d of t.readers) out.push({ key: delegationKey(d), account: d.account, text: `read every amount in ${t.symbol}, new payments included, because the token lets it` });
   for (const d of e.delegatesOfOthers) out.push({ key: delegationKey(d), account: d.account, text: `read ${values(d.count)} of yours, because ${d.delegator} can and lets it` });
-  for (const t of e.tokens) if (t.observer) out.push({ key: observerKey(t.token, t.observer), account: t.observer, text: `read every new ${t.symbol} payment and balance of yours, as your observer` });
+  for (const o of e.observers) out.push({ key: observerKey(o.tokenAddress, o.account), account: o.account, text: `read every ${o.later ? "" : "new "}${o.token} payment and balance ${o.later ? "you receive later" : "of yours"}, as your observer` });
   for (const r of e.permanentAccess) {
     // Expected access is access all the same: whoever asks what an account can still do must see it.
     if (some(r.expected)) out.push({ key: `expected|${r.account}`, account: r.account, text: `read ${values(r.expected)} for good, as ${r.roles.map((x) => ROLE[x]).join(" and ")}` });
@@ -108,13 +109,14 @@ export function fixPlan(e: Exposure): Plan {
   const findings: Finding[] = [];
   const add = (key: string, f: Omit<Finding, "id" | "stillAfter">) => findings.push({ id: idOf(`${e.holder}|${key}`), ...f, stillAfter: f.account === "everyone" ? [] : still(ways, f.account, key) });
 
-  for (const m of e.canMove)
+  const nothingYet = (token: string) => `You have never received ${token}, as far as this history shows. Any contract can say this about your address, so if you do not know this token, nothing of yours is in it.`;
+  for (const m of [...e.canMove, ...e.canMoveLater])
     add(operatorKey(m.tokenAddress, m.account), {
       group: "you can end this",
       account: m.account,
       kind: m.kind,
       what: m.reason,
-      helps: ["Ending this stops new transfers at once. Tokens it already moved stay moved."],
+      helps: e.canMoveLater.includes(m) ? ["Ending this now means that it can never move what you receive.", nothingYet(m.token)] : ["Ending this stops new transfers at once. Tokens it already moved stay moved."],
       call: endOperator({ token: m.tokenAddress, symbol: m.token, operator: m.account, layout: m.layout }),
     });
   for (const d of e.delegates)
@@ -126,16 +128,15 @@ export function fixPlan(e: Exposure): Plan {
       helps: [`Ending this protects new payments. ${KNOWN}`, "If it still needs numbers: end this first, then disclose the total of payments made after that. A total that contains older payments does not protect them."],
       call: endDelegation({ delegate: d.account, contract: d.contract, scope: d.scope }),
     });
-  for (const t of e.tokens)
-    if (t.observer)
-      add(observerKey(t.token, t.observer), {
-        group: "you can end this",
-        account: t.observer,
-        kind: e.permanentAccess.find((r) => r.account === t.observer)?.kind ?? "wallet",
-        what: `It is your observer on ${t.symbol}: every new payment and balance is opened to it, for good.`,
-        helps: ["Removing it protects new payments. It keeps access to everything it was given until then."],
-        call: endObserver({ token: t.token, symbol: t.symbol, holder: e.holder, observer: t.observer }),
-      });
+  for (const o of e.observers)
+    add(observerKey(o.tokenAddress, o.account), {
+      group: "you can end this",
+      account: o.account,
+      kind: o.kind,
+      what: o.reason,
+      helps: o.later ? ["Removing it now means that it never gets access to anything.", nothingYet(o.token)] : ["Each new payment and balance is opened to it for good.", "Removing it protects new payments. It keeps access to everything it was given until then."],
+      call: endObserver({ token: o.tokenAddress, symbol: o.token, holder: e.holder, observer: o.account }),
+    });
   for (const t of e.tokenLevelReaders)
     for (const d of t.readers)
       add(delegationKey(d), {

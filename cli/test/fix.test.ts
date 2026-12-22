@@ -46,6 +46,26 @@ describe("fix plan: what can be ended (C2)", () => {
   });
 });
 
+describe("fix plan: permissions given before the first payment (P5-A1)", () => {
+  it("ends an operator on a token that never arrived, and says that anyone can claim such a thing", () => {
+    const w = new World().tx((x) => x.operator("T", "holder", "op", NEVER));
+    expect(plan(w).conclusion).toMatch(/^1 finding: 1 you can end\./);
+    const [f] = of(w, "op");
+    expect(f).toMatchObject({ group: "you can end this", what: "Can move any T you receive later, with no expiry.", stillAfter: [], call: { to: up("T") } });
+    expect(f!.helps.join(" ")).toMatch(/Any contract can say this about your address/);
+    expect(decodeFunctionData({ abi: TOKEN_ABI_V1, data: f!.call!.data })).toEqual({ functionName: "setOperator", args: [up("op"), 0] });
+  });
+  it("ends an observer set before any token arrived", () => {
+    const [f] = of(new World().tx((x) => x.observer("T", "holder", "0", "watcher")), "watcher");
+    expect(f).toMatchObject({ group: "you can end this", call: { to: up("T") } });
+    expect(f!.what).toBe("Will read every T payment and balance you receive later, as your observer.");
+  });
+  it("lists an early permission among what an account can still do", () => {
+    const w = paid().tx((x) => x.operator("L", "holder", "op", NEVER)).tx((x) => x.operator("T", "holder", "op", NEVER));
+    expect(of(w, "op").find((f) => f.call!.to === up("T"))!.stillAfter).toEqual(["move any L you receive later, as your operator with no expiry"]);
+  });
+});
+
 describe("fix plan: what the holder cannot end (C2)", () => {
   it.each([
     ["a token-level reader", "tokenwide", (w: World) => w.tx((x) => x.delegate("T", "tokenwide", "*", FOREVER)), "only someone else can", /Only the owner of T can end this/],

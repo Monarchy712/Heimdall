@@ -61,6 +61,17 @@ export interface Mover {
   reason: string;
   set: { block: number; tx: Hex };
 }
+/** Someone the holder let watch one token (OpenZeppelin's ERC7984ObserverAccess). */
+export interface Observer {
+  account: Addr;
+  kind: Kind;
+  token: string;
+  tokenAddress: Addr;
+  /** true if the token has never reached the holder */
+  later: boolean;
+  reason: string;
+  set: { block: number; tx: Hex };
+}
 export interface Delegate {
   delegator: Addr;
   account: Addr;
@@ -80,6 +91,9 @@ export interface Exposure {
   holder: Addr;
   tokens: { token: Addr; symbol: string; amounts: number; balances: number; observer: Addr | null }[];
   canMove: Mover[];
+  /** active operators on tokens that have never reached the holder: nothing to move yet, everything as soon as there is */
+  canMoveLater: Mover[];
+  observers: Observer[];
   delegates: Delegate[];
   /** ADR-006: always one entry per token, with an empty list when the token has set no reader */
   tokenLevelReaders: { token: Addr; symbol: string; readers: Delegate[] }[];
@@ -91,7 +105,6 @@ export interface Exposure {
   notCounted: {
     expiredOperators: number;
     endedDelegations: number;
-    operatorsOnTokensNeverHeld: number;
     transfersWithAmountsUnknownToTheAcl: number;
     transfersTheHolderCannotRead: number;
   };
@@ -101,6 +114,8 @@ export interface Exposure {
 export interface Summary {
   needReview: number;
   canMove: number;
+  /** can move only tokens that never reached the holder so far. An account can be in both */
+  canMoveLater: number;
   /** can read at least one transfer amount or balance, old or current */
   canReadPayments: number;
   /** of those, how many can read a balance that is still current */
@@ -109,6 +124,8 @@ export interface Summary {
   canReadOnlyAppValues: number;
   /** a delegate with nothing to read so far */
   canReadNothingYet: number;
+  /** the holder's observers that have read nothing yet: they get every new payment */
+  willRead: number;
   expectedAccounts: number;
   publicValues: Count;
   /**
@@ -163,13 +180,15 @@ export function ownValues(s: State, holder: Addr, contracts: ReadonlySet<Addr>) 
   let unknown = 0;
   let unreadable = 0;
   for (const t of s.transfers.get(holder) ?? []) {
+    // Some tokens open the new balance to the holder, but not the amount. Only the token's own values are looked up by
+    // this key, so an event from any other contract changes nothing. Checked against 42 real balances (P5-A1).
+    inTx.add(`${t.token}|${t.pos.hash}`);
     const g = s.grants.get(t.amount)?.get(holder);
     if (!g || g.caller !== t.token) {
       if (s.grants.has(t.amount)) unreadable++;
       else unknown++;
       continue;
     }
-    inTx.add(`${t.token}|${t.pos.hash}`);
     const o = own.get(t.amount) ?? { token: t.token, type: "amounts" as const, parties: new Set<Addr>(), transfers: [] };
     o.parties.add(t.from).add(t.to);
     o.transfers!.push(t);
@@ -218,18 +237,30 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   const observerNow = (t: Addr, a: Addr) => s.observers.find((o) => o.token === t && o.account === a && !o.to)?.observer ?? null;
 
   // Who can move the tokens
+  // A token that gave the holder a value may hold tokens for it, also when it reports no payment.
+  const gave = new Set([...(s.handlesOf.get(holder) ?? [])].filter((h) => !own.get(h)?.limit).map((h) => s.grants.get(h)!.get(holder)!.caller));
   const canMove: Mover[] = [];
+  const canMoveLater: Mover[] = [];
   let expiredOperators = 0;
-  let neverHeld = 0;
   for (const o of s.operators.values()) {
     if (o.holder !== holder || o.operator === holder) continue;
-    if (o.until < timestamp) expiredOperators++;
-    else if (!held.has(o.token)) neverHeld++;
-    else {
-      const t = until(o.until);
-      const amount = o.limit ? `up to an encrypted limit of your ${sym(o.token)}` : `any amount of your ${sym(o.token)}`;
-      canMove.push({ account: show(o.operator), kind: kind(o.operator), token: sym(o.token), tokenAddress: show(o.token), layout: o.layout, level: "REVIEW", until: t, limit: o.limit, reason: `Can move ${amount}${t === "no expiry" ? ", with no expiry" : ` until ${t}`}.`, set: at(o.pos) });
+    if (o.until < timestamp) {
+      expiredOperators++;
+      continue;
     }
+    const t = until(o.until);
+    const when = t === "no expiry" ? ", with no expiry" : ` until ${t}`;
+    const later = !held.has(o.token) && !gave.has(o.token);
+    const reason = later
+      ? `Can move ${o.limit ? "" : "any "}${sym(o.token)} you receive later${o.limit ? ", up to an encrypted limit" : ""}${o.limit && t !== "no expiry" ? "," : ""}${when}.`
+      : `Can move ${o.limit ? "up to an encrypted limit" : "any amount"} of your ${sym(o.token)}${when}.${held.has(o.token) ? "" : " This token reports no payments to you, so we cannot tell whether you hold any now."}`;
+    (later ? canMoveLater : canMove).push({ account: show(o.operator), kind: kind(o.operator), token: sym(o.token), tokenAddress: show(o.token), layout: o.layout, level: "REVIEW", until: t, limit: o.limit, reason, set: at(o.pos) });
+  }
+  const observers: Observer[] = [];
+  for (const w of s.observers) {
+    if (w.account !== holder || w.to || w.observer === holder) continue;
+    const later = !held.has(w.token);
+    observers.push({ account: show(w.observer), kind: kind(w.observer), token: sym(w.token), tokenAddress: show(w.token), later, reason: later ? `Will read every ${sym(w.token)} payment and balance you receive later, as your observer.` : `Reads every new ${sym(w.token)} payment and balance of yours, as your observer.`, set: at(w.from) });
   }
 
   // Who can read through a delegation (ADR-004): of the holder, of the token contract, or of any other reader
@@ -400,9 +431,11 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   }
 
   const sortD = (x: Delegate, y: Delegate) => (x.account < y.account ? -1 : x.account > y.account ? 1 : x.scope < y.scope ? -1 : 1);
-  canMove.sort((x, y) => (x.account < y.account ? -1 : x.account > y.account ? 1 : x.token < y.token ? -1 : 1));
+  for (const list of [canMove, canMoveLater, observers]) list.sort((x, y) => (x.account < y.account ? -1 : x.account > y.account ? 1 : x.token < y.token ? -1 : 1));
   const tokenLevelReaders = tokens.map((t) => ({ token: show(t), symbol: sym(t), readers: byToken.get(t)!.sort(sortD) }));
   const move = new Set(canMove.map((m) => m.account));
+  const later = new Set(canMoveLater.map((m) => m.account));
+  const watch = new Set(observers.map((o) => o.account));
   const reads = [
     ...[...delegates, ...viaOthers, ...tokenLevelReaders.flatMap((t) => t.readers)].map((d) => ({ account: d.account, count: d.count, current: d.currentBalanceOf.length > 0 })),
     ...permanentAccess.filter((r) => r.level === "REVIEW").map((r) => ({ account: r.account, count: r.review, current: r.currentBalanceOf.length > 0 })),
@@ -412,12 +445,14 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
   const appOnly = [...who((r) => r.count.appValues > 0)].filter((a) => !payments.has(a));
   const nothing = [...who(() => true)].filter((a) => !payments.has(a) && !appOnly.includes(a));
   const counts: Summary = {
-    needReview: new Set([...move, ...who(() => true)]).size,
+    needReview: new Set([...move, ...later, ...watch, ...who(() => true)]).size,
     canMove: move.size,
+    canMoveLater: later.size,
     canReadPayments: payments.size,
     canReadCurrentBalance: who((r) => r.current).size,
     canReadOnlyAppValues: appOnly.length,
     canReadNothingYet: nothing.length,
+    willRead: [...watch].filter((a) => !payments.has(a)).length,
     expectedAccounts: permanentAccess.filter((r) => r.level === "EXPECTED").length,
     publicValues: pub,
     sharedValues: {
@@ -431,13 +466,15 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     holder: show(holder),
     tokens: tokens.map((t) => ({ token: show(t), symbol: sym(t), amounts: held.get(t)!.amounts, balances: held.get(t)!.balances, observer: observerNow(t, holder) && show(observerNow(t, holder)!) })),
     canMove,
+    canMoveLater,
+    observers,
     delegates: delegates.sort(sortD),
     tokenLevelReaders,
     delegatesOfOthers: viaOthers.sort(sortD),
     permanentAccess,
     public: { count: pub, reasons: [...pubReasons.values()].sort((x, y) => (x.text < y.text ? -1 : 1)) },
     apps: [...new Set([...apps.keys(), ...shared.keys()])].map((a) => ({ app: show(a), kind: kind(a), yours: apps.get(a) ?? 0, shared: shared.get(a) ?? 0 })).sort((x, y) => y.yours + y.shared - x.yours - x.shared || (x.app < y.app ? -1 : 1)),
-    notCounted: { expiredOperators, endedDelegations, operatorsOnTokensNeverHeld: neverHeld, transfersWithAmountsUnknownToTheAcl: unknown, transfersTheHolderCannotRead: unreadable },
+    notCounted: { expiredOperators, endedDelegations, transfersWithAmountsUnknownToTheAcl: unknown, transfersTheHolderCannotRead: unreadable },
     summary: { ...counts, conclusion: conclusion(counts, tokens.length > 0) },
   };
 }
@@ -460,6 +497,7 @@ export function conclusion(c: Summary, hasTokens: boolean): string {
   const p = c.publicValues;
   const kinds = [p.amounts ? plural(p.amounts, "transfer amount") : "", p.balances ? plural(p.balances, "balance") : "", p.appValues ? plural(p.appValues, "app value") : ""].filter(Boolean);
   const others = sharedText(c.sharedValues);
+  const none = hasTokens || c.canMove || c.canReadPayments ? "" : "You hold no confidential token that we know of. ";
   if (!hasTokens && !c.needReview) return others ? `No transfer or balance on this chain is known to be yours.${others}` : "This address has no confidential token history on this chain.";
   const t = c.totalsDisclosed;
   const told = t.totals ? ` You disclosed ${plural(t.totals, "total")} to ${plural(t.auditors.length, "auditor")}.` : "";
@@ -468,9 +506,11 @@ export function conclusion(c: Summary, hasTokens: boolean): string {
   if (!c.needReview) return `Nothing needs review: only you, each token for its own values, the other side of each transfer and the apps you used have access.${open}`;
   const parts = [
     c.canMove ? `${c.canMove} can move your tokens` : "",
+    c.canMoveLater ? `${c.canMoveLater} can move tokens you receive later` : "",
     c.canReadPayments ? `${c.canReadPayments} can read some of your transfers or balances${c.canReadCurrentBalance ? ` (${c.canReadCurrentBalance} of them a current balance)` : ""}` : "",
-    c.canReadOnlyAppValues ? `${c.canReadOnlyAppValues} can read only values that apps made for you, none of your transfers or balances` : "",
+    c.canReadOnlyAppValues ? `${c.canReadOnlyAppValues} can read only values that apps made for you, none of them known to be a transfer or a balance` : "",
     c.canReadNothingYet ? `${c.canReadNothingYet} can read nothing yet but has standing permission` : "",
+    c.willRead ? `${c.willRead} will read every new payment, as your observer` : "",
   ].filter(Boolean);
-  return `${plural(c.needReview, "account needs", "accounts need")} review: ${parts.join(", ")}.${open}`;
+  return `${none}${plural(c.needReview, "account needs", "accounts need")} review: ${parts.join(", ")}.${open}`;
 }

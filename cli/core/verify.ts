@@ -30,9 +30,10 @@ export interface ChainView {
   delegationExpiry(block: number, q: DelegationKey[]): Promise<bigint[]>;
   handleDelegated(block: number, q: HandleQuestion[]): Promise<boolean[]>;
   denied(block: number, accounts: Addr[]): Promise<boolean[]>;
-  operator(block: number, q: OperatorQuestion[]): Promise<{ active: boolean; limit: Hex | null }[]>;
+  /** null where the contract does not answer: any contract can emit a token's events without being one */
+  operator(block: number, q: OperatorQuestion[]): Promise<({ active: boolean; limit: Hex | null } | null)[]>;
   balance(block: number, q: { token: Addr; holder: Addr }[]): Promise<Hex[]>;
-  observer(block: number, q: { token: Addr; account: Addr }[]): Promise<Addr[]>;
+  observer(block: number, q: { token: Addr; account: Addr }[]): Promise<(Addr | null)[]>;
   isContract(block: number, accounts: Addr[]): Promise<boolean[]>;
 }
 
@@ -81,6 +82,31 @@ const ANY = low(WILDCARD);
 export const strangers = (n: number): Addr[] => Array.from({ length: n }, (_, i) => `0x${keccak256(stringToBytes(`heimdall never granted ${i}`)).slice(26)}` as Addr);
 /** A fixed, spread-out sample: the first `n` by hash. */
 const sample = <T extends string>(xs: Iterable<T>, n: number): T[] => [...xs].map((x) => [keccak256(stringToBytes(x)), x] as const).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, n).map((x) => x[1]);
+
+/**
+ * The tokens `verify` asks about: those the holder has, and those it never had but gave someone a permission on. `scan`
+ * shows both kinds (P5-A1).
+ */
+export function tokensOf(s: State, holder: Addr, contracts: ReadonlySet<Addr>): { held: Addr[]; early: Addr[] } {
+  const held = heldIn(s, holder, contracts);
+  const early = new Set<Addr>([...s.operators.values()].filter((o) => o.holder === holder).map((o) => o.token));
+  for (const o of s.observers) if (o.account === holder) early.add(o.token);
+  return { held: [...held].sort(), early: [...early].filter((t) => !held.has(t)).sort() };
+}
+const heldIn = (s: State, holder: Addr, contracts: ReadonlySet<Addr>) => new Set([...ownValues(s, holder, contracts).own.values()].filter((v) => v.type !== "appValues").map((v) => v.token));
+
+/** What a PASS stands for, in plain words. Nothing Heimdall prints may promise more than this (ADR-012). */
+export const COVERS = {
+  yes: [
+    "Every value this address can read, and every account that ever got access to one of them, compared with the chain at each checkpoint.",
+    "Every delegation of those accounts, and the operators and observers of this address on every token that has at least one event of this address in the history.",
+    "The complete list of access events, and all events of those tokens, compared with a provider that did not build the history.",
+  ],
+  no: [
+    "A permission on a token that has no other event of this address: if the history had lost that one event, this check would not notice.",
+    "What anybody did with an amount after reading it, and other addresses that the same person may have.",
+  ],
+};
 
 /** Everything `verify` asks about: all values the holder can read, and everyone who ever got access to any of them. */
 export function scope(final: State, holder: Addr) {
@@ -158,8 +184,7 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
   const triples = new Map<string, DelegationKey>();
   const ask = (delegator: Addr, delegate: Addr, contract: Addr) => triples.set(`${delegator}|${delegate}|${contract}`, { delegator, delegate, contract });
   for (const d of final.delegations.values()) if (known.has(d.delegator) || d.delegate === holder) ask(d.delegator, d.delegate, d.contract);
-  const seen = ownValues(final, holder, contracts);
-  const tokens = [...new Set([...seen.own.values()].filter((v) => v.type !== "appValues").map((v) => v.token))].sort();
+  const { held: tokens, early } = tokensOf(final, holder, contracts);
   const guesses = [...sample(final.accounts, 8), ...never.slice(0, 2)];
   for (const g of guesses) {
     ask(holder, g, ANY);
@@ -171,9 +196,10 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
   const ops = new Map<string, OperatorQuestion>();
   const layoutOf = new Map<Addr, 1 | 2>();
   for (const l of [final.transfers.get(holder) ?? []].flat()) layoutOf.set(l.token, l.layout);
-  for (const op of final.operators.values()) if (op.holder === holder && tokens.includes(op.token)) ops.set(`${op.token}|${op.operator}`, { token: op.token, holder, operator: op.operator, layout: op.layout });
+  for (const op of final.operators.values()) if (op.holder === holder) ops.set(`${op.token}|${op.operator}`, { token: op.token, holder, operator: op.operator, layout: op.layout });
   for (const t of tokens) for (const g of guesses) if (g !== holder && !ops.has(`${t}|${g}`)) ops.set(`${t}|${g}`, { token: t, holder, operator: g, layout: layoutOf.get(t) ?? 1 });
-  const observed = [...new Set(events.filter((e) => e.kind === "observer").map((e) => e.token))].filter((t) => tokens.includes(t));
+  const observed = [...new Set(events.filter((e) => e.kind === "observer").map((e) => e.token))].filter((t) => tokens.includes(t) || early.includes(t));
+  const noAnswer = new Map<Addr, boolean>();
 
   const metaBlock = o.metaBlock ?? pinned;
   const metaAccounts = metaBlock === pinned ? final.accounts : reduce(events, metaBlock).accounts;
@@ -212,31 +238,34 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
         found.push({ check: "delegation", block, subject: `${k.delegator} to ${k.delegate} for ${k.contract}`, rebuilt: `expiry ${mine}`, chain: `expiry ${expiries[i]}`, event: d ? `last known change: block ${d.pos.block}, log ${d.pos.log}, tx ${d.pos.hash}` : null, find: { delegation: k } });
     });
 
-    const qs = [...ops.values()].filter((q) => s.operators.has(`${q.token}|${q.holder}|${q.operator}`) || seen.own.size === 0 || heldBy(s, holder, q.token));
+    const now = ownValues(s, holder, contracts);
+    const heldNow = heldIn(s, holder, contracts);
+    const qs = [...ops.values()].filter((q) => s.operators.has(`${q.token}|${q.holder}|${q.operator}`) || heldNow.has(q.token));
     const answers = await view.operator(block, qs);
     qs.forEach((q, i) => {
       const op = s.operators.get(`${q.token}|${q.holder}|${q.operator}`);
       const active = op !== undefined && op.until >= timestamp;
       const limit = active ? op.limit : null;
-      const c = answers[i]!;
-      if (active !== c.active || limit !== c.limit)
+      const c = answers[i];
+      if (!c) noAnswer.set(q.token, heldNow.has(q.token) || !!noAnswer.get(q.token));
+      else if (active !== c.active || limit !== c.limit)
         found.push({ check: "operator", block, subject: `${q.operator} for ${holder} on ${q.token}`, rebuilt: `${active ? "active" : "not active"}${limit ? `, limit ${limit}` : ""}`, chain: `${c.active ? "active" : "not active"}${c.limit ? `, limit ${c.limit}` : ""}`, event: op ? describe({ ...op.pos, kind: "operator", ...op }) : null, find: { operator: q } });
     });
 
     // The current balance handle must be the last one the events gave the holder: this catches a missing transfer.
-    const now = ownValues(s, holder, contracts);
-    const held = tokens.filter((t) => heldBy(s, holder, t));
+    const held = tokens.filter((t) => heldNow.has(t));
     const bal = await view.balance(block, held.map((token) => ({ token, holder })));
     held.forEach((t, i) => {
       const mine = now.latestBalance.get(t) ?? ZERO;
       if (mine !== bal[i]) found.push({ check: "balance", block, subject: `current balance handle of ${holder} on ${t}`, rebuilt: mine, chain: bal[i]!, event: null });
     });
 
-    const watch = observed.filter((t) => heldBy(s, holder, t));
+    const watch = observed.filter((t) => heldNow.has(t) || s.observers.some((x) => x.token === t && x.account === holder));
     const obs = await view.observer(block, watch.map((token) => ({ token, account: holder })));
     watch.forEach((t, i) => {
       const mine = s.observers.find((x) => x.token === t && x.account === holder && !x.to)?.observer ?? NONE;
-      if (mine !== obs[i]) found.push({ check: "observer", block, subject: `observer of ${holder} on ${t}`, rebuilt: mine, chain: obs[i]!, event: null });
+      if (!obs[i]) noAnswer.set(t, heldNow.has(t) || !!noAnswer.get(t));
+      else if (mine !== obs[i]) found.push({ check: "observer", block, subject: `observer of ${holder} on ${t}`, rebuilt: mine, chain: obs[i]!, event: null });
     });
 
     let other = watch.length;
@@ -276,10 +305,8 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
   const distinct = sc.handles.length * (o.everyAccount ? everyone : nearby).length;
   const granted = sc.handles.reduce((n, h) => n + final.grants.get(h)!.size, 0);
   const pairs: Pairs = { distinct, granted, neverGranted: distinct - granted, repeats: checkpoints.reduce((n, c) => n + c.pairs, 0) - distinct };
-  return { checkpoints, mismatches, pairs, answeredBy, handles: sc.handles.length, accountsEver: final.accounts.size, problems: final.problems };
+  return { checkpoints, mismatches, pairs, answeredBy, noAnswer: [...noAnswer].map(([token, held]) => ({ token, held })).sort((a, b) => (a.token < b.token ? -1 : 1)), handles: sc.handles.length, accountsEver: final.accounts.size, problems: final.problems };
 }
-
-const heldBy = (s: State, holder: Addr, token: Addr) => (s.transfers.get(holder) ?? []).some((t) => t.token === token && s.grants.get(t.amount)?.get(holder)?.caller === token);
 
 /** Compare two event lists for the same blocks, position by position. Every difference is named. */
 export function compareLists(tape: SlimLog[], other: SlimLog[], source: string): Mismatch[] {

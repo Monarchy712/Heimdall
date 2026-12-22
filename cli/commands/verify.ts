@@ -1,8 +1,8 @@
 import { describe, low, toEvent, type Addr, type Ev } from "../core/events.js";
-import { exposure, ownValues } from "../core/exposure.js";
+import { exposure } from "../core/exposure.js";
 import { reduce } from "../core/reducer.js";
 import { builders, readTape, type Tape } from "../core/tape.js";
-import { compareLists, firstAnswer, scope, verifyStates, type Checkpoint, type Mismatch, type Pairs, type StateSource } from "../core/verify.js";
+import { compareLists, COVERS, firstAnswer, scope, tokensOf, verifyStates, type Checkpoint, type Mismatch, type Pairs, type StateSource } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { canonicalHash } from "../lib/canonical.js";
 import { chainView } from "../lib/chainview.js";
@@ -25,7 +25,9 @@ export interface VerifyReport {
   live: { block: number; hash: Hex; timestamp: number; newEvents: number } | null;
   verdict: "PASS" | "FAIL" | "INCOMPLETE";
   conclusion: string;
-  states: { checkpoints: Checkpoint[]; independentCheckpoints: number; pairs: Pairs; everyAccount: boolean; accountsEver: number };
+  /** what this verdict stands for, and what it does not */
+  covers: { yes: string[]; no: string[] };
+  states: { checkpoints: Checkpoint[]; independentCheckpoints: number; pairs: Pairs; everyAccount: boolean; accountsEver: number; noAnswer: { token: Addr; held: boolean }[] };
   /** the event list compared with a provider that did not build the tape */
   eventList: {
     aclEvents: number | null;
@@ -181,7 +183,8 @@ export async function verifyWith(address: string, tape: Tape, p: Providers, o: V
   const events: Ev[] = logs.map(toEvent);
   const final = reduce(events, to);
   const sc = scope(final, holder);
-  const tokens = [...new Set([...ownValues(final, holder, new Set(meta.contracts)).own.values()].filter((v) => v.type !== "appValues").map((v) => v.token))].sort();
+  const of = tokensOf(final, holder, new Set(meta.contracts));
+  const tokens = [...of.held, ...of.early].sort();
   const txs = new Set<Hex>();
   for (const h of sc.handles) for (const g of final.grants.get(h)!.values()) txs.add(g.pos.hash);
   for (const x of [...final.operators.values()]) if (x.holder === holder) txs.add(x.pos.hash);
@@ -255,6 +258,8 @@ export async function verifyWith(address: string, tape: Tape, p: Providers, o: V
   const checkpoints = states.checkpoints.length;
   const independentCheckpoints = states.checkpoints.filter((c) => c.independent).length;
   if (!independentCheckpoints) notChecked.push("the chain's own answers, from any provider that did not build the tape");
+  const silent = states.noAnswer.filter((x) => !x.held);
+  for (const x of states.noAnswer) if (x.held) notChecked.push(`operators and observers on ${x.token} (the token does not answer)`);
   const verdict = mismatches.length ? "FAIL" : notChecked.length ? "INCOMPLETE" : "PASS";
   const n = (x: number) => x.toLocaleString("en-US");
   const { distinct, granted } = states.pairs;
@@ -272,8 +277,9 @@ export async function verifyWith(address: string, tape: Tape, p: Providers, o: V
     asOf: basis(tape),
     live: live ? { block: live.block, hash: live.hash, timestamp: live.timestamp, newEvents: live.logs.length } : null,
     verdict,
-    conclusion,
-    states: { checkpoints: states.checkpoints, independentCheckpoints, pairs: states.pairs, everyAccount: !!o.everyAccount, accountsEver: states.accountsEver },
+    conclusion: silent.length ? `${conclusion} ${silent.length} contract${silent.length === 1 ? " claims" : "s claim"} a permission for this address but ${silent.length === 1 ? "does" : "do"} not answer when asked, so ${silent.length === 1 ? "that claim was" : "those claims were"} not checked: ${silent.slice(0, 3).map((x) => x.token).join(", ")}${silent.length > 3 ? " and others" : ""}.` : conclusion,
+    covers: COVERS,
+    states: { checkpoints: states.checkpoints, independentCheckpoints, pairs: states.pairs, everyAccount: !!o.everyAccount, accountsEver: states.accountsEver, noAnswer: states.noAnswer },
     eventList: {
       aclEvents: aclList?.events ?? null,
       tokenEvents: tokenList?.events ?? null,

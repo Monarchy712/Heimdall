@@ -166,9 +166,64 @@ group("events at the edge of what concerns the holder (A4)", () => {
     expect(JSON.stringify(r.mismatches)).toContain(describe(toEvent(all[i]!)));
   });
 
-  it("known limit: does not see a missing operator on a token that the holder never held, which can move nothing", async () => {
+  it("known limit: does not see a lost event when the history holds nothing else of this holder on that token, and says so", async () => {
     const r = await without(all.findIndex((l) => l[4] === A("X")));
     expect(r.verdict).toBe("PASS");
+    expect(r.covers.no.join(" ")).toMatch(/no other event of this address/);
+  });
+
+  // P5-A1: `scan` shows operators and observers on tokens that never reached the holder, so `verify` checks them.
+  const early = new World()
+    .transfer("T", "payer", "holder", "f1")
+    .tx((w) => w.operator("X", "holder", "op", 2 ** 48 - 1))
+    .tx((w) => w.operator("X", "holder", "op2", 2 ** 48 - 1))
+    .tx((w) => w.observer("Y", "holder", "0", "watcher"));
+  const list = early.events.map(encode);
+  const mx = meta(["T", "X", "Y"], ["T", "X", "Y"]);
+  const end = early.block;
+  const range = (from: number, to: number) => list.filter((l) => l[0] >= from && l[0] <= to);
+  const px = (silent: string[] = []): Providers => {
+    const v = mockView(list.map(toEvent), mx.contracts);
+    const quiet = (t: string) => silent.map(A).includes(t as never);
+    const view = { ...v, operator: async (b: number, q: Parameters<typeof v.operator>[1]) => (await v.operator(b, q)).map((x, i) => (quiet(q[i]!.token) ? null : x)), observer: async (b: number, q: Parameters<typeof v.observer>[1]) => (await v.observer(b, q)).map((x, i) => (quiet(q[i]!.token) ? null : x)) };
+    return {
+      states: [{ name: "other", independent: true, view }],
+      since: async () => ({ block: end, hash: `0x${end.toString(16).padStart(64, "0")}`, timestamp: timeOf(end), logs: [], meta: mx }),
+      logs: { name: "other", acl: async (f, t) => ({ logs: range(f, t).filter((l) => l[4] === CHAIN.acl.toLowerCase()), calls: 1 }), tokens: async (ts, f, t) => ({ logs: range(f, t).filter((l) => ts.includes(l[4])), calls: 1 }) },
+      receipts: [{ name: "other", independent: true, of: async (hs) => list.filter((l) => hs.includes(l[3])), blocks: async (bs) => list.filter((l) => bs.includes(l[0])) }],
+    };
+  };
+  const check = (logs: SlimLog[], p = px()) => verifyWith(A("holder"), tapeOf(logs, end, mx), p, { checkpoints: 4, sampleBlocks: 0 });
+
+  it("checks operators and observers on tokens that never reached the holder", async () => {
+    const ok = await check(list);
+    expect(ok.mismatches).toEqual([]);
+    expect(ok.verdict).toBe("PASS");
+    const of = (kind: string, n = 0) => list.filter((l) => toEvent(l).kind === kind)[n]!;
+    for (const lost of [of("operator", 0), of("operator", 1)]) {
+      const r = await check(list.filter((l) => l !== lost));
+      expect(r.verdict).toBe("FAIL");
+      expect(JSON.stringify(r.mismatches)).toContain(describe(toEvent(lost)));
+    }
+    const [o, w] = [of("operator"), of("observer")];
+    for (const [l, changed] of [[o, encode({ ...toEvent(o), until: 5 } as Ev)], [w, encode({ ...toEvent(w), current: A("someone") } as Ev)]] as const) {
+      const r = await check(list.map((x) => (x === l ? changed : x)));
+      expect(r.verdict).toBe("FAIL");
+      expect(r.mismatches.map((m2) => m2.check)).toContain(l === o ? "operator" : "observer");
+    }
+  });
+
+  it("names a contract that claims a permission but does not answer, and never counts it as checked", async () => {
+    const r = await check(list, px(["X"]));
+    expect(r.verdict).toBe("PASS");
+    expect(r.states.noAnswer).toEqual([{ token: A("X"), held: false }]);
+    expect(r.conclusion).toMatch(/1 contract claims a permission for this address but does not answer when asked/);
+  });
+
+  it("is INCOMPLETE if a token that the holder has does not answer", async () => {
+    const r = await check([...list], px(["T"]));
+    expect(r.verdict).toBe("INCOMPLETE");
+    expect(r.eventList.notChecked.join(" ")).toMatch(/operators/);
   });
 });
 

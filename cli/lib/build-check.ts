@@ -36,18 +36,26 @@ export function secretsOf(env: Record<string, string | undefined>): { name: stri
   return out;
 }
 
+/** Every 32-byte number in a text: each one could be a private key. */
+export const numbersIn = (lower: string) => new Set((lower.match(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g) ?? []));
+/** The address that a number is the private key of, if it is one of ours. */
+export function keyOf(number: string, ours: ReadonlySet<string>): string | null {
+  try {
+    const address = privateKeyToAddress(`0x${number}` as Hex).toLowerCase();
+    return ours.has(address) ? address : null;
+  } catch {
+    return null; // not a possible key
+  }
+}
+
 export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, ours: ReadonlySet<string>): string[] {
   const t = text.toLowerCase();
   const found = secrets.filter((s) => s.parts.some((p) => t.includes(p))).map((s) => `the value of ${s.name}`);
-  for (const [m] of new Set(t.matchAll(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g))) {
-    let address: string;
-    try {
-      address = privateKeyToAddress(`0x${m}` as Hex).toLowerCase();
-    } catch {
-      continue; // not a possible key
+  if (ours.size)
+    for (const n of numbersIn(t)) {
+      const address = keyOf(n, ours);
+      if (address) found.push(`the private key of ${address}`);
     }
-    if (ours.has(address)) found.push(`the private key of ${address}`);
-  }
   if ([...text.matchAll(TOKEN_URL)].some(([u]) => !PUBLIC_URL.test(u))) found.push("a URL with what looks like an API token");
   return [...new Set(found)];
 }
