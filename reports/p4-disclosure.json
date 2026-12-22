@@ -1,0 +1,410 @@
+{
+  "chainId": 97,
+  "limits": {
+    "allow": [
+      {
+        "amounts": 100,
+        "tx": "0x969041119ef95d828f82ddb1eb379706599805c4a403e31bd95ab8b9b6cca039",
+        "gas": "3143273"
+      },
+      {
+        "amounts": 26,
+        "tx": "0xf71f44b7b5af0d159d07ff722ebc73a3cd91532f1d9cf0bc3df14c64e71c0065",
+        "gas": "840234"
+      }
+    ],
+    "discloseOf100": {
+      "tx": "0xd103228b7d4b2f74f47944e5b0964fbe49a11e5253c90bc81adb6015d1279f75",
+      "gas": "6558918"
+    },
+    "most": {
+      "amounts": 123,
+      "tx": "0xd29cb86de514ab2c93a1cc76ea4fbe2b95343e5a07ad22f86b4777ed206af711",
+      "gas": "7994719"
+    },
+    "firstFailure": {
+      "amounts": 124,
+      "tx": "0x138a519463bc58c5fa8f73cca4d313da5e64c792c71e237e5d6788a7d43efad3",
+      "status": "reverted",
+      "reason": "HCUTransactionLimitExceeded"
+    }
+  },
+  "oneTransaction": {
+    "id": "1",
+    "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+    "amounts": 5,
+    "transactions": 2,
+    "allowTxs": [
+      {
+        "tx": "0x8570c3e51632553d8bfac67a3ec60008e4201b15aa1bebe0d666246b96d5d24f",
+        "gas": "186728",
+        "amounts": 5
+      }
+    ],
+    "discloseTx": {
+      "tx": "0x0425b89a6c7b1109fd4ba87b0fef88a8301c720dfaf22b6c6920ccac73d7e0b1",
+      "gas": "643728"
+    },
+    "openTx": null,
+    "addTxs": [],
+    "closeTx": null,
+    "total": "0xf653059bfaea1d8dda45586711afacc514655472d3ff00000000000000610500",
+    "running": [],
+    "closedInBlock": 149970678,
+    "expected": "6615750000",
+    "auditorReads": {
+      "ok": true,
+      "value": "6615750000",
+      "ms": 4615
+    },
+    "relayerControl": {
+      "outcome": "decrypted",
+      "httpStatus": 200,
+      "detail": "shares returned"
+    },
+    "holderReads": {
+      "ok": true,
+      "value": "6615750000",
+      "ms": 3293
+    },
+    "outsider": {
+      "ok": false,
+      "error": "NotEntitledError: Account 0x14454f31F38184f869284D049F7AaeeB0A810B32 is not entitled to decrypt encrypted value 0xf653059bfaea1d8dda45586711afacc514655472d3ff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x14454f31F38184f869284D049F7AaeeB0A810B32 is not authorized to decrypt handle 0xf653059bfaea1d8dda45586711afacc514655472d3ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+      "ms": 1155
+    },
+    "refusals": [
+      {
+        "who": "REVIEWER3",
+        "what": "payment 1, through the token",
+        "handle": "0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"66cf4a31-461c-4d6a-a6bc-531c602c5468\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 1, through the disclosure",
+        "handle": "0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"fee7a486-e60b-4023-9b59-6f55c75562a3\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 2, through the token",
+        "handle": "0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"11191bdb-ba12-40b1-b217-371b121baaa8\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 2, through the disclosure",
+        "handle": "0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"67bd3e93-b3e6-4e6b-b5ac-4f272d9e761b\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x63edb3d4a9560cd98cba905143fd7dd0e70114b6a1ff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 3, through the token",
+        "handle": "0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"6894f223-626c-4847-b54f-8805848a20fe\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 3, through the disclosure",
+        "handle": "0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"b1747d91-9506-4c5d-a556-669e52074b7d\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x538bd94dee0ac993b91079e322fb8d1b47108b635aff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 4, through the token",
+        "handle": "0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"c8c7f17b-65b2-4769-a032-7e5f8fb03027\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 4, through the disclosure",
+        "handle": "0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"b36c536e-642a-43cf-8e49-d22eec3efca8\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xb5684a588fd099187be4a94e1675e96e657d414ce8ff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 5, through the token",
+        "handle": "0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"8240d0a3-15ee-44a3-a80a-a36745d74783\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER3",
+        "what": "payment 5, through the disclosure",
+        "handle": "0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "sdk": "NotEntitledError: Account 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not entitled to decrypt encrypted value 0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0x82ca9Fbe420e27B5C6F5dF97D6296646E27F44dA is not authorized to decrypt handle 0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"2fec25c6-1a2b-4031-bf26-b72ac3c4ff37\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xec4d991f608a1007dde955cf89b6ccf855bac4e1aaff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      }
+    ],
+    "pass": true
+  },
+  "cancel": {
+    "id": "4",
+    "openTx": "0xcce16bad91d7e8e36942e91649dbf440d6e79e9831c207325c005d04c6e3bc8a",
+    "addTx": "0xb1d7124d542c732b37907c72a1ed737cf386846ee8b33ed7609495d105b03887",
+    "cancelTx": "0xb8fbe2d9d8bc0331a8fa9d87942946fcff726190a4b81ba9936516ffeee52922",
+    "cancelGas": "28225",
+    "running": "0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500",
+    "after": [
+      {
+        "attack": "add after cancel",
+        "tx": "0xef612ad40a1b56b2bfd394f92e37c9b70eb4a158b94f9e71f9a72fe55eb43a26",
+        "status": "reverted",
+        "reason": "AlreadyCancelled"
+      },
+      {
+        "attack": "close after cancel",
+        "tx": "0x64d93dc02616653c92b9117c8fe679d91ebffb8b54be2ab39f3f9a56fc7f441d",
+        "status": "reverted",
+        "reason": "AlreadyCancelled"
+      },
+      {
+        "attack": "cancel twice",
+        "tx": "0x855db86c4160236d632cf4b6c5e89e2f58f766070da96c0488354e73857be2ad",
+        "status": "reverted",
+        "reason": "AlreadyCancelled"
+      }
+    ],
+    "disclosedAgain": {
+      "id": "5",
+      "tx": "0x600917e11351b0ed3d58597e4ac41434855dff67f9629665ec89e04a0e415df8",
+      "transactions": 1,
+      "auditorReads": {
+        "ok": true,
+        "value": "6615750000",
+        "ms": 3911
+      }
+    },
+    "refusals": [
+      {
+        "who": "REVIEWER4",
+        "what": "running total of the cancelled disclosure",
+        "handle": "0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "sdk": "NotEntitledError: Account 0xf9Fe6fE7EC2C58cBdDfaF73556d471912ACF56b0 is not entitled to decrypt encrypted value 0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0xf9Fe6fE7EC2C58cBdDfaF73556d471912ACF56b0 is not authorized to decrypt handle 0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"fd08d75a-0950-44b2-a23c-eee6584b54cd\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "REVIEWER4",
+        "what": "payment 1",
+        "handle": "0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500",
+        "contract": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+        "sdk": "NotEntitledError: Account 0xf9Fe6fE7EC2C58cBdDfaF73556d471912ACF56b0 is not entitled to decrypt encrypted value 0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500 on contract 0xbD875FBC6048461f703691793049Da082CeF9e78. Thi (User 0xf9Fe6fE7EC2C58cBdDfaF73556d471912ACF56b0 is not authorized to decrypt handle 0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"407ba5bd-cd2c-4af7-bd31-048f50767363\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0xc8cb0741ede8ef50beaa56ea4c7cdc9402919de647ff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      },
+      {
+        "who": "BOOKS",
+        "what": "running total of the cancelled disclosure",
+        "handle": "0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500",
+        "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+        "sdk": "NotEntitledError: Account 0xE7784a26B887CF58c523b836C67d5330110bD40b is not entitled to decrypt encrypted value 0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500 on contract 0x1AA5AF7Cf5B5f083d06FeE35f062571f86F26b88. Thi (User 0xE7784a26B887CF58c523b836C67d5330110bD40b is not authorized to decrypt handle 0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500!\nVersion: @fhevm/sdk@0.13.9)",
+        "relayer": {
+          "outcome": "refused",
+          "httpStatus": 400,
+          "detail": "{\"status\":\"failed\",\"requestId\":\"b5e5426c-c106-499b-be3b-828f79c4b580\",\"error\":{\"label\":\"not_allowed_on_host_acl\",\"message\":\"Not allowed on host ACL: ACL check failed for 1 handle(s): handle=0x19927049b3a5e9b1d8af390523bac4625e196850abff00000000000000610500 che"
+        },
+        "allowedOnChain": false
+      }
+    ],
+    "pass": true
+  },
+  "refuse": {
+    "allowTx": "0xb0edea1d3cc74a72dbd321f0b7ba752cf18e90ff3279884367d26fe6eabb4148",
+    "attempts": [
+      {
+        "route": "disclose",
+        "attack": "an old total plus one new payment, for the same auditor",
+        "tx": "0x6a9e70b76b52eab9ad7324213cabb41ed3b6d46b9e0e031b33656c671f928380",
+        "status": "reverted",
+        "reason": "AmountIsATotal",
+        "want": "AmountIsATotal"
+      },
+      {
+        "route": "add",
+        "attack": "an old total plus one new payment, for the same auditor",
+        "tx": "0x0d4134e4d7d1d47ecc09bc54f51813f44b5fe31d2913aaffd9dc3ce3942be2fd",
+        "status": "reverted",
+        "reason": "AmountIsATotal",
+        "want": "AmountIsATotal"
+      },
+      {
+        "route": "disclose",
+        "attack": "an old total plus one new payment, for another auditor",
+        "tx": "0xff2d7e64972c2ce3013de3798b5cb9f4aaf5c0dba7eee754c0af3aa60a3059c1",
+        "status": "reverted",
+        "reason": "AmountIsATotal",
+        "want": "AmountIsATotal"
+      },
+      {
+        "route": "add",
+        "attack": "an old total plus one new payment, for another auditor",
+        "tx": "0x5fcc2d076f5b30e9c8191a8f8f83441c672697fe0fc5a7ee24148409e2486da2",
+        "status": "reverted",
+        "reason": "AmountIsATotal",
+        "want": "AmountIsATotal"
+      },
+      {
+        "route": "disclose",
+        "attack": "a payment that is already in a total for this auditor",
+        "tx": "0x6caebef25f9763575e0ae749aaccea56d5841a403795f5e26664454dc51c350f",
+        "status": "reverted",
+        "reason": "AmountUsedBefore",
+        "want": "AmountUsedBefore"
+      },
+      {
+        "route": "add",
+        "attack": "a payment that is already in a total for this auditor",
+        "tx": "0x7818b168e55e187528d2c11647270cf9b00105ad947382dc94051e00895d212a",
+        "status": "reverted",
+        "reason": "AmountUsedBefore",
+        "want": "AmountUsedBefore"
+      },
+      {
+        "route": "disclose",
+        "attack": "the same payment twice",
+        "tx": "0x7425503849fd70047f5f1f0721b6d36ffe525eee11075ba1f4950aec937679d3",
+        "status": "reverted",
+        "reason": "AmountRepeated",
+        "want": "AmountRepeated"
+      },
+      {
+        "route": "add",
+        "attack": "the same payment twice",
+        "tx": "0x44eede7bd2487c89fe89bf96565cbef66fd33372f1f50139da95a146e1a5221e",
+        "status": "reverted",
+        "reason": "AmountRepeated",
+        "want": "AmountRepeated"
+      },
+      {
+        "route": "disclose",
+        "attack": "one payment alone",
+        "tx": "0xe3f0e13c5f640e40252d2cbbd2cb7c681e514974b4473af379a1c3a63b91a31f",
+        "status": "reverted",
+        "reason": "TooFewAmounts",
+        "want": "TooFewAmounts"
+      }
+    ],
+    "pass": true
+  },
+  "check": {
+    "one transaction": {
+      "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+      "id": "1",
+      "result": "COMPLETE",
+      "ok": true,
+      "conclusion": "COMPLETE: the total holds all 5 payments to 0xE7784a26B887CF58c523b836C67d5330110bD40b in cUSDCMock, blocks 149961107 to 149961155, and nothing else. This cannot show whether the holder has other wallets.",
+      "warnings": []
+    },
+    "cancelled": {
+      "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+      "id": "4",
+      "result": "CANCELLED",
+      "ok": true,
+      "conclusion": "CANCELLED in block 149970774: the auditor never got a total, and never will from this disclosure. This cannot show whether the holder has other wallets.",
+      "warnings": []
+    },
+    "after the cancel": {
+      "contract": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+      "id": "5",
+      "result": "COMPLETE",
+      "ok": true,
+      "conclusion": "COMPLETE: the total holds all 5 payments to 0xE7784a26B887CF58c523b836C67d5330110bD40b in cUSDCMock, blocks 149961107 to 149961155, and nothing else. This cannot show whether the holder has other wallets.",
+      "warnings": []
+    },
+    "GATE 3, complete": {
+      "contract": "0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e",
+      "id": "3",
+      "result": "COMPLETE",
+      "ok": true,
+      "conclusion": "COMPLETE: the total holds all 5 payments to 0xE7784a26B887CF58c523b836C67d5330110bD40b in cUSDCMock, blocks 149961107 to 149961155, and nothing else. This cannot show whether the holder has other wallets.",
+      "warnings": []
+    },
+    "GATE 3, one left out": {
+      "contract": "0x9a602c8e7cd7ed9357b2e23d0704bd3d6ebeda1e",
+      "id": "5",
+      "result": "NOT COMPLETE",
+      "ok": true,
+      "conclusion": "NOT COMPLETE: 1 payment missing, for payments to 0xE7784a26B887CF58c523b836C67d5330110bD40b in cUSDCMock, blocks 149961107 to 149961155. This cannot show whether the holder has other wallets.",
+      "warnings": []
+    },
+    "pass": true
+  }
+}

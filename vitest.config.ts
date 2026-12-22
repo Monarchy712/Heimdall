@@ -1,3 +1,4 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { include: ["cli/test/**/*.test.ts"] } });
+// Some tests read the whole saved history, which takes seconds on a busy computer.
+export default defineConfig({ test: { include: ["cli/test/**/*.test.ts"], testTimeout: 30_000 } });

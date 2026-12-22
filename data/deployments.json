@@ -28,5 +28,11 @@
     "block": 149962782,
     "tx": "0xe4effffad84f866478a0844df89d09657b9e25f0d7c4fb0bb1218b6442dcdd48",
     "codeHash": "0x957dcd26efc92177b9006904a09161aa1ccf2e66298ce6bce90de8289dfe81be"
+  },
+  "ScopedDisclosure": {
+    "address": "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88",
+    "block": 149970638,
+    "tx": "0x684841765784e4eb2c235cf5ad263f177406ba62513409b348eeca3186043d99",
+    "codeHash": "0xafd26ec8dd2e6f8f0b1b8bf43070d0c5b7456f93bb28d2a8ca03e9717f7987f4"
   }
 }

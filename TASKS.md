@@ -64,10 +64,10 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P4-A2 `stats` with concentration: `cli/test/stats.test.ts`, `reports/stats.json`. 334 of 532 confirmed; 305 of the 532 have only probable payers, 227 (16.1%) remain
 - [x] P4-A3 Shared values in the summary: `cli/test/exposure.test.ts`, `cli/test/real.test.ts`. 311 real wallets get the line, 82 of them had been told "only you"
 - [x] P4-A4 Ex-delegate warning by payment time, expiry included; `disclosure create` refuses unless `--allow-known-payments`: `cli/test/disclosure.test.ts` (P4-A4)
-- [ ] P4-B1 `cancel`
-- [ ] P4-B2 `disclose` in one transaction
-- [ ] P4-B3 Every test on both routes, gas, largest batch
-- [ ] P4-B4 Version 2 deployed, version 1 still checkable
+- [x] P4-B1 `cancel`: 6 `test_cancel_*` tests, `testFuzz_anyOrderOfCalls` (96 random orders against a model); live 28,225 gas
+- [x] P4-B2 `disclose` in one transaction, by the same code as the three steps; the holder confirms 2 transactions
+- [x] P4-B3 25 rules on both routes (`StepByStepTest`, `OneTransactionTest`), `Allowed` list and fuzz included; removing any of 28 rules makes a test fail; largest batch 123 locally and live, 100 amounts cost 6,558,918 gas
+- [x] P4-B4 Version 2 at `0x1aa5af7cf5b5f083d06fee35f062571f86f26b88`; `disclosure check --contract` for version 1; `reports/p4-disclosure.json`: 10 of 10 single payments refused, 9 of 9 attacks reverted
 - [ ] P4-C1 Pure fix module
 - [ ] P4-C2 `fix plan`
 - [ ] P4-C3 What the account can still do

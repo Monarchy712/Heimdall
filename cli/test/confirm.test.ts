@@ -1,0 +1,72 @@
+import { encodeAbiParameters, getAddress, type Hex } from "viem";
+import { describe, expect, it } from "vitest";
+import { confirmEnded, questionFor } from "../commands/fix.js";
+import { refuseShowcase } from "../lib/live.js";
+import { exposure } from "../core/exposure.js";
+import { fixPlan, KEEP_EXPOSED } from "../core/fix.js";
+import { reduce } from "../core/reducer.js";
+import { CHAIN } from "../lib/chains.js";
+import type { Source } from "../lib/sources.js";
+import { A, FOREVER, meta, World } from "./world.js";
+
+const NEVER = 2 ** 48 - 1;
+const w = new World()
+  .tx((x) => x.observer("T", "holder", "0", "watcher"))
+  .transfer("T", "payer", "holder", "a1")
+  .transfer("L", "payer", "holder", "l1")
+  .tx((x) => x.delegate("holder", "bob", "*", FOREVER))
+  .tx((x) => x.operator("T", "holder", "op", NEVER))
+  .tx((x) => x.operator("L", "holder", "bot", NEVER, "limit"));
+const findings = fixPlan(exposure(reduce(w.events), A("holder"), 2_000_000_000, meta(["T", "L"], ["T", "L"]))).findings;
+const q = (who: string) => questionFor(findings.find((f) => f.account === getAddress(A(who)) && f.call)!, A("holder"));
+const uint = (x: bigint) => encodeAbiParameters([{ type: "uint64" }], [x]);
+const bool = (x: boolean) => encodeAbiParameters([{ type: "bool" }], [x]);
+const pair = (x: boolean) => encodeAbiParameters([{ type: "bool" }, { type: "bytes32" }], [x, `0x${"f".repeat(64)}`]);
+const addr = (x: string) => encodeAbiParameters([{ type: "address" }], [x as Hex]);
+
+describe("the question behind each fix (C5)", () => {
+  it.each([
+    ["a delegation", "bob", uint(FOREVER), uint(0n)],
+    ["an operator", "op", bool(true), bool(false)],
+    ["an operator with a limit", "bot", pair(true), pair(false)],
+    ["an observer", "watcher", addr(A("watcher")), addr(A("0"))],
+  ])("%s", (_what, who, yes, no) => {
+    expect(q(who).active(yes, 1_000n)).toBe(true);
+    expect(q(who).active(no, 1_000n)).toBe(false);
+  });
+  it("a delegation is over in the second it expires", () => {
+    expect(q("bob").active(uint(1_000n), 999n)).toBe(true);
+    expect(q("bob").active(uint(1_000n), 1_000n)).toBe(false);
+  });
+  it("asks the ACL about the holder, the delegate and the contract of the delegation", () => {
+    expect(q("bob").to).toBe(CHAIN.acl);
+    for (const a of [A("holder"), A("bob"), A("*")]) expect(q("bob").data).toContain(a.slice(2));
+  });
+});
+
+describe("who may confirm a fix (C5)", () => {
+  const asked: string[] = [];
+  const source = (name: string, answer: Hex | Error, head = 200n): Source =>
+    ({ name, rpc: { blockNumber: async () => head, getBlockHeader: async () => ({ timestamp: 5_000n }), call: async () => { asked.push(name); if (answer instanceof Error) throw answer; return answer; } } }) as unknown as Source;
+  const ask = (...s: Source[]) => ((asked.length = 0), confirmEnded(q("bob"), s, ["builder"], 150, 50));
+
+  it("never asks the provider that built the history", async () => {
+    expect(await ask(source("builder", uint(0n)), source("other", uint(0n)))).toMatchObject({ by: "other", block: 200, ended: true });
+    expect(asked).toEqual(["other"]);
+  });
+  it("does not take silence for an answer", async () => {
+    const r = await ask(source("builder", uint(0n)), source("other", new Error("rate limit")));
+    expect(r).toMatchObject({ by: null, ended: null, failed: [{ source: "other", error: "rate limit" }] });
+  });
+  it("passes on a provider that says the permission is still there", async () => {
+    expect(await ask(source("other", uint(FOREVER)), source("third", uint(0n)))).toMatchObject({ by: "other", ended: false });
+  });
+  it("skips a provider that has not reached the block of the fix", async () => {
+    expect(await ask(source("slow", uint(FOREVER), 149n), source("third", uint(0n)))).toMatchObject({ by: "third", ended: true, failed: [{ source: "slow", error: "it is only at block 149" }] });
+  });
+});
+
+it("nothing can be sent from SHOWCASE, whatever asks for it (C4)", () => {
+  expect(() => refuseShowcase(getAddress(KEEP_EXPOSED[0]!))).toThrow(/SHOWCASE stays as it is/);
+  expect(() => refuseShowcase(A("holder"))).not.toThrow();
+});

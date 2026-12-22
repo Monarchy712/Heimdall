@@ -102,5 +102,9 @@
   "0xed5651ea8cd34e65cc74f8757c61176766e2a14e": {
     "name": "Test auditor of the live disclosures",
     "note": "our own test wallet"
+  },
+  "0x1aa5af7cf5b5f083d06fee35f062571f86f26b88": {
+    "name": "Heimdall's ScopedDisclosure contract, version 2",
+    "note": "our own contract"
   }
 }

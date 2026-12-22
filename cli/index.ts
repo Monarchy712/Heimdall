@@ -234,6 +234,42 @@ export function buildProgram(): Command {
       }),
     );
 
+  const fix = program.command("fix").description("What the holder can end, what only others can end, and what cannot be undone");
+  fix
+    .command("plan")
+    .description("Every finding with what can be done about it, and the unsigned call to do it. From the saved history, no RPC needed")
+    .argument("<address>")
+    .option("--live", "add the events since the saved history (needs the RPCs in .env)")
+    .option("--out <file>", "write the JSON here as well")
+    .action((address: string, o: { live?: boolean; out?: string }) =>
+      run(async () => {
+        loadDotEnv();
+        const r = await (await import("./commands/fix.js")).plan(address, o.live ? sources() : null);
+        print(r);
+        if (o.out) writeJson(o.out, r);
+        for (const f of r.findings) conclude(`${f.id}  ${f.group.padEnd(22)} ${f.account}: ${f.what}`);
+        conclude(`${r.findings.length ? NO : OK} ${r.conclusion}`);
+        return ExitCode.OK;
+      }),
+    );
+  fix
+    .command("apply")
+    .description("Send one fix from a test wallet (chain 97 only), then ask a provider that did not build the history if it worked")
+    .argument("<address>")
+    .argument("<finding>", "the ID that fix plan shows")
+    .requiredOption("--as <wallet>", "test wallet of the holder")
+    .option("--out <file>", "write the JSON here as well")
+    .action((address: string, id: string, o: { as: string; out?: string }) =>
+      run(async () => {
+        loadDotEnv();
+        const r = await (await import("./commands/fix.js")).apply(address, id, o.as, sources());
+        print(r);
+        if (o.out) writeJson(o.out, r);
+        conclude(`${r.result === "ENDED" ? OK : NO} ${r.conclusion}`);
+        return r.result === "ENDED" ? ExitCode.OK : ExitCode.RPC_CAPABILITY;
+      }),
+    );
+
   const demo = program.command("seed").description("Demo treasuries on chain 97 with exposures planted on purpose, always labelled as seeded");
   demo
     .command("make")
