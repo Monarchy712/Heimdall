@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { pad } from "viem";
@@ -7,6 +7,7 @@ import type { Addr } from "../core/events.js";
 import { compareLists, type Mismatch } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
+import { log } from "../lib/log.js";
 import { pool } from "../lib/pool.js";
 import type { Hex, RawLog } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
@@ -57,30 +58,34 @@ export async function compareOperators(s: Source, tape: SlimLog[], holder: Addr,
   return { events: logs.length, calls, mismatches: compareLists(mine, logs.sort(byPosition), s.name) };
 }
 
-/** Receipts of `hashes`, kept in the source's cache because a free provider may refuse old ones later. */
-async function receipts(s: Source, hashes: Hex[]): Promise<{ logs: SlimLog[]; calls: number }> {
+/**
+ * Receipts of `hashes`, kept in the source's cache. A free provider can answer "not found" for real transactions for a
+ * minute or two and then serve them again, so whatever is missing is asked for in rounds, and every round is saved.
+ */
+export async function receipts(s: Source, hashes: Hex[], { rounds = 25, waitMs = 8_000 } = {}): Promise<{ logs: SlimLog[]; calls: number }> {
   const p = join(s.cache, "receipts.json.gz");
   const cache: Record<Hex, SlimLog[]> = existsSync(p) ? JSON.parse(gunzipSync(readFileSync(p)).toString("utf8")) : {};
-  const todo = hashes.filter((h) => !cache[h]);
   const keep = (logs: RawLog[]) => logs.map(slim).filter(relevant);
+  let calls = 0;
   let failed: unknown;
-  await pool(todo, 20, async (h) => {
-    for (let i = 0; ; i++) {
+  for (let round = 0; ; round++) {
+    const todo = hashes.filter((h) => !cache[h]);
+    if (!todo.length) break;
+    if (round >= rounds) throw failed;
+    if (round) await new Promise((r) => setTimeout(r, waitMs));
+    await pool(todo, 10, async (h) => {
+      calls++;
       try {
         cache[h] = keep((await s.rpc.getReceipt!(h)).logs);
-        return;
       } catch (e) {
-        if (i >= 12) {
-          failed = e;
-          return;
-        }
-        await new Promise((r) => setTimeout(r, 400 + 100 * i));
+        failed = e;
       }
-    }
-  });
-  if (todo.length) writeFileSync(p, gzipSync(JSON.stringify(cache)));
-  if (failed) throw failed;
-  return { logs: hashes.flatMap((h) => cache[h]!), calls: todo.length };
+    });
+    mkdirSync(s.cache, { recursive: true });
+    writeFileSync(p, gzipSync(JSON.stringify(cache)));
+    log("receipts.round", { round, have: hashes.filter((h) => cache[h]).length, of: hashes.length });
+  }
+  return { logs: hashes.flatMap((h) => cache[h]!), calls };
 }
 
 export async function compareReceipts(s: Source, tape: SlimLog[], hashes: Hex[]) {
