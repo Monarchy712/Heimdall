@@ -1,8 +1,8 @@
 import { getAddress } from "viem";
 import { WILDCARD } from "../lib/chains.js";
 import type { Hex } from "../lib/rpc.js";
-import { low, type Addr, type Pos } from "./events.js";
-import type { Delegation, State } from "./reducer.js";
+import { before, low, type Addr, type Pos } from "./events.js";
+import type { Delegation, State, Transfer } from "./reducer.js";
 import type { Meta } from "./tape.js";
 
 /**
@@ -11,7 +11,7 @@ import type { Meta } from "./tape.js";
  */
 export type Level = "EXPECTED" | "REVIEW";
 export type Kind = "contract" | "wallet";
-type Why = "operator" | "other-side-operator" | "observer" | "past-observer" | "other-side-observer" | "you-allowed" | "self-grant" | "token-allowed" | "app-allowed" | "re-share";
+type Why = "operator" | "other-side-operator" | "observer" | "past-observer" | "other-side-observer" | "you-allowed" | "self-grant" | "token-allowed" | "app-allowed" | "re-share" | "probable-payer";
 /**
  * amounts: transfers. balances: token balances. appValues: values another contract made and gave the holder first; the
  * encrypted limit of an operator counts as one.
@@ -106,6 +106,11 @@ export interface Summary {
   canReadNothingYet: number;
   expectedAccounts: number;
   publicValues: Count;
+  /**
+   * Values this address can read that are not known to be its own: another account got access first, or it gave itself
+   * the access. Not counted for review, and never left out of the text. `apps` made the first kind.
+   */
+  sharedValues: { values: number; apps: Addr[]; selfGranted: number };
 }
 
 export interface Own {
@@ -114,6 +119,8 @@ export interface Own {
   type: keyof Count;
   /** both sides of the transfer, or the operator whose limit this is */
   parties: Set<Addr>;
+  /** the holder's transfers with this amount */
+  transfers?: Transfer[];
   limit?: true;
 }
 const zero = (): Count => ({ amounts: 0, balances: 0, appValues: 0 });
@@ -155,8 +162,9 @@ export function ownValues(s: State, holder: Addr, contracts: ReadonlySet<Addr>) 
       continue;
     }
     inTx.add(`${t.token}|${t.pos.hash}`);
-    const o = own.get(t.amount) ?? { token: t.token, type: "amounts" as const, parties: new Set<Addr>() };
+    const o = own.get(t.amount) ?? { token: t.token, type: "amounts" as const, parties: new Set<Addr>(), transfers: [] };
     o.parties.add(t.from).add(t.to);
+    o.transfers!.push(t);
     own.set(t.amount, o);
   }
   const shared = new Map<Addr, number>();
@@ -256,6 +264,19 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     else viaOthers.push(entry);
   }
 
+  // Who had already sent a token to the contract that paid the holder. It is probably the payer, but no more than that:
+  // anyone can send tokens to a contract, so this only explains the access and never makes it EXPECTED (P4-A1).
+  const firstSent = new Map<Addr, Map<string, Pos>>();
+  const fundedBefore = (token: Addr, sender: Addr, contract: Addr, payment: Pos) => {
+    let m = firstSent.get(contract);
+    if (!m) {
+      firstSent.set(contract, (m = new Map()));
+      for (const t of s.transfers.get(contract) ?? []) if (t.to === contract && !m.has(`${t.token}|${t.from}`)) m.set(`${t.token}|${t.from}`, t.pos);
+    }
+    const first = m.get(`${token}|${sender}`);
+    return !!first && before(first, payment) < 0;
+  };
+
   // Who has permanent access
   interface Group {
     code: Why;
@@ -289,7 +310,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       let last: Pos | null = null;
       if (g.caller === holder) code = "you-allowed";
       else if (g.caller === a) code = "self-grant";
-      else if (g.caller !== o.token) code = "re-share";
+      else if (g.caller !== o.token) code = o.transfers?.some((t) => t.to === holder && t.from === g.caller && contracts.has(t.from) && fundedBefore(o.token, a, t.from, t.pos)) ? "probable-payer" : "re-share";
       else if (o.type === "appValues") code = "app-allowed";
       else if (mine.length) {
         last = mine.at(-1)!.to;
@@ -303,7 +324,7 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
       let q = r.reasons.get(key);
       if (!q) r.reasons.set(key, (q = { code, token: o.token, count: zero(), via: new Set(), example: { handle: h, block: g.pos.block, tx: g.pos.hash }, last }));
       q.count[o.type]++;
-      if (code === "re-share" || code === "app-allowed") q.via.add(g.caller);
+      if (code === "re-share" || code === "app-allowed" || code === "probable-payer") q.via.add(g.caller);
     }
   }
   const text = (r: Group, account: Addr): string => {
@@ -321,6 +342,8 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
         return `It gave itself permanent access to ${n}, using the temporary access it had during a transaction.`;
       case "re-share":
         return `${who} shared ${n} with it.`;
+      case "probable-payer":
+        return `It put ${sym(r.token)} into the ${via.length === 1 ? `contract that paid you (${who})` : `${via.length} contracts that paid you`} before the payment${via.length === 1 ? "" : "s"}, so it is probably your payer. It can read ${n}. Anyone can send tokens to a contract, so check that you know it.`;
       case "app-allowed":
         return `${who} gave it access to ${n} that ${via.length === 1 ? "it" : "they"} also gave you.`;
       case "observer":
@@ -385,6 +408,11 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
     canReadNothingYet: nothing.length,
     expectedAccounts: permanentAccess.filter((r) => r.level === "EXPECTED").length,
     publicValues: pub,
+    sharedValues: {
+      values: [...shared.values()].reduce((n, x) => n + x, 0),
+      apps: [...shared.keys()].filter((a) => a !== holder).sort((x, y) => shared.get(y)! - shared.get(x)! || (x < y ? -1 : 1)).map(show),
+      selfGranted: shared.get(holder) ?? 0,
+    },
   };
   return {
     holder: show(holder),
@@ -403,12 +431,25 @@ export function exposure(s: State, holderInput: string, timestamp: number, meta:
 
 const at = (p: Pos) => ({ block: p.block, tx: p.hash });
 
-/** The one line a person reads first. It never says "your amounts" about values that an app made. */
+/** What is said about values that may belong to somebody else. Empty when there are none. */
+function sharedText({ values: all, apps, selfGranted }: Summary["sharedValues"]): string {
+  const given = all - selfGranted;
+  const list = apps.length <= 2 ? apps.join(" and ") : `${apps.slice(0, 2).join(", ")} and ${apps.length - 2} more, listed under "apps"`;
+  const parts = [given ? `You can also read ${plural(given, "value")} that ${plural(apps.length, "app")} gave to another account first: ${list}.` : "", selfGranted ? `This address also gave itself access to ${plural(selfGranted, "value")}.` : ""].filter(Boolean);
+  return parts.length ? ` ${parts.join(" ")} Heimdall cannot tell whose ${all === 1 ? "it is, so it is" : "they are, so they are"} not in the count.` : "";
+}
+
+/**
+ * The one line a person reads first. It never says "your amounts" about values that an app made, and never "only you"
+ * when the address can read values that may be somebody else's.
+ */
 export function conclusion(c: Summary, hasTokens: boolean): string {
-  if (!hasTokens && !c.needReview) return "This address has no confidential token history on this chain.";
   const p = c.publicValues;
   const kinds = [p.amounts ? plural(p.amounts, "transfer amount") : "", p.balances ? plural(p.balances, "balance") : "", p.appValues ? plural(p.appValues, "app value") : ""].filter(Boolean);
-  const open = kinds.length ? ` Public for everyone: ${kinds.join(", ")}.` : "";
+  const others = sharedText(c.sharedValues);
+  if (!hasTokens && !c.needReview) return others ? `No transfer or balance on this chain is known to be yours.${others}` : "This address has no confidential token history on this chain.";
+  const open = `${kinds.length ? ` Public for everyone: ${kinds.join(", ")}.` : ""}${others}`;
+  if (!c.needReview && others) return `Nothing needs review among the values known to be yours.${open}`;
   if (!c.needReview) return `Nothing needs review: only you, each token for its own values, the other side of each transfer and the apps you used have access.${open}`;
   const parts = [
     c.canMove ? `${c.canMove} can move your tokens` : "",

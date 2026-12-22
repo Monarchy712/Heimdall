@@ -2268,9 +2268,18 @@
       "balances": 0,
       "appValues": 27
     },
-    "conclusion": "23 accounts need review: 10 can move your tokens, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 2 transfer amounts, 27 app values."
+    "sharedValues": {
+      "values": 67,
+      "apps": [
+        "0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2",
+        "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+        "0x4C5EbA1B746b7e51D658CB7ed8Ed3395b12081AA"
+      ],
+      "selfGranted": 0
+    },
+    "conclusion": "23 accounts need review: 10 can move your tokens, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0x70942ab70a433fc344644191033473f069e4802355ed5fda18f9d24c6997d46f"
+    "report": "0xf9d49ef2228fb03fffba08d150dc5b2cf4eff23b064bf28d43391b1c79b9ae4a"
   }
 }

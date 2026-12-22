@@ -557,9 +557,14 @@
       "balances": 0,
       "appValues": 0
     },
+    "sharedValues": {
+      "values": 0,
+      "apps": [],
+      "selfGranted": 0
+    },
     "conclusion": "Seeded demo treasury. 10 accounts need review: 2 can move your tokens, 8 can read some of your transfers or balances (3 of them a current balance). Public for everyone: 1 transfer amount."
   },
   "hashes": {
-    "report": "0x9d7249ec7490e1f1461078ce6b728e6e2858cdbfee2f70ebc51ee686334b69f2"
+    "report": "0x62cf898c8174b667d2f5a9c3ffd3c3958591042fac57497039eb146c5674f120"
   }
 }

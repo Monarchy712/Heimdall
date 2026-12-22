@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { encodeAbiParameters, encodeEventTopics, keccak256, stringToHex, toEventSelector, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
-import { checkDisclosure, readDisclosure } from "../core/disclosure.js";
+import { checkDisclosure, expiriesToDate, readDisclosure, refuseKnown } from "../core/disclosure.js";
+import { blocksAt } from "../commands/disclosure.js";
 import { toEvent } from "../core/events.js";
 import { reduce } from "../core/reducer.js";
 import { DISCLOSURE_ABI } from "../lib/abi.js";
@@ -40,7 +41,9 @@ function logs(amounts: Hex[][], o: { direction?: 0 | 1; from?: number; to?: numb
 const check = (amounts: Hex[][], o: Parameters<typeof logs>[1] = {}, w = base()) => {
   const d = readDisclosure(logs(amounts, o), SD, 7n)!;
   const last = w.block;
-  return checkDisclosure(reduce(w.events.map(encode).map(toEvent)), d, timeOf(last), m);
+  const s = reduce(w.events.map(encode).map(toEvent));
+  // On a real chain, the command looks up the first block at or after each expiry.
+  return checkDisclosure(s, d, timeOf(last), m, new Map(expiriesToDate(s, d, timeOf(last)).map((t) => [t, Number(t) - timeOf(0)])));
 };
 const all = [[H("p1"), H("p2")], [H("p3")]];
 
@@ -103,14 +106,97 @@ describe("disclosure check", () => {
 
   it("warns when the auditor can see more than the total", () => {
     const see = (f: (w: World) => World) => check(all, {}, f(base())).warnings.join(" ");
-    expect(see((w) => w.tx((x) => x.allow("holder", "auditor", "p2")))).toContain("1 single amount or balance of the holder directly, which cannot be undone, 1 of them in this total");
-    expect(see((w) => w.tx((x) => x.delegate("holder", "auditor", "T", FOREVER)))).toContain("as the holder's delegate (no expiry)");
+    expect(see((w) => w.tx((x) => x.allow("holder", "auditor", "p2")))).toBe("The auditor can read 1 of the 3 payments in this total directly, which cannot be undone.");
+    expect(see((w) => w.tx((x) => x.delegate("holder", "auditor", "T", FOREVER)))).toContain("can read 3 of the 3 payments in this total as the holder's delegate (no expiry)");
     expect(see((w) => w.tx((x) => x.delegate("holder", "auditor", "*", FOREVER)))).toContain("as the holder's delegate (no expiry)");
     expect(see((w) => w.tx((x) => x.delegate("T", "auditor", "*", FOREVER)))).toContain("as the delegate of");
-    expect(see((w) => w.tx((x) => x.delegate("payer", "auditor", "T", FOREVER)))).toContain("as the delegate of");
-    expect(see((w) => w.tx((x) => x.delegate("holder", "auditor", "*", FOREVER)).tx((x) => x.delegate("holder", "auditor", "*", 0n)))).toContain("was the holder's delegate before");
-    expect(see((w) => w.tx((x) => x.open("holder", "p1")))).toContain("1 amount in this total is public");
+    expect(see((w) => w.tx((x) => x.delegate("payer", "auditor", "T", FOREVER)))).toContain("can read 2 of the 3 payments in this total as the delegate of");
+    expect(see((w) => w.tx((x) => x.open("holder", "p1")))).toContain("1 payment in this total is public");
     expect(see((w) => w.tx((x) => x.delegate("holder", "somebody", "*", FOREVER)))).toBe("");
+  });
+
+  it("says apart what the auditor can read outside this total", () => {
+    const r = check(all, {}, base().tx((x) => x.allow("holder", "auditor", "early")));
+    expect(r.warnings).toEqual([]);
+    expect(r.elsewhere).toEqual(["The auditor can read 1 other amount or balance of the holder directly, which cannot be undone."]);
+    expect(r.conclusion).not.toContain("Warning");
+  });
+});
+
+describe("P4-A4: an ex-delegate is judged by the time of each payment", () => {
+  /** p1 to p3 are in blocks 1003 to 1005 when the first event is in block 1001. */
+  const pay = (w: World, ...ps: string[]) => ps.reduce((x, p) => x.transfer("T", "payer", "holder", p), w);
+  const grant = (w: World, contract = "T", expiry = FOREVER, by = "holder") => w.tx((x) => x.delegate(by, "auditor", contract, expiry));
+  const see = (w: World) => check(all, { from: 1_001, to: w.block }, w);
+  const ALL = ["p1", "p2", "p3"];
+
+  it.each(["T", "*"])("no warning when every payment came after the delegation ended (scope %s)", (c) => {
+    const r = see(pay(grant(grant(new World(), c), c, 0n), ...ALL));
+    expect(r).toMatchObject({ result: "COMPLETE", warnings: [], known: [] });
+    expect(r.conclusion).not.toContain("Warning");
+  });
+
+  it("gives the number of payments it could read", () => {
+    const r = see(pay(grant(pay(grant(new World()), "p1", "p2"), "T", 0n), "p3"));
+    expect(r.known).toEqual([H("p1"), H("p2")]);
+    expect(r.warnings).toEqual(["The auditor could read 2 of the 3 payments in this total while it was the holder's delegate, until block 1004. It may still know them."]);
+    expect(r.conclusion).toContain("Warning: The auditor could read 2 of the 3");
+  });
+
+  it("counts older payments too: a delegation also opens what came before it", () => {
+    expect(see(grant(grant(pay(new World(), ...ALL)), "T", 0n)).known).toHaveLength(3);
+  });
+
+  it("ends a delegation in the very second it expires", () => {
+    // p1 to p3 are in blocks 1002 to 1004
+    const until = (block: number) => see(pay(grant(new World(), "T", BigInt(timeOf(block))), ...ALL));
+    expect(until(1_003).known).toEqual([H("p1")]);
+    expect(until(1_003).warnings[0]).toMatch(/1 of the 3 payments .* until 1970-01-12 14:03 UTC/);
+    expect(until(1_002).known).toEqual([]);
+    expect(until(1_002).warnings).toEqual([]);
+  });
+
+  it("adds up several periods, and does not forget one that was replaced", () => {
+    let w = grant(new World(), "T", BigInt(timeOf(1_003))); // 1001, over from 1003
+    w = pay(w, "p1", "p2"); // 1002, 1003
+    w = pay(grant(grant(w, "T"), "T", 0n), "p3"); // open and closed again before p3
+    expect(see(w).known).toEqual([H("p1"), H("p2")]);
+    const shorter = pay(grant(pay(grant(new World()), "p1"), "T", BigInt(timeOf(1_003))), "p2", "p3");
+    expect(see(shorter).known).toEqual([H("p1")]);
+  });
+
+  it("covers the ended delegations of other readers, which the contract cannot see either", () => {
+    const r = see(grant(grant(pay(new World(), ...ALL), "T", FOREVER, "payer"), "T", 0n, "payer"));
+    expect(r.warnings[0]).toMatch(/could read 3 of the 3 payments in this total while it was the delegate of 0x/);
+  });
+
+  it("does not count a payment whose access was given after the delegation ended", () => {
+    const w = grant(grant(pay(new World(), ...ALL), "app", FOREVER), "app", 0n).tx((x) => ALL.forEach((p) => x.allow("holder", "app", p)));
+    expect(see(w).known).toEqual([]);
+  });
+
+  it("warns when two balances the auditor can read enclose some of the payments, and not when they enclose all", () => {
+    const w = () => pay(new World(), "p0", ...ALL);
+    const give = (x: World, ...bs: string[]) => x.tx((y) => bs.forEach((b) => y.allow("holder", "auditor", `holder:${b}`)));
+    const r = (x: World) => check(all, { from: 1_002, to: x.block }, x);
+    expect(r(give(w(), "p1", "p2")).warnings).toEqual(["The auditor can read balances from before and after 1 of the 3 payments in this total, and the difference shows what came in or went out between them."]);
+    expect(r(give(w(), "p1", "p2")).known).toEqual([H("p2")]);
+    expect(r(give(w(), "p2")).warnings).toEqual([]);
+    expect(r(give(w(), "p0", "p3")).warnings).toEqual([]);
+    expect(r(give(w(), "p0", "p1", "p3")).known).toHaveLength(3);
+  });
+
+  it("finds the first block at or after an expiry from the blocks' own timestamps", async () => {
+    const times = [10, 10, 11, 13, 13, 14, 20]; // blocks 100 to 106; blocks can share a second, or skip some
+    const at = async (ts: bigint[]) => [...(await blocksAt(ts, async (b) => times[b - 100]!, 100, 106)).values()];
+    expect(await at([9n, 10n, 11n, 12n, 13n, 14n, 15n, 20n])).toEqual([100, 100, 102, 103, 103, 105, 106, 106]);
+    await expect(at([21n])).rejects.toThrow("older than");
+  });
+
+  it("disclosure create refuses such payments unless it is told to go on", () => {
+    expect(() => refuseKnown(["w"], 1, false)).toThrow(/^w The contract cannot see this.*--allow-known-payments/s);
+    expect(() => refuseKnown(["w"], 1, true)).not.toThrow();
+    expect(() => refuseKnown([], 0, false)).not.toThrow();
   });
 });
 

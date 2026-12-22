@@ -12,18 +12,263 @@
   },
   "wallets": 1414,
   "with": {
-    "activeOperator": 376,
-    "operatorWithoutExpiry": 114,
-    "activeDelegate": 10,
-    "readerOfTransfersOrBalances": 532,
-    "readerOfTheCurrentBalance": 44
+    "activeOperator": {
+      "wallets": 376,
+      "share": "26.6%",
+      "accounts": {
+        "wallets": 0,
+        "contracts": 204
+      },
+      "behind": {
+        "onlyWallets": 0,
+        "onlyContracts": 376,
+        "both": 0
+      },
+      "top": [
+        {
+          "account": "0x5952Fb7140c92929fF38714c792E51f5efCea54f",
+          "kind": "contract",
+          "wallets": 44,
+          "onlyOneIn": 44
+        },
+        {
+          "account": "0x0161DF494095B29500f3A987a15CD095C01d1cbd",
+          "kind": "contract",
+          "wallets": 17,
+          "onlyOneIn": 13
+        },
+        {
+          "account": "0x13D43886BD06b54178945347e1f3292AddB173cb",
+          "kind": "contract",
+          "wallets": 13,
+          "onlyOneIn": 13
+        },
+        {
+          "account": "0x62d3449887124746eF6314608f6dd08bfD9bCe97",
+          "kind": "contract",
+          "wallets": 12,
+          "onlyOneIn": 0
+        },
+        {
+          "account": "0x66C74Cf49fc7800316e2000323a43886A86Ff865",
+          "kind": "contract",
+          "wallets": 12,
+          "onlyOneIn": 0
+        }
+      ],
+      "onlyFromTheTopFour": {
+        "accounts": 4,
+        "wallets": 81
+      }
+    },
+    "operatorWithoutExpiry": {
+      "wallets": 114,
+      "share": "8.1%",
+      "accounts": {
+        "wallets": 0,
+        "contracts": 37
+      },
+      "behind": {
+        "onlyWallets": 0,
+        "onlyContracts": 114,
+        "both": 0
+      },
+      "top": [
+        {
+          "account": "0x5952Fb7140c92929fF38714c792E51f5efCea54f",
+          "kind": "contract",
+          "wallets": 44,
+          "onlyOneIn": 44
+        },
+        {
+          "account": "0x13D43886BD06b54178945347e1f3292AddB173cb",
+          "kind": "contract",
+          "wallets": 13,
+          "onlyOneIn": 13
+        },
+        {
+          "account": "0x9831E931D41859179A9Ed3A120D2C99462A34B2c",
+          "kind": "contract",
+          "wallets": 11,
+          "onlyOneIn": 11
+        },
+        {
+          "account": "0x15955a7d4a848E68aEC42AbD958DAC5AeC370616",
+          "kind": "contract",
+          "wallets": 7,
+          "onlyOneIn": 0
+        },
+        {
+          "account": "0x06FBA0D6363116289cba5022729a0B3C8b4CF90d",
+          "kind": "contract",
+          "wallets": 6,
+          "onlyOneIn": 0
+        }
+      ],
+      "onlyFromTheTopFour": {
+        "accounts": 4,
+        "wallets": 74
+      }
+    },
+    "activeDelegate": {
+      "wallets": 10,
+      "share": "0.7%",
+      "accounts": {
+        "wallets": 7,
+        "contracts": 0
+      },
+      "behind": {
+        "onlyWallets": 10,
+        "onlyContracts": 0,
+        "both": 0
+      },
+      "top": [
+        {
+          "account": "0x61157765901355dc0A61eF40fB20C9AF27f72b15",
+          "kind": "wallet",
+          "wallets": 5,
+          "onlyOneIn": 5
+        },
+        {
+          "account": "0x2222222222222222222222222222222222222222",
+          "kind": "wallet",
+          "wallets": 1,
+          "onlyOneIn": 1
+        },
+        {
+          "account": "0x38a5B85cBB547F6a757377fcDcB6Ca1d5504975d",
+          "kind": "wallet",
+          "wallets": 1,
+          "onlyOneIn": 0
+        },
+        {
+          "account": "0x697FF29eb0569E203E997B22B05D14aB31b403F2",
+          "kind": "wallet",
+          "wallets": 1,
+          "onlyOneIn": 0
+        },
+        {
+          "account": "0x73efa0443e2aeA27071aA185e4D7A20cF7E0cFAb",
+          "kind": "wallet",
+          "wallets": 1,
+          "onlyOneIn": 1
+        }
+      ],
+      "onlyFromTheTopFour": {
+        "accounts": 4,
+        "wallets": 8
+      }
+    },
+    "readerOfTransfersOrBalances": {
+      "wallets": 532,
+      "share": "37.6%",
+      "accounts": {
+        "wallets": 140,
+        "contracts": 55
+      },
+      "behind": {
+        "onlyWallets": 382,
+        "onlyContracts": 116,
+        "both": 34
+      },
+      "top": [
+        {
+          "account": "0x143BE82DA60Efc434484900FcDF9ff78fCb5a280",
+          "kind": "wallet",
+          "wallets": 180,
+          "onlyOneIn": 180
+        },
+        {
+          "account": "0x7C3533E248B73C9AAd80036F4C93FA90d61c51aC",
+          "kind": "wallet",
+          "wallets": 66,
+          "onlyOneIn": 60
+        },
+        {
+          "account": "0x5b6C894182bD49138f3fBB7eAE796d83e86E48ec",
+          "kind": "wallet",
+          "wallets": 55,
+          "onlyOneIn": 50
+        },
+        {
+          "account": "0x5952Fb7140c92929fF38714c792E51f5efCea54f",
+          "kind": "contract",
+          "wallets": 44,
+          "onlyOneIn": 44
+        },
+        {
+          "account": "0x3147d666a3A0c8D012FF313fb2Ae29F1b4c77406",
+          "kind": "contract",
+          "wallets": 10,
+          "onlyOneIn": 0
+        }
+      ],
+      "onlyFromTheTopFour": {
+        "accounts": 4,
+        "wallets": 334
+      }
+    },
+    "readerOfTheCurrentBalance": {
+      "wallets": 44,
+      "share": "3.1%",
+      "accounts": {
+        "wallets": 11,
+        "contracts": 11
+      },
+      "behind": {
+        "onlyWallets": 15,
+        "onlyContracts": 27,
+        "both": 2
+      },
+      "top": [
+        {
+          "account": "0x155E65C24dEe172B95C11876688f6D6360c19309",
+          "kind": "wallet",
+          "wallets": 9,
+          "onlyOneIn": 9
+        },
+        {
+          "account": "0x5952Fb7140c92929fF38714c792E51f5efCea54f",
+          "kind": "contract",
+          "wallets": 8,
+          "onlyOneIn": 8
+        },
+        {
+          "account": "0x9CC4118159Fa548aeca79FA9aD36114b50e652F0",
+          "kind": "contract",
+          "wallets": 5,
+          "onlyOneIn": 5
+        },
+        {
+          "account": "0xa991Cf658957552405176a91fa929D7d8ED78d7b",
+          "kind": "contract",
+          "wallets": 5,
+          "onlyOneIn": 5
+        },
+        {
+          "account": "0x223DD1dc20A2313924D87a5AFA68A9B7b8D367F2",
+          "kind": "contract",
+          "wallets": 3,
+          "onlyOneIn": 3
+        }
+      ],
+      "onlyFromTheTopFour": {
+        "accounts": 4,
+        "wallets": 27
+      }
+    }
+  },
+  "probablePayers": {
+    "onlyReaders": 305,
+    "alsoOthers": 27,
+    "accounts": 37
   },
   "leftOut": {
     "ourOwn": 7,
     "contracts": 733
   },
-  "conclusion": "Testnet data: of 1,414 wallets with confidential tokens, 376 (26.6%) have an active operator, 114 (8.1%) one with no expiry, 10 (0.7%) an active delegate. An account that needs review can read a transfer or balance of 532 (37.6%), and the current balance of 44 (3.1%).",
+  "conclusion": "Testnet data: of 1,414 wallets with confidential tokens, 10 (0.7%) have an active delegate. 376 (26.6%) have an active operator. In 81 of these 376, the only such operator is one of the same 4 accounts. 114 (8.1%) have one with no expiry. In 74 of these 114, the only such operator is one of the same 4 accounts. An account that needs review can read a transfer or balance of 532 (37.6%). In 334 of these 532, the only such reader is one of the same 4 accounts. In 305, every such reader is probably the payer behind an app. Without them, 227 (16.1%) remain. An account that needs review can read the current balance of 44 (3.1%). In 27 of these 44, the only such reader is one of the same 4 accounts.",
   "hashes": {
-    "report": "0x5290578f1b63cd7fc0634f3aa7f7bf1cc3b88be9566a35140e5cd8720328fdb9"
+    "report": "0x36adf3648a8185085aadc4414cade98349ed154ed9b4f5e68ea34a89466b8d14"
   }
 }

@@ -158,4 +158,69 @@ describe("exposure map", () => {
       "6 accounts need review: 1 can move your tokens, 3 can read some of your transfers or balances (2 of them a current balance), 1 can read only values that apps made for you, none of your transfers or balances, 1 can read nothing yet but has standing permission.",
     );
   });
+
+  describe("P4-A1: the payer behind an app", () => {
+    /** boss sends the token to `app`, which later pays the holder and shares the amount with boss. */
+    const paid = (w: World, name: string) => w.transfer("T", "app", "holder", name, (x) => x.allow("app", "boss", name));
+    const boss = (w: World) => reviewed(map(w)).find((r) => r.account === up("boss"))!;
+
+    it("says that an account which funded the paying contract first is probably the payer, and still asks for review", () => {
+      const r = boss(paid(new World().transfer("T", "boss", "app", "fund"), "pay"));
+      expect(r.level).toBe("REVIEW");
+      expect(r.reasons).toEqual([expect.objectContaining({ code: "probable-payer", count: { amounts: 1, balances: 0, appValues: 0 }, via: [up("app")] })]);
+      expect(r.reasons[0]!.text).toBe(`It put T into the contract that paid you (${up("app")}) before the payment, so it is probably your payer. It can read 1 amount. Anyone can send tokens to a contract, so check that you know it.`);
+    });
+
+    it("counts every payment on its own: one made before the money came in is not explained", () => {
+      const r = boss(paid(paid(new World(), "p1").transfer("T", "boss", "app", "fund"), "p2"));
+      expect(r.reasons.map((x) => [x.code, x.count.amounts]).sort()).toEqual([["probable-payer", 1], ["re-share", 1]]);
+    });
+
+    it.each([
+      ["it funded the contract only afterwards", () => paid(new World(), "pay").transfer("T", "boss", "app", "fund")],
+      ["it sent another token", () => paid(new World().transfer("U", "boss", "app", "fund"), "pay")],
+      ["it funded another contract", () => paid(new World().transfer("T", "boss", "engine", "fund"), "pay")],
+      ["somebody else funded the contract", () => paid(new World().transfer("T", "other", "app", "fund"), "pay")],
+      ["another contract shared the amount", () => new World().transfer("T", "boss", "app", "fund").transfer("T", "app", "holder", "pay", (x) => x.allow("engine", "boss", "pay"))],
+      ["the holder made the payment", () => new World().transfer("T", "boss", "app", "fund").transfer("T", "holder", "app", "pay", (x) => x.allow("app", "boss", "pay"))],
+      ["the paying account is a wallet", () => new World().transfer("T", "boss", "friend", "fund").transfer("T", "friend", "holder", "pay", (x) => x.allow("friend", "boss", "pay"))],
+    ])("keeps the plain reason when %s", (_why, w) => {
+      expect(boss(w()).reasons.map((x) => x.code)).toEqual(["re-share"]);
+    });
+
+    it("does not explain access to a balance", () => {
+      const w = new World().transfer("T", "boss", "app", "fund").transfer("T", "app", "holder", "pay", (x) => x.allow("app", "boss", "holder:pay"));
+      expect(boss(w).reasons.map((x) => x.code)).toEqual(["re-share"]);
+    });
+  });
+
+  describe("P4-A3: values that another account got first", () => {
+    const share = (w: World, app: string, ...vs: string[]) => w.tx((x) => vs.forEach((v) => x.allow(app, app, v).allow(app, "owner", v).allow(app, "holder", v)));
+
+    it("names them, never says 'only you', and keeps them out of the count", () => {
+      const x = map(share(new World().transfer("T", "payer", "holder", "a1"), "app", "v1", "v2"));
+      expect(x.summary).toMatchObject({ needReview: 0, sharedValues: { values: 2, apps: [up("app")], selfGranted: 0 } });
+      expect(x.summary.conclusion).toBe(`Nothing needs review among the values known to be yours. You can also read 2 values that 1 app gave to another account first: ${up("app")}. Heimdall cannot tell whose they are, so they are not in the count.`);
+      expect(x.summary.conclusion).not.toMatch(/only you/);
+    });
+
+    it("adds the line when something needs review too, and shortens a long list of apps", () => {
+      const w = new World().transfer("T", "payer", "holder", "a1").tx((x) => x.operator("T", "holder", "op", 2 ** 48 - 1));
+      for (const a of ["app", "engine", "fake", "m"]) share(w, a, `v-${a}`);
+      const x = map(w, ["T", "app", "engine", "fake", "m"]);
+      expect(x.summary.conclusion).toMatch(/^1 account needs review: 1 can move your tokens\. You can also read 4 values that 4 apps gave to another account first: 0x\w+, 0x\w+ and 2 more, listed under "apps"\./);
+      expect(x.summary.sharedValues!.apps).toHaveLength(4);
+    });
+
+    it("does not say that an address without tokens has no history when it can read such values", () => {
+      const x = map(share(new World(), "app", "v1"));
+      expect(x.summary.conclusion).toBe(`No transfer or balance on this chain is known to be yours. You can also read 1 value that 1 app gave to another account first: ${up("app")}. Heimdall cannot tell whose it is, so it is not in the count.`);
+    });
+
+    it("says so when the address gave itself the access", () => {
+      const x = map(new World().transfer("T", "payer", "holder", "a1").tx((w) => w.allow("app", "app", "v").allow("holder", "holder", "v")));
+      expect(x.summary.sharedValues).toEqual({ values: 1, apps: [], selfGranted: 1 });
+      expect(x.summary.conclusion).toBe("Nothing needs review among the values known to be yours. This address also gave itself access to 1 value. Heimdall cannot tell whose it is, so it is not in the count.");
+    });
+  });
 });

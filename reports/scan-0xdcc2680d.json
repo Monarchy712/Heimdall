@@ -194,9 +194,14 @@
       "balances": 0,
       "appValues": 0
     },
+    "sharedValues": {
+      "values": 0,
+      "apps": [],
+      "selfGranted": 0
+    },
     "conclusion": "3 accounts need review: 1 can move your tokens, 2 can read some of your transfers or balances (2 of them a current balance). Public for everyone: 6 transfer amounts."
   },
   "hashes": {
-    "report": "0x0838b7725999d10777361a00f6778469144c3afb0bf8af279168bb1c2f07ef41"
+    "report": "0x9a52cd8d926abe823578fb8a0d61ac31d5061507d2d9ca62c6b5476e7d7dba81"
   }
 }

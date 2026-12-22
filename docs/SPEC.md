@@ -24,6 +24,10 @@ Sources: the project brief and `docs/research/DECISION.MD` (which calls the proj
 | Public | ACL `AllowedForDecryption` | No |
 | Leftover access | a direct grant to someone who is no longer an observer or auditor | No; only future amounts can be protected |
 
+**Values shared between wallets.** If an app gave a value to another wallet before the holder, Heimdall cannot tell whose it is. These values are not counted for review, but the summary names them, and it never says "only you" when there are any.
+
+**Probable payer.** An account that sent the token to a contract before that contract paid the holder gets its own reason. It stays REVIEW, because anyone can send tokens to a contract.
+
 Wording rules: an operator with a limit is never described as able to take everything. An ex-delegate is not reported as leftover access: the live test showed that access ends at the revoke's block (`docs/reports/GATE1.md`). A seeded example is always labelled as seeded (ADR-007).
 
 ## Pipeline
@@ -32,7 +36,7 @@ Wording rules: an operator with a limit is never described as able to take every
 3. **Map.** The holder's handles, then the accounts allowed on them, then the active delegates of those accounts (ADR-004).
 4. **Verify.** Compare with `persistAllowed`, `isAllowedForDecryption`, `getUserDecryptionDelegationExpirationDate`, `isHandleDelegatedForUserDecryption`, `isAccountDenied` and the token's `isOperator`, `confidentialBalanceOf` and `observer`. Then compare the event list with a provider that did not build the tape (ADR-010). Verdicts: PASS, FAIL, or INCOMPLETE when no second provider can answer.
 5. **Report.** Each entry is EXPECTED or REVIEW with a one-line reason. EXPECTED covers the holder, the token contract, the other side of each transfer, and the app that created a value, each for that value only (ADR-009); everything else is REVIEW. JSON bound to a canonical hash.
-6. **Fix.** Revoke an operator, revoke a delegation, or replace broad access with one FHE-computed total.
+6. **Fix.** Each finding is one of three: you can end this, only someone else can, or it cannot be undone. A fix is an unsigned call that a wallet or a multisig can send. "Fixed" is said only after a provider that did not build the tape confirms it, together with what the account can still read or move by another path. No text claims to undo a permanent grant or to protect payments that were already readable.
 
 ## ScopedDisclosure
 A holder shows an auditor the total of some payments, and none of the payments.

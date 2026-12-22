@@ -489,9 +489,25 @@
       "balances": 0,
       "appValues": 0
     },
-    "conclusion": "3 accounts need review: 1 can read some of your transfers or balances, 2 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 20 transfer amounts."
+    "sharedValues": {
+      "values": 19,
+      "apps": [
+        "0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53",
+        "0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808",
+        "0x6458bf6Ca12F9a428C4CD5311dc44D65fC4CA049",
+        "0x940f4Bb12D0bfaEdb5d9F1F3A8C78C51e4E2b9c0",
+        "0x9dFC6F8C19b52B1e43b8eac8545e3489811B05dE",
+        "0xA017a666FbeCbcA61bF526bD893A7EE7E5023a1a",
+        "0xB3Fe5D2189C31A8D7BeC1FE60dd8AFC7DeB34ae7",
+        "0xDf84a8E9d607E4bb9Ef124fE2F2E73e6eb2CD968",
+        "0xE6e99a33905111B675e98681b97602F6805EFDD7",
+        "0x28867a041B161ddcFD0d6E764383d4CE7356CD93"
+      ],
+      "selfGranted": 0
+    },
+    "conclusion": "3 accounts need review: 1 can read some of your transfers or balances, 2 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 20 transfer amounts. You can also read 19 values that 10 apps gave to another account first: 0x20bB92b5D5789D157d9F9526E92a7A3A0f178b53, 0x5cDc88997831Bd33B4B9a1c86EF999B3FB32a808 and 8 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0xa58cd700a34f4cfc1e1a1bafd87f6d0b248c39ca775b4d0d0809a44ae64fe1f0"
+    "report": "0xb262f8e21aa3409b288a3b2e804c11dd02f71edb5f7ca0f2897ba4c051f69707"
   }
 }

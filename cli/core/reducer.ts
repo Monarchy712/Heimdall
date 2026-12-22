@@ -14,6 +14,16 @@ export interface Delegation {
   counter: bigint;
   pos: Pos;
 }
+/** One stretch of time in which a delegation was given. It ends at `to` or in the second `expiry`, whichever is first. */
+export interface DelegationPeriod {
+  delegator: Addr;
+  delegate: Addr;
+  contract: Addr;
+  from: Pos;
+  /** the revoke or the change that replaced it; null while nothing has */
+  to: Pos | null;
+  expiry: bigint;
+}
 export interface Operator {
   token: Addr;
   holder: Addr;
@@ -59,6 +69,8 @@ export interface State {
   public: Map<Hex, Grant>;
   /** key: delegator|delegate|contract */
   delegations: Map<string, Delegation>;
+  /** every delegation there ever was, by delegate, ended ones included */
+  delegationPeriods: Map<Addr, DelegationPeriod[]>;
   /** key: token|holder|operator */
   operators: Map<string, Operator>;
   /** every encrypted limit an operator ever had, with whose it was */
@@ -96,6 +108,7 @@ export function reduce(events: Iterable<Ev>, block = Number.MAX_SAFE_INTEGER): S
     handlesOf: new Map(),
     public: new Map(),
     delegations: new Map(),
+    delegationPeriods: new Map(),
     operators: new Map(),
     limits: new Map(),
     transfers: new Map(),
@@ -153,6 +166,9 @@ function apply(s: State, e: Ev): void {
       if (e.counter !== counter || e.oldExpiry !== expiry)
         s.problems.push({ code: "delegation-chain", event: describe(e), detail: `it is change number ${e.counter} from expiry ${e.oldExpiry}, but the list before it gives number ${counter} from expiry ${expiry}: an earlier event is missing or altered` });
       s.delegations.set(key, { delegator: e.delegator, delegate: e.delegate, contract: e.contract, expiry: e.kind === "delegate" ? e.newExpiry : 0n, counter: e.counter, pos });
+      const open = s.delegationPeriods.get(e.delegate)?.find((p) => p.delegator === e.delegator && p.contract === e.contract && !p.to);
+      if (open) open.to = pos;
+      if (e.kind === "delegate") push(s.delegationPeriods, e.delegate, { delegator: e.delegator, delegate: e.delegate, contract: e.contract, from: pos, to: null, expiry: e.newExpiry });
       return;
     }
     case "deny":

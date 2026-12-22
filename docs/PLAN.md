@@ -96,20 +96,56 @@ Source: the owner's P3 brief of 22 Dec, which replaced the first version of this
 6. `verify` passes with 0 mismatches and at least 1 independent checkpoint;
 7. a fresh clone reproduces the new scan hashes.
 
-## P4 Fix flows, 1 to 3 Jan
-Wallet-independent logic first, so that P5's web app can use the same code. Live tests use RECORDING treasuries. Nothing in P4 touches SHOWCASE.
+## P4 Corrections, disclosure version 2, fix flows, web risk test
+From the owner's brief of 22 Dec 2026, after an outside review of P3. Nothing here ever sends from SHOWCASE. RECORDING_2 stays untouched for the video.
 
+### Part A: corrections
 | ID | Task | Test |
 |---|---|---|
-| P4-T1 | `fix plan <address>`: every finding becomes one of three. **You can end this:** the exact call (`setOperator` with an expiry of 0, in both token layouts; `revokeDelegationForUserDecryption`). **Only someone else can:** token-level readers, delegates of other readers. **Cannot be undone:** permanent grants and public amounts, with what still helps (only future amounts can be protected) | offline, one per exposure type; the calldata of both layouts against the compiled contracts |
-| P4-T2 | A guard before sending: chain 97, the signer is the holder, the finding is still true on chain now, and the account is not SHOWCASE. The ACL allows one change per delegation and block, so an equal pending change is refused | offline, one per refusal |
-| P4-T3 | `fix apply`: send, wait for the receipt, then ask the chain through a provider that did not build the tape whether the access is gone. "Fixed" is only said after that answer | offline with a mock chain; live |
-| P4-T4 | Live on a RECORDING treasury: the bookkeeper reads one payment that nobody has decrypted; revoke; it is refused on another new payment, by the SDK and by the relayer. The same for the wildcard delegate | transaction hashes, block of the revoke |
-| P4-T5 | Live: the operator moves 1 token before the revoke; its next transfer reverts after it. The limited operator likewise | transaction hashes |
-| P4-T6 | Broad access replaced: end a delegation, then give the same auditor a total with `disclosure create`, and `disclosure check` says COMPLETE without a warning | live |
-| P4-T7 | `scan` after the fixes, on events up to a recent block: the ended access is gone, everything else is unchanged; `verify` passes | live |
+| P4-A1 | An account that put the token into the contract that paid the holder gets its own reason ("probably your payer"). Still REVIEW: anyone can send tokens to a contract | the real example `0x8fdf5c1e…83f7`; an account that funded only afterwards must not get the reason |
+| P4-A2 | `stats`: how concentrated every number is, probable payers apart, wallets apart from contracts. No share without that context | confirm or correct "334 of 532" |
+| P4-A3 | Values that another wallet got first are named in the summary: how many, which apps, and that Heimdall cannot tell whose they are. Never "only you" when there are any. They stay out of the REVIEW count | number of real wallets that change |
+| P4-A4 | The ex-delegate warning compares each payment with the time the delegation was active, expiry included. `disclosure create` refuses if the auditor could have read one, unless told otherwise | before, during, after, expiry second, wildcard |
 
-**GATE 4**, GO only if all hold: a delegate reads before the revoke and is refused after it, on amounts nobody had decrypted; an operator cannot move tokens after the revoke; no fix ever claims to undo a permanent grant; every guard has a passing test; `verify` passes on the fixed treasury.
+### Part B: ScopedDisclosure version 2
+| ID | Task | Test |
+|---|---|---|
+| P4-B1 | `cancel(id)` for a disclosure that is not closed. Never reopened, running total stays unreadable, amounts usable again. No loop | cannot leak a payment or get around a rule |
+| P4-B2 | `disclose(...)`: open, add and close in one transaction, same checks | |
+| P4-B3 | Every existing test on both routes, fuzz and `Allowed` list included; gas and largest batch again | Foundry, live |
+| P4-B4 | Deployed. The old address stays on record and works with `disclosure check` | live |
+
+### Part C: fix flows
+| ID | Task | Test |
+|---|---|---|
+| P4-C1 | A pure module without Node imports that returns unsigned calls (chain, to, data) and plain text, for the CLI, the web app and a multisig | offline; an import check |
+| P4-C2 | `fix plan <address>`: "you can end this", "only someone else can", "cannot be undone", and what still helps | one per exposure type; calldata against the compiled contracts |
+| P4-C3 | "Fixed" is exact: after a fix, list what the account can still read or move by any other path, and say that amounts already decrypted stay known | an account with a one-contract and a wildcard delegation |
+| P4-C4 | Guards: chain 97, signer is the holder, the finding is still true, never SHOWCASE, no second change to a delegation in one block | one per refusal |
+| P4-C5 | `fix apply`: send, wait, then ask a provider that did not build the tape | offline and live |
+| P4-C6 | Live on RECORDING_1: both delegates read before the revoke and are refused after it, on amounts nobody had decrypted; both operators move 1 token before and revert after; seconds from revoke to refusal | transaction hashes |
+| P4-C7 | Broad access replaced: end access, then new payments, then disclose only the new period. Control: the period before the revoke is refused | live |
+| P4-C8 | Scan and verify afterwards | live |
+
+### Part D: web risk test, no design work
+| ID | Task |
+|---|---|
+| P4-D1 | A minimal static page under a subpath, without custom headers, in headless Chrome |
+| P4-D2 | In the browser: load Zama's SDK, decrypt as the holder, revoke, show the delegate refused. The test wallet is injected by the test runner. A check searches the build for keys and RPC URLs |
+| P4-D3 | If cross-origin isolation is needed: single-thread mode, then a service worker. Load time and size |
+| P4-D4 | A keyless RPC with CORS for views and unfiltered ACL logs; time for 1 hour and 24 hours of blocks |
+| P4-D5 | The scan code in the browser gives the CLI's result |
+| P4-D6 | ADR-011 updated: hosting, RPCs, refresh, what the page says when its data is old, and what it did not check |
+
+**GATE 4**, GO only if all hold:
+1. A1 to A4 are fixed, with tests and the number of real wallets that changed;
+2. cancel and one-transaction disclosure pass every refusal and attack test, and work live;
+3. a delegate reads before the revoke and is refused after it, on amounts nobody had decrypted;
+4. an operator cannot move tokens after the revoke;
+5. no text claims to undo a permanent grant or to protect payments that were already readable;
+6. every guard has a passing test;
+7. `verify` passes on the fixed treasury with at least 1 independent checkpoint;
+8. D2 works in a real browser engine, or the exact blocker and a proven alternative are documented.
 
 ## P5 Web app
 Connect a wallet or paste an address; plain-language findings; one-click fixes; light, dark and phone. Static, on GitHub Pages.

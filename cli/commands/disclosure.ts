@@ -1,9 +1,10 @@
 import { encodeFunctionData, isAddress, keccak256, parseEventLogs, stringToHex, toHex, type Address } from "viem";
-import { checkDisclosure, readDisclosure, transfersOf, type Disclosure, type DisclosureCheck } from "../core/disclosure.js";
+import { auditorKnows, checkDisclosure, expiriesToDate, readDisclosure, refuseKnown, transfersOf, type Disclosure, type DisclosureCheck } from "../core/disclosure.js";
 import { low, toEvent, type Addr } from "../core/events.js";
 import { reduce, type State } from "../core/reducer.js";
 import { readTape, type Meta } from "../core/tape.js";
 import { DISCLOSURE_ABI, TOPIC } from "../lib/abi.js";
+import { CHAIN } from "../lib/chains.js";
 import { canonicalHash } from "../lib/canonical.js";
 import { deployments, type Deployment } from "../lib/deployments.js";
 import { UsageError } from "../lib/env.js";
@@ -41,6 +42,23 @@ export async function history(all: Source[]): Promise<History> {
   return { source, state, meta: more.meta, block: more.block, timestamp: more.timestamp };
 }
 
+/** For each expiry, the first block with that time or a later one. Every step reads the block's own timestamp. */
+export async function blocksAt(times: bigint[], timeOf: (block: number) => Promise<number>, first: number, last: number): Promise<Map<bigint, number>> {
+  const out = new Map<bigint, number>();
+  for (const t of times) {
+    let [lo, hi] = [first - 1, last]; // before `lo` is too early, `hi` is not
+    if (BigInt(await timeOf(hi)) < t) throw new Error(`block ${last} is older than the time ${t}`);
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (BigInt(await timeOf(mid)) < t) lo = mid;
+      else hi = mid;
+    }
+    out.set(t, hi);
+  }
+  return out;
+}
+const expiryBlocks = (h: History, auditor: Addr) => blocksAt(expiriesToDate(h.state, { auditor }, h.timestamp), async (b) => Number((await h.source.rpc.getBlockHeader(BigInt(b))).timestamp), Number(CHAIN.aclDeployBlock), h.block);
+
 async function eventsOf(s: Source, c: Deployment, id: bigint, to: number): Promise<SlimLog[]> {
   const out: SlimLog[] = [];
   const step = Number(s.window);
@@ -63,7 +81,7 @@ export async function check(id: string, all: Source[], h?: History): Promise<Dis
   if (keccak256(code) !== c.codeHash) throw new Error(`the code at ${c.address} is not this repository's ScopedDisclosure`);
   const d = readDisclosure(await eventsOf(at.source, c, BigInt(id), at.block), c.address, BigInt(id));
   if (!d) throw new UsageError(`there is no disclosure ${id} up to block ${at.block}`);
-  const report = { tool: `heimdall-fhe ${VERSION}`, asOf: { chainId: 97, block: at.block, timestamp: at.timestamp }, disclosure: d, ...checkDisclosure(at.state, d, at.timestamp, at.meta) };
+  const report = { tool: `heimdall-fhe ${VERSION}`, asOf: { chainId: 97, block: at.block, timestamp: at.timestamp }, disclosure: d, ...checkDisclosure(at.state, d, at.timestamp, at.meta, await expiryBlocks(at, d.auditor)) };
   return { ...report, hashes: { report: canonicalHash(report) } };
 }
 
@@ -79,6 +97,8 @@ export interface CreateOptions {
   batch?: number;
   /** continue this unfinished disclosure instead of opening a new one */
   resume?: string;
+  /** go on although the auditor can or could read some of the payments */
+  allowKnownPayments?: boolean;
 }
 export interface Created {
   id: string;
@@ -146,6 +166,9 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
   const { payments } = transfersOf(h.state, { holder, token: low(o.token), direction: o.direction, firstBlock: o.from, lastBlock: o.to });
   let amounts = [...new Set(payments.map((t) => t.amount))];
   if (amounts.length < 2) throw new UsageError(`${amounts.length} payment${amounts.length === 1 ? "" : "s"} in that period. A total needs at least 2, or it would show the payment itself`);
+  const auditor = low(o.auditor);
+  const k = auditorKnows(h.state, { holder, auditor, token: low(o.token), amounts }, h.timestamp, h.meta, await expiryBlocks(h, auditor));
+  refuseKnown(k.warnings, k.known.length, !!o.allowKnownPayments);
   if (o.resume) {
     const c = contractInUse();
     const d = readDisclosure(await eventsOf(h.source, c, BigInt(o.resume), h.block), c.address, BigInt(o.resume));

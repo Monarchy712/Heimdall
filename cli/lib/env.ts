@@ -1,5 +1,6 @@
 // Adapted from Janus (MIT), https://github.com/Monarchy712/Janus, cli/lib/env.ts
 import { existsSync } from "node:fs";
+import { UsageError } from "./errors.js";
 
 const secrets = new Set<string>();
 
@@ -32,7 +33,7 @@ export function redact(text: string): string {
   return out;
 }
 
-export class UsageError extends Error {}
+export { UsageError };
 
 /** An RPC URL from the environment (RPC_BSC_TESTNET). Registered as a secret; never print it. */
 export function rpcUrlFromEnv(name = "RPC_BSC_TESTNET"): string {

@@ -188,6 +188,7 @@ export function buildProgram(): Command {
     .option("--as <wallet>", "test wallet that is the holder", "TREASURY")
     .option("--batch <n>", "amounts per transaction", "100")
     .option("--resume <id>", "continue an unfinished disclosure")
+    .option("--allow-known-payments", "go on although the auditor can or could read some of the payments; it can subtract those from the total")
     .action((o: Omit<CreateOptions, "from" | "to" | "batch"> & { from: string; to: string; batch: string }) =>
       run(async () => {
         loadDotEnv();

@@ -58,3 +58,27 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P3-C5 tape to block 149,964,007; `seed check` 11 of 11, 0 unexplained, on all three; `verify` PASS on SHOWCASE and RECORDING_1, 12 of 12 independent; 4 of 4 live tamper runs FAIL and name the event
 
 `npm test`: `Test Files 17 passed (17)`, `Tests 126 passed (126)`. `forge test`: `47 tests passed, 0 failed, 0 skipped`. **GATE 3: GO**, `docs/reports/GATE3.md`.
+
+## P4 Corrections, disclosure version 2, fix flows, web risk test
+- [x] P4-A1 "Probably your payer" as its own reason, still REVIEW: `cli/test/exposure.test.ts`, the real example in `cli/test/real.test.ts`. 334 of 1,414 real wallets change; no review count changes
+- [x] P4-A2 `stats` with concentration: `cli/test/stats.test.ts`, `reports/stats.json`. 334 of 532 confirmed; 305 of the 532 have only probable payers, 227 (16.1%) remain
+- [x] P4-A3 Shared values in the summary: `cli/test/exposure.test.ts`, `cli/test/real.test.ts`. 311 real wallets get the line, 82 of them had been told "only you"
+- [x] P4-A4 Ex-delegate warning by payment time, expiry included; `disclosure create` refuses unless `--allow-known-payments`: `cli/test/disclosure.test.ts` (P4-A4)
+- [ ] P4-B1 `cancel`
+- [ ] P4-B2 `disclose` in one transaction
+- [ ] P4-B3 Every test on both routes, gas, largest batch
+- [ ] P4-B4 Version 2 deployed, version 1 still checkable
+- [ ] P4-C1 Pure fix module
+- [ ] P4-C2 `fix plan`
+- [ ] P4-C3 What the account can still do
+- [ ] P4-C4 Guards
+- [ ] P4-C5 `fix apply`
+- [ ] P4-C6 Live revokes on RECORDING_1
+- [ ] P4-C7 Broad access replaced
+- [ ] P4-C8 Scan and verify afterwards
+- [ ] P4-D1 Static page in headless Chrome
+- [ ] P4-D2 Decrypt, revoke, refusal in the browser
+- [ ] P4-D3 Cross-origin isolation, load time, size
+- [ ] P4-D4 Browser RPC and log speed
+- [ ] P4-D5 Scan in the browser equals the CLI
+- [ ] P4-D6 ADR-011

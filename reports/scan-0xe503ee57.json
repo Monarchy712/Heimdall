@@ -597,9 +597,14 @@
       "balances": 0,
       "appValues": 0
     },
-    "conclusion": "11 accounts need review: 11 can read some of your transfers or balances."
+    "sharedValues": {
+      "values": 319,
+      "apps": [],
+      "selfGranted": 319
+    },
+    "conclusion": "11 accounts need review: 11 can read some of your transfers or balances. This address also gave itself access to 319 values. Heimdall cannot tell whose they are, so they are not in the count."
   },
   "hashes": {
-    "report": "0x0f2f020b66c9a5630dc2714a2adbedb6fd89963377ebd2d77aeb482ad3642be2"
+    "report": "0xa97e2ab8ed04efe1fc18633aa224fd4ca688cce4e0450615604ae8e83fde2aee"
   }
 }

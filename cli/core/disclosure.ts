@@ -1,11 +1,12 @@
 import { decodeEventLog, hexToString } from "viem";
 import { DISCLOSURE_ABI } from "../lib/abi.js";
 import { WILDCARD } from "../lib/chains.js";
+import { UsageError } from "../lib/errors.js";
 import type { Hex } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/windows.js";
-import { low, type Addr } from "./events.js";
+import { before, low, type Addr, type Pos } from "./events.js";
 import { ownValues, show, until } from "./exposure.js";
-import type { State, Transfer } from "./reducer.js";
+import type { DelegationPeriod, State, Transfer } from "./reducer.js";
 import type { Meta } from "./tape.js";
 
 type At = { block: number; tx: Hex };
@@ -66,8 +67,12 @@ export interface DisclosureCheck {
   extra: { amount: Hex; reason: string }[];
   /** new tokens made for the holder, or its tokens destroyed: not payments, so never counted as missing or extra */
   mintsAndBurns: (Listed & { included: boolean })[];
-  /** ways in which the auditor can see more than the total */
+  /** ways in which the auditor can see, or could have seen, more than the total */
   warnings: string[];
+  /** the payments in this total that the auditor can know, or could have read before */
+  known: Hex[];
+  /** what the auditor can read that this total does not contain */
+  elsewhere: string[];
   conclusion: string;
 }
 
@@ -85,7 +90,7 @@ const listed = (t: Transfer): Listed => ({ amount: t.amount, from: show(t.from),
  * Compare a disclosure with the chain's history. Pure: the state holds every event up to `timestamp`. It says nothing
  * about other wallets the holder may have.
  */
-export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta: Meta): DisclosureCheck {
+export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta: Meta, over: ExpiryBlocks = new Map()): DisclosureCheck {
   const symbol = meta.tokens[d.token]?.symbol || show(d.token);
   const { own } = ownValues(s, d.holder, new Set(meta.contracts));
   const { payments, mintsAndBurns } = transfersOf(s, d);
@@ -101,13 +106,13 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
 
   const wanted = new Set([...payments, ...mintsAndBurns].map((t) => t.amount));
   const extras = d.amounts.filter((a) => !wanted.has(a));
-  const elsewhere = new Map<Hex, Transfer[]>();
+  const otherTransfers = new Map<Hex, Transfer[]>();
   if (extras.length) {
     const want = new Set(extras);
-    for (const list of s.transfers.values()) for (const t of list) if (t.token === d.token && want.has(t.amount)) elsewhere.set(t.amount, [...(elsewhere.get(t.amount) ?? []), t]);
+    for (const list of s.transfers.values()) for (const t of list) if (t.token === d.token && want.has(t.amount)) otherTransfers.set(t.amount, [...(otherTransfers.get(t.amount) ?? []), t]);
   }
   const extra = extras.map((amount) => {
-    const ts = elsewhere.get(amount) ?? [];
+    const ts = otherTransfers.get(amount) ?? [];
     const mine = ts.filter((t) => t.from === d.holder || t.to === d.holder);
     const side = mine.filter((t) => (d.direction === "in" ? t.to : t.from) === d.holder);
     const reason = side.length
@@ -123,7 +128,7 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
   });
 
   const special = mintsAndBurns.map((t) => ({ ...listed(t), included: included.has(t.amount) }));
-  const warnings = auditorAccess(s, d, timestamp, meta);
+  const { warnings, known, elsewhere } = auditorKnows(s, d, timestamp, meta, over);
   const result = !d.closed ? "NOT CLOSED" : missing.length || extra.length ? "NOT COMPLETE" : "COMPLETE";
   const scope = `${d.direction === "in" ? "to" : "from"} ${show(d.holder)} in ${symbol}, blocks ${d.firstBlock} to ${d.lastBlock}`;
   const conclusion = [
@@ -136,30 +141,90 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
     warnings.length ? `Warning: ${warnings.join(" ")}` : "",
     "This cannot show whether the holder has other wallets.",
   ].filter(Boolean).join(" ");
-  return { result, payments: payments.length, missing, extra, mintsAndBurns: special, warnings, conclusion };
+  return { result, payments: payments.length, missing, extra, mintsAndBurns: special, warnings, known, elsewhere, conclusion };
 }
 
-/** What the auditor can read beside the total: directly, as somebody's delegate, or because it is public. */
-function auditorAccess(s: State, d: Disclosure, timestamp: number, meta: Meta): string[] {
-  const out: string[] = [];
+/**
+ * For a delegation that ended by expiry, the first block in which it was over. Events carry no time, so the caller looks
+ * these blocks up (`expiriesToDate` says which) and this module stays pure.
+ */
+export type ExpiryBlocks = ReadonlyMap<bigint, number>;
+
+/** The expiries for which the exact block matters: those that ended one of the auditor's delegations. */
+export function expiriesToDate(s: State, d: Pick<Disclosure, "auditor">, timestamp: number): bigint[] {
+  return [...new Set((s.delegationPeriods.get(d.auditor) ?? []).map((p) => p.expiry).filter((e) => e <= BigInt(timestamp)))];
+}
+
+interface Way {
+  handles: Hex[];
+  now: boolean;
+  /** "can read N of the M payments in this total" + how */
+  how: string;
+}
+
+/** Every way in which the auditor can read, or could have read, the holder's amounts and balances of this token. */
+function waysToRead(s: State, d: Pick<Disclosure, "holder" | "auditor">, mine: Hex[], timestamp: number, over: ExpiryBlocks): Way[] {
+  const ways: Way[] = [{ now: true, how: "directly, which cannot be undone", handles: mine.filter((h) => s.grants.get(h)?.has(d.auditor)) }];
+  for (const p of s.delegationPeriods.get(d.auditor) ?? []) {
+    const expired = p.expiry <= BigInt(timestamp);
+    const end = over.get(p.expiry);
+    if (expired && end === undefined) throw new Error(`the block in which the delegation of ${show(p.delegator)} expired is not known`);
+    // Open to the delegate from the moment both the delegator and the named contract have access, for as long as the
+    // delegation lasts. When it began does not matter: it also opens everything that came before it.
+    const inTime = (x: Pos) => (!p.to || before(x, p.to) < 0) && (!expired || x.block < end!);
+    // A delegation for one contract works on the values that contract can read too (ADR-004).
+    const handles = mine.filter((h) => {
+      const g = s.grants.get(h);
+      const needed = [g?.get(p.delegator), ...(p.contract === ANY ? [] : [g?.get(p.contract)])];
+      return needed.every((x) => x && inTime(x.pos));
+    });
+    const who = p.delegator === d.holder ? "the holder's delegate" : `the delegate of ${show(p.delegator)}`;
+    if (!p.to && !expired) ways.push({ now: true, how: `as ${who} (${until(p.expiry) === "no expiry" ? "no expiry" : `until ${until(p.expiry)}`})`, handles });
+    else ways.push({ now: false, how: `while it was ${who}, until ${endOf(p, expired, end)}`, handles });
+  }
+  return ways.filter((w) => w.handles.length);
+}
+const endOf = (p: DelegationPeriod, expired: boolean, end: number | undefined) => (p.to && (!expired || p.to.block < end!) ? `block ${p.to.block}` : until(p.expiry));
+
+/** What the auditor knows beside the total: payments it can read, could have read, or can work out from two balances. */
+export function auditorKnows(s: State, d: Pick<Disclosure, "holder" | "auditor" | "token" | "amounts">, timestamp: number, meta: Meta, over: ExpiryBlocks) {
   const { own } = ownValues(s, d.holder, new Set(meta.contracts));
   const mine = [...own].filter(([, o]) => o.token === d.token && o.type !== "appValues").map(([h]) => h);
   const included = new Set(d.amounts);
-  const say = (hs: Hex[], how: string) => {
-    if (!hs.length) return;
-    const inTotal = hs.filter((h) => included.has(h)).length;
-    out.push(`The auditor can also read ${plural(hs.length, "single amount or balance", "single amounts and balances")} of the holder ${how}${inTotal ? `, ${inTotal} of them in this total` : ""}.`);
-  };
-  say(mine.filter((h) => s.grants.get(h)?.has(d.auditor)), "directly, which cannot be undone");
-  for (const x of s.delegations.values()) {
-    if (x.delegate !== d.auditor) continue;
-    // A delegation for one contract works on the values that contract can read too (ADR-004).
-    const reach = mine.filter((h) => s.grants.get(h)?.has(x.delegator) && (x.contract === ANY || s.grants.get(h)!.has(x.contract)));
-    const who = x.delegator === d.holder ? "the holder's delegate" : `the delegate of ${show(x.delegator)}`;
-    if (x.expiry > BigInt(timestamp)) say(reach, `as ${who} (${until(x.expiry) === "no expiry" ? "no expiry" : `until ${until(x.expiry)}`})`);
-    else if (reach.length && x.delegator === d.holder) out.push("The auditor was the holder's delegate before, so it may already know amounts from that time.");
+  const known = new Set<Hex>();
+  const readable = new Set<Hex>();
+  const warnings: string[] = [];
+  const elsewhere: string[] = [];
+  const ofTotal = `${d.amounts.length} payment${d.amounts.length === 1 ? "" : "s"} in this total`;
+  for (const w of waysToRead(s, d, mine, timestamp, over)) {
+    for (const h of w.handles) readable.add(h);
+    const inTotal = w.handles.filter((h) => included.has(h));
+    for (const h of inTotal) known.add(h);
+    if (inTotal.length) warnings.push(w.now ? `The auditor can read ${inTotal.length} of the ${ofTotal} ${w.how}.` : `The auditor could read ${inTotal.length} of the ${ofTotal} ${w.how}. It may still know ${inTotal.length === 1 ? "it" : "them"}.`);
+    const rest = w.handles.length - inTotal.length;
+    if (rest) elsewhere.push(`The auditor ${w.now ? "can" : "could"} read ${plural(rest, "other amount or balance", "other amounts and balances")} of the holder ${w.how}.`);
   }
-  const open = d.amounts.filter((h) => s.public.has(h)).length;
-  if (open) out.push(`${plural(open, "amount")} in this total ${open === 1 ? "is" : "are"} public.`);
-  return [...new Set(out)];
+  // Two balances give away what came in or went out between them. If that is some of the payments, but not all of them,
+  // the total then gives away the rest.
+  const inTx = (x: Pos, y: Pos) => x.block - y.block || x.tx - y.tx;
+  const given = (h: Hex) => s.grants.get(h)!.get(d.holder)!.pos;
+  const balances = mine.filter((h) => own.get(h)!.type === "balances" && readable.has(h)).map(given).sort(before);
+  const payments = mine.filter((h) => included.has(h));
+  const between = balances.slice(1).flatMap((to, k) => {
+    // The balance made in a payment's own transaction already contains it.
+    const inside = payments.filter((h) => inTx(given(h), balances[k]!) > 0 && inTx(given(h), to) <= 0);
+    return inside.length < included.size ? inside : [];
+  });
+  const fresh = between.filter((h) => !known.has(h));
+  if (fresh.length) warnings.push(`The auditor can read balances from before and after ${fresh.length} of the ${ofTotal}, and the difference shows what came in or went out between them.`);
+  for (const h of fresh) known.add(h);
+  const open = d.amounts.filter((h) => s.public.has(h));
+  if (open.length) warnings.push(`${plural(open.length, "payment")} in this total ${open.length === 1 ? "is" : "are"} public.`);
+  for (const h of open) known.add(h);
+  return { warnings: [...new Set(warnings)], known: d.amounts.filter((h) => known.has(h)), elsewhere: [...new Set(elsewhere)] };
+}
+
+/** The contract sees only today's delegations that it can name, so `create` has to look at the rest itself. */
+export function refuseKnown(warnings: string[], known: number, allow: boolean): void {
+  if (known && !allow) throw new UsageError(`${warnings.join(" ")} The contract cannot see this, and whoever knows some of the payments can subtract them from the total. Choose a period without them, or pass --allow-known-payments to go on anyway.`);
 }
