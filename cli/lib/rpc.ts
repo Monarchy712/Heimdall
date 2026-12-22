@@ -77,7 +77,8 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
       return send<RawLog[]>(single, "eth_getLogs", [{ ...(filter.address ? { address: filter.address } : {}), topics: filter.topics, fromBlock: toQ(fromBlock), toBlock: toQ(toBlock) }]);
     },
     async call(to, data, block) {
-      return req<Hex>("eth_call", [{ to, data }, blk(block)]);
+      // A multicall is large already. Fifty of them in one request exceed the body limit of some providers.
+      return send<Hex>(data.length > 5_000 ? single : batched, "eth_call", [{ to, data }, blk(block)]);
     },
     async getCode(addr, block) {
       return req<Hex>("eth_getCode", [addr, blk(block)]);
@@ -86,7 +87,7 @@ export function makeRpc(url: string, chain: Chain = CHAIN.viem): Rpc {
       return send<Hex>(single, "eth_call", [{ data: code }, blk(block)]);
     },
     async getReceipt(hash) {
-      const r = await req<{ transactionHash: Hex; status: Hex; logs: RawLog[] } | null>("eth_getTransactionReceipt", [hash]);
+      const r = await send<{ transactionHash: Hex; status: Hex; logs: RawLog[] } | null>(single, "eth_getTransactionReceipt", [hash]);
       if (!r) throw new Error(`receipt of ${hash} not found`);
       return r;
     },

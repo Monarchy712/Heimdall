@@ -45,7 +45,7 @@ export function chainView(pick: (block: number) => Rpc, concurrency = 8): ChainV
   let calls = 0;
   const many = async (block: number, qs: { to: Addr; abi: Abi | readonly unknown[]; functionName: string; args: readonly unknown[] }[]): Promise<unknown[]> => {
     const chunks: (typeof qs)[] = [];
-    for (let i = 0; i < qs.length; i += 300) chunks.push(qs.slice(i, i + 300));
+    for (let i = 0; i < qs.length; i += 150) chunks.push(qs.slice(i, i + 150));
     const parts = await pool(chunks, concurrency, async (c) => {
       calls++;
       const data = encodeFunctionData({ abi: MULTICALL_ABI, functionName: "aggregate3", args: [c.map((q) => ({ target: q.to, allowFailure: true, callData: encodeFunctionData({ abi: q.abi as Abi, functionName: q.functionName, args: q.args as unknown[] }) }))] });

@@ -17,6 +17,9 @@
 10. Leftover access means an ex-observer or auditor granted through `allow()`, not an ex-delegate: live tests proved both (`docs/reports/GATE1.md`).
 11. Token-level readers are their own section, shown even when empty (ADR-006). A seeded example is always labelled as seeded (ADR-007).
 12. Never claim that Zama's SDK misses wildcard delegations. It checks them for a known pair; Heimdall lists the unknown ones.
+13. `verify` says PASS only if the provider that did not build the tape confirmed the event list. If it cannot answer, the verdict is INCOMPLETE, exit 3 (ADR-010).
+14. A delegation is over in the second it expires. An operator is still active in that second (ledger).
+15. ScopedDisclosure needs at least 2 different amounts, and never the same amount twice for one auditor (`docs/PLAN.md`, P3).
 
 **Conventions.**
 - TypeScript: strict, ESM, bigint for chain values, decimal strings in JSON. JSON on stdout, JSON-lines logs on stderr, one plain conclusion line on a terminal.
