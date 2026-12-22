@@ -16,7 +16,7 @@ export function messageOf(e: unknown): string {
 
 /** Errors that must never be retried. */
 export function isFatal(msg: string): boolean {
-  return /personal token/i.test(msg);
+  return /personal token|no free requests left/i.test(msg);
 }
 
 /**

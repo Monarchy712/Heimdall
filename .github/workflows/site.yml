@@ -19,7 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    # An hour of new events takes about a minute. The first run after days without one needs much longer.
+    timeout-minutes: 180
     permissions:
       contents: read
       pages: read

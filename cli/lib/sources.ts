@@ -60,11 +60,17 @@ const PUBLIC = [
 /**
  * The data job runs without a key (P5-B3). Measured on 22 Dec 2026: thirdweb serves 1,000 blocks from any contract,
  * PublicNode 10,000 from named contracts, Sentio 100 from any contract. So one collects, and the other two check it.
+ * thirdweb allows only so many requests a day. Without it, Sentio collects and PublicNode confirms.
  */
 const keyless = (name: "thirdweb" | "publicnode" | "sentio", window: bigint, concurrency: number, cache: string): Source => ({ name, window, concurrency, cache, openLogs: name !== "publicnode", rpc: makeRpc(PUBLIC_RPCS[name]) });
 export function jobSources(cache: string) {
   const sentio = keyless("sentio", 100n, 8, `${cache}/sentio`);
-  return { builder: keyless("thirdweb", 1_000n, 4, `${cache}/thirdweb`), acl: [keyless("publicnode", 10_000n, 4, `${cache}/publicnode`), sentio], tokens: sentio };
+  const thirdweb = keyless("thirdweb", 1_000n, 4, `${cache}/thirdweb`);
+  const publicnode = keyless("publicnode", 10_000n, 4, `${cache}/publicnode`);
+  return [
+    { builder: thirdweb, acl: [publicnode, sentio], tokens: sentio },
+    { builder: sentio, acl: [publicnode, thirdweb], tokens: publicnode },
+  ];
 }
 
 export const publicSources = (): Source[] => PUBLIC.map(({ url, ...k }) => ({ ...k, window: 1_000n, openLogs: false, concurrency: 4, rpc: makeRpc(url) }));

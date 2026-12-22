@@ -1,15 +1,16 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { afterAll, describe, expect, it } from "vitest";
 import { rmSync } from "node:fs";
-import { checkSite, extend, published, requireContains, startFrom, writeSite, type Get, type JobSources, type Published } from "../commands/site.js";
+import { checkSite, extend, extendWith, published, requireContains, savedDisclosures, startFrom, updateDisclosures, writeSite, type Get, type JobSources, type Published } from "../commands/site.js";
 import { toEvent } from "../core/events.js";
 import type { SiteIndex } from "../core/site.js";
 import { appendSegment, hashLogs, mergeSegments, readTape, type Tape } from "../core/tape.js";
 import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
+import { deployments } from "../lib/deployments.js";
 import type { Hex, RawLog, Rpc } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
 import type { SlimLog } from "../lib/windows.js";
@@ -139,6 +140,25 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
     for (const o of [{ acl: [...truth, event] }, { tokens: [...truth, event] }]) await expect(extend(start(), sources(MIDDLE, o), dir())).rejects.toThrow(/disclosure.*differ between providers/);
   });
 
+  const opened: SlimLog = [SAVED + 1, 0, 0, hashOf(1), deployments().ScopedDisclosure!.address.toLowerCase() as Hex, [TOPIC.OPENED, hashOf(1), hashOf(2), hashOf(3)], "0x"];
+  it("the list of disclosures in the repository: kept only if two providers agree, and the job continues from it", async () => {
+    const path = join(dir(), "disclosures.json");
+    mkdirSync(dirname(path), { recursive: true });
+    const start = { block: SAVED, logs: [] };
+    writeFileSync(path, JSON.stringify(start));
+    const [a, b, without] = [source("a", [opened], END), source("b", [opened], END), source("c", [], END)];
+    await expect(updateDisclosures([a, without], MIDDLE, path)).rejects.toThrow(/1 new disclosure event differ/);
+    await expect(updateDisclosures([a], MIDDLE, path)).rejects.toThrow(/fewer than two providers/);
+    expect(savedDisclosures(path)).toEqual(start);
+    expect(await updateDisclosures([a, b], MIDDLE, path)).toEqual({ block: MIDDLE, logs: [opened] });
+    expect(startFrom(saved(), null, savedDisclosures(path)).disclosures).toEqual({ block: MIDDLE, logs: [opened] });
+  });
+  it("if a disclosure disappeared from the published list", () => {
+    const site = (logs: SlimLog[]): Published => ({ tape: saved(), checked: [], disclosures: { block: END, logs } });
+    const repo = { block: MIDDLE, logs: [opened] };
+    expect(startFrom(saved(), site([opened]), repo).disclosures.block).toBe(END);
+    expect(() => startFrom(saved(), site([]), repo)).toThrow(/Events never disappear/);
+  });
   it("asks the next provider if one cannot answer, and never the one that supplied the events", async () => {
     const broken = source("publicnode", truth, MIDDLE, { getLogs: async () => Promise.reject(new Error("pruned history unavailable")) });
     const p = { ...sources(MIDDLE), acl: [broken, source("sentio", truth, MIDDLE)] };
@@ -146,6 +166,41 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
     expect(r.checked).toMatchObject([{ acl: "sentio", tokens: "sentio" }]);
     await expect(extend(startFrom(saved(), null), { ...p, acl: [broken] }, dir())).rejects.toThrow(/no provider could confirm/);
     await expect(extend(startFrom(saved(), null), { ...p, acl: [p.builder] }, dir())).rejects.toThrow(/cannot confirm its own events/);
+  }, 60_000);
+
+  it("without its collector, the next one collects, and a provider that wants names confirms every contract", async () => {
+    const used = new Error("it has no free requests left for 382 minutes");
+    const dead = { ...sources(MIDDLE), builder: source("thirdweb", truth, MIDDLE, { getLogs: async () => Promise.reject(used) }) };
+    const asked: number[] = [];
+    const named = (list: SlimLog[]): Source => {
+      const s = source("publicnode", list, MIDDLE);
+      const { getLogs } = s.rpc;
+      s.rpc.getLogs = async (f, a, b) => {
+        if (!f.address) throw new Error("please name an address");
+        asked.push([f.address].flat().length);
+        return getLogs(f, a, b);
+      };
+      return { ...s, openLogs: false };
+    };
+    const plan = (o: { by?: SlimLog[]; from?: SlimLog[] } = {}): JobSources => ({ builder: source("sentio", o.from ?? truth, MIDDLE), acl: [named(o.by ?? truth)], tokens: named(o.by ?? truth) });
+    const whole = await extend(startFrom(saved(), null), sources(MIDDLE), dir());
+    const r = await extendWith(startFrom(saved(), null), [dead, plan()], dir());
+    expect(r.tape.manifest.sha256).toBe(whole.tape.manifest.sha256);
+    expect(r.checked).toMatchObject([{ acl: "publicnode", tokens: "publicnode" }]);
+    expect(Math.max(...asked)).toBeLessThanOrEqual(10);
+    const fresh = truth.filter((l) => l[0] > SAVED && l[0] <= MIDDLE);
+    for (const gone of fresh) {
+      const list = truth.filter((l) => l !== gone);
+      await expect(extendWith(startFrom(saved(), null), [dead, plan({ by: list })], dir())).rejects.toThrow(/differ between providers/);
+      const without = extendWith(startFrom(saved(), null), [dead, plan({ from: list })], dir());
+      // The limit of asking by name: U's first event ever, and U never gave anybody access. No name leads to it.
+      if (toEvent(gone).kind === "operator") expect((await without).tape.manifest.events).toBe(whole.tape.manifest.events - 1);
+      else await expect(without).rejects.toThrow(/differ between providers/);
+    }
+    // a contradiction in the first plan is final
+    const seen = asked.length;
+    await expect(extendWith(startFrom(saved(), null), [sources(MIDDLE, { tokens: truth.filter((l) => l !== fresh.find((x) => x[4] !== CHAIN.acl.toLowerCase())) }), plan()], dir())).rejects.toThrow(/differ between providers/);
+    expect(asked).toHaveLength(seen);
   }, 60_000);
 
   it("if a provider follows another chain, at the last published block or at the new one", async () => {

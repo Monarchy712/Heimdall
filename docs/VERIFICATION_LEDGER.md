@@ -51,6 +51,10 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 
 **M. The SDK needs `data:` in the content security policy.** It loads a small `data:` address with `fetch` before it decrypts. A `data:` address reaches no host.
 
+**N. PublicNode is a pool, and its machines differ.** At 17:20 UTC it answered `pruned history unavailable` (code 4444) for everything older than about 20,000 to 30,000 blocks, in 6 of 6 requests. Ten minutes later, 200 of 200 requests on fresh connections got events from up to 200,000 blocks back. 600,000 to 10,000,000 blocks back it refused, with an error and never with an empty list. thirdweb and Sentio returned the same number of events as our history at all five ages. PublicNode also answers HTTP 429 after about 2 page visits within a few seconds. One visit takes about 10 requests and 3 s; throttled, it took 10 to 39 s, with the same result.
+
+**O. thirdweb has a daily allowance per address.** At 17:47 UTC, 27 of 30 requests got HTTP 429 with `Retry-After: 22407`, which is midnight UTC. viem's transport waits as long as this header says (`node_modules/viem/_esm/utils/buildRequest.js:131-137`).
+
 ## RPC findings (22 Dec 2026)
 
 - **`RPC_BSC_TESTNET` serves logs and archive state back to the ACL's deploy block, but not at all times.** From about 09:46 UTC, for at least four minutes, it answered old requests with "pruned history unavailable". Then it recovered and answered every one: 180 of 180 single queries, 245 of 245 single and batched queries, 5 of 5 `heimdall rpc probe` runs, and the whole scan below. Pruned answers are therefore retried, not treated as final (ADR-003).

@@ -166,6 +166,15 @@ describe("payments and totals", () => {
       await v.sees("NOT FINISHED: there is no total yet", 12_000);
       expect(await v.text()).not.toContain("Read total");
     }));
+  it("does not say that a total does not exist while the newest events cannot be read (E4)", () => {
+    const chain = company();
+    chain.failures.set("publicnode", "down").set("thirdweb", "busy");
+    return visit({ chain, route: `#/total/${SD}/99` }, async (v) => {
+      await v.sees("We cannot find this total right now", 40_000);
+      expect(await v.text()).toContain("The newest events are missing");
+      expect(await v.text()).not.toContain("There is no such total");
+    });
+  });
   it("a link to another contract is not trusted, and an unknown number is said (E4)", () =>
     visit({ chain: company(), route: `#/total/${A("fake")}/1` }, async (v) => {
       await v.sees("Do not trust this link");

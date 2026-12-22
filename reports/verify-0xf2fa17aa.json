@@ -3,21 +3,32 @@
   "holder": "0xf2fa17aaba2a45dc1184bf212c7aa3b923f36bc9",
   "asOf": {
     "chainId": 97,
-    "block": 149973251,
-    "blockHash": "0x81227eaa85fe34cf2dfc96c35b117cabd28b35fb88c7bb02f83f3f2806989db9",
-    "timestamp": 1797948412,
-    "tapeSha256": "2e5cb37ff07fae115f3fca2ec3a4b996a806b66ba6c15f43d53a9c341a1abdad",
-    "metaSha256": "79d87f76737a570c543818d90c63e2fc64c3461b5250d106c2b5e3626a79a629",
-    "events": 196455
+    "block": 149997019,
+    "blockHash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "tapeSha256": "923a7ebcdfcdd06995f7290d33679625cae26e8649929410118b2587ffe15ab5",
+    "metaSha256": "72ace95f706242800880a5afcb57f33b3764c590a2ffb15855ab8e00850d5c7d",
+    "events": 209703
   },
   "live": {
-    "block": 149975000,
-    "hash": "0x7fa3c6cfa03b0dfbc585092c124b643c004f539f2f5b05a9f4581342a4b7c155",
-    "timestamp": 1797949200,
-    "newEvents": 412
+    "block": 149997019,
+    "hash": "0xd0917c7e70d75dfb8fe30bd8b9c38c6e82b2047a58268fcfd8fd8ec2bc1ef834",
+    "timestamp": 1797959123,
+    "newEvents": 0
   },
   "verdict": "PASS",
-  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 60,844 different (handle, account) pairs, 1,510 of them granted, at 13 blocks, all 13 answered by a provider that did not build the tape. A second provider returned the same 181,133 ACL events.",
+  "conclusion": "The rebuild matches the chain, 0 mismatches. Compared: 60,844 different (handle, account) pairs, 1,510 of them granted, at 12 blocks, all 12 answered by a provider that did not build the tape. A second provider returned the same 193,154 ACL events.",
+  "covers": {
+    "yes": [
+      "Every value this address can read, and every account that ever got access to one of them, compared with the chain at each checkpoint.",
+      "Every delegation of those accounts, and the operators and observers of this address on every token that has at least one event of this address in the history.",
+      "The complete list of access events, and all events of those tokens, compared with a provider that did not build the history."
+    ],
+    "no": [
+      "A permission on a token that has no other event of this address: if the history had lost that one event, this check would not notice.",
+      "What anybody did with an amount after reading it, and other addresses that the same person may have."
+    ]
+  },
   "states": {
     "checkpoints": [
       {
@@ -141,7 +152,7 @@
         "pairs": 60844,
         "neverGranted": 59334,
         "delegations": 410,
-        "operators": 210,
+        "operators": 211,
         "balances": 17,
         "other": 0,
         "mismatches": 0
@@ -155,7 +166,7 @@
         "pairs": 60844,
         "neverGranted": 59334,
         "delegations": 410,
-        "operators": 220,
+        "operators": 221,
         "balances": 18,
         "other": 0,
         "mismatches": 0
@@ -169,66 +180,53 @@
         "pairs": 60844,
         "neverGranted": 59334,
         "delegations": 410,
-        "operators": 240,
+        "operators": 241,
         "balances": 20,
         "other": 0,
         "mismatches": 0
       },
       {
-        "block": 149973251,
-        "timestamp": 1797948412,
+        "block": 149997019,
+        "timestamp": 1797959123,
         "independent": true,
         "handles": 574,
         "accounts": 106,
         "pairs": 60844,
         "neverGranted": 59334,
         "delegations": 410,
-        "operators": 240,
+        "operators": 241,
         "balances": 20,
-        "other": 56,
-        "mismatches": 0
-      },
-      {
-        "block": 149975000,
-        "timestamp": 1797949200,
-        "independent": true,
-        "handles": 574,
-        "accounts": 106,
-        "pairs": 60844,
-        "neverGranted": 59334,
-        "delegations": 410,
-        "operators": 240,
-        "balances": 20,
-        "other": 4856,
+        "other": 4912,
         "mismatches": 0
       }
     ],
-    "independentCheckpoints": 13,
+    "independentCheckpoints": 12,
     "pairs": {
       "distinct": 60844,
       "granted": 1510,
       "neverGranted": 59334,
-      "repeats": 730128
+      "repeats": 669284
     },
     "everyAccount": false,
-    "accountsEver": 3548
+    "accountsEver": 3738,
+    "noAnswer": []
   },
   "eventList": {
-    "aclEvents": 181133,
-    "tokenEvents": 7346,
+    "aclEvents": 193154,
+    "tokenEvents": 7974,
     "transactions": 236,
     "receiptEvents": 3637,
     "blocks": 20,
-    "blockEvents": 70,
+    "blockEvents": 68,
     "blocksIndependent": true,
     "notChecked": []
   },
   "mismatches": [],
   "mismatchCount": 0,
-  "exposureConclusion": "23 accounts need review: 10 can move your tokens, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of your transfers or balances. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count.",
+  "exposureConclusion": "23 accounts need review: 10 can move your tokens, 1 can move tokens you receive later, 8 can read some of your transfers or balances (1 of them a current balance), 10 can read only values that apps made for you, none of them known to be a transfer or a balance. Public for everyone: 2 transfer amounts, 27 app values. You can also read 67 values that 3 apps gave to another account first: 0x8C6C68bA44f5B296D88E1B397ACC9f27208D43a2, 0x15955a7d4a848E68aEC42AbD958DAC5AeC370616 and 1 more, listed under \"apps\". Heimdall cannot tell whose they are, so they are not in the count.",
   "run": {
-    "seconds": 88,
-    "logCalls": 6,
+    "seconds": 626,
+    "logCalls": 3103,
     "answeredBy": {
       "148649652": "sentio",
       "148649653": "sentio",
@@ -241,13 +239,12 @@
       "149234288": "sentio",
       "149369379": "sentio",
       "149791295": "sentio",
-      "149973251": "RPC_BSC_TESTNET",
-      "149975000": "RPC_BSC_TESTNET"
+      "149997019": "RPC_BSC_TESTNET"
     },
     "eventListFrom": "RPC_BSC_TESTNET",
     "receiptsFrom": "sentio",
     "blocksFrom": "sentio",
-    "viewCalls": 588,
+    "viewCalls": 571,
     "providers": [
       "RPC_BSC_TESTNET_2",
       "sentio",
@@ -255,6 +252,6 @@
     ]
   },
   "hashes": {
-    "report": "0x10ad9e23ad8c629c02236fcc1e970d2fe401d263195532cd97f52a6a7bf44841"
+    "report": "0x2a67d1e223d7ea5aea88702222166b87578e31bc33d6d0d57e681554c2010271"
   }
 }

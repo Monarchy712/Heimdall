@@ -270,7 +270,8 @@ export interface View extends Result {
 }
 const why = (e: unknown) => {
   const m = messageOf(e);
-  return isRateLimit(m) ? "it is too busy" : /fetch|network|load failed|HTTP request failed|timed? ?out/i.test(m) ? "it did not answer" : m.split("\n")[0]!.slice(0, 160);
+  const used = /no free requests left for \d+ minutes/.exec(m)?.[0];
+  return used ? `it has ${used}` : isRateLimit(m) ? "it is too busy" : /fetch|network|load failed|HTTP request failed|timed? ?out/i.test(m) ? "it did not answer" : m.split("\n")[0]!.slice(0, 160);
 };
 
 /** The whole way from an address to a checked result. `show` is called with every state worth showing. */

@@ -9,7 +9,7 @@ import type { CreateOptions } from "./commands/disclosure.js";
 import { probeRpc } from "./commands/rpc-probe.js";
 import { scan } from "./commands/scan.js";
 import { TAMPER_EVENTS, TAMPER_KINDS, tamper } from "./commands/tamper.js";
-import { checkSite, extend, getFrom, published, startFrom, writeSite } from "./commands/site.js";
+import { checkSite, extendWith, getFrom, published, startFrom, updateDisclosures, writeSite } from "./commands/site.js";
 import { stats } from "./commands/stats.js";
 import { updateTape } from "./commands/tape.js";
 import { verify } from "./commands/verify.js";
@@ -93,7 +93,9 @@ export function buildProgram(): Command {
       run(async () => {
         loadDotEnv();
         const r = await updateTape(sources(), o.to ? Number(o.to) : undefined);
-        print({ added: r.added, ...r.tape.manifest });
+        const more = jobSources(".cache")[0]!;
+        const totals = await updateDisclosures([...sources(), more.builder, more.tokens], r.tape.manifest.pinned.block);
+        print({ added: r.added, disclosureEvents: totals.logs.length, ...r.tape.manifest });
         conclude(`${OK} ${r.added} new events. The tape now holds ${r.tape.manifest.events}, up to block ${r.tape.manifest.pinned.block}.`);
         return ExitCode.OK;
       }),
@@ -124,7 +126,7 @@ export function buildProgram(): Command {
         try {
           const old = o.published ? await published(getFrom(o.published), join(work, "published")) : null;
           const start = startFrom(readTape(), old);
-          const now = o.update ? await extend(start, jobSources(join(work, "cache")), join(work, "tape"), o.to ? Number(o.to) : undefined) : start;
+          const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), join(work, "tape"), o.to ? Number(o.to) : undefined) : start;
           const dir = join(o.out, "data");
           const written = writeSite(now, dir, readLabels(), process.env.GITHUB_SHA ?? null);
           const checked = checkSite(dir, old?.tape ?? start.tape);

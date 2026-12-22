@@ -93,7 +93,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P5-B3 Keyless RPCs only: no key and no secret in `.github/workflows/site.yml`
 - [x] P5-B4 Relative paths: `web/vite.app.config.ts` (`base: "./"`); tested under `/Heimdall/`. The job takes the address of the site from GitHub
 - [x] P5-B5 Secret check over the full git history: `cli/spikes/history-secrets.ts`: 502 objects, 39 commits, 124,276 possible keys, 25 secrets looked for. No secret. 3 false alarms were npm file names, now excepted (`cli/test/build-check.test.ts`)
-- [ ] P5-B6 Minimal page on local main, PUSH NOW
+- [x] P5-B6 Minimal page on local main, PUSH NOW: sent on 22 Dec 2026. Not pushed yet, so the public site and the scheduled run are NOT YET PROVEN
 - [x] P5-C1 Loader and its six hard cases: `cli/test/load.test.ts`
 - [x] P5-C2 Start: `web/app/screens/start.tsx`, `web/test/load.web.ts` in Chrome and Firefox
 - [x] P5-C3 Overview: `cli/core/overview.ts`, `web/test/load.web.ts` in Chrome and Firefox
@@ -109,8 +109,8 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P5-E3 Disclose a total by date: `cli/core/choose.ts` (also used by the command line), `cli/core/total.ts`, `cli/test/choose.test.ts`, `cli/test/total.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox
 - [x] P5-E4 Auditor page: `web/app/screens/total.tsx`, `cli/test/total.test.ts`; `web/test/pay.web.ts` in Chrome and Firefox. No verdict if the history has a hole
 - [x] P5-F1 Practice mode: `cli/core/practice.ts`, `web/app/screens/practice.tsx`; `web/test/practice.web.ts` in Chrome and Firefox. The permission goes to the hash of a sentence and ends by itself after an hour
-- [ ] P5-G1 Light, dark, phone, keyboard, contrast
-- [ ] P5-G2 Design
-- [ ] P5-G3 Privacy and content security policy
-- [ ] P5-G4 Browser tests in Chrome and Firefox, screenshots
-- [ ] P5-G5 docs/MANUAL_TEST.md
+- [x] P5-G1 Light, dark, phone, keyboard, contrast: `web/test/shots.web.ts` (72 pictures; width, squeezed text, contrast, names), `web/test/quality.web.ts` in Chrome and Firefox
+- [x] P5-G2 Design: every screen looked at in `reports/screens/`; system fonts, no logo of Zama or BNB Chain, no gradient
+- [x] P5-G3 Privacy and content security policy: `web/test/quality.web.ts` (only the listed hosts are asked) in Chrome and Firefox
+- [x] P5-G4 Browser tests in Chrome and Firefox, screenshots: `web/test/*.web.ts`; live flow in both: `web/test/live.ts`, `reports/p5-live.json`; page against command line: `web/test/same.ts`
+- [x] P5-G5 docs/MANUAL_TEST.md: 15 steps. Not run with a real MetaMask yet

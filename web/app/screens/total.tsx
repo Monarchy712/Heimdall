@@ -43,9 +43,9 @@ export function Total({ contract, id }: { contract: string; id: string }) {
       <main id="main">
         {list.list || list.error ? (
           <>
-            <h1>{list.error ? "Nothing can be shown" : "There is no such total"}</h1>
-            <Notice kind="bad" title={list.error ?? `The contract has no total number ${id.slice(0, 24)} up to block ${list.list!.block.toLocaleString("en-US")}.`} live>
-              {list.list && !list.list.current && <p>The newest events are missing right now, so a very new one may not be here yet.</p>}
+            <h1>{list.error ? "Nothing can be shown" : list.list!.current ? "There is no such total" : "We cannot find this total right now"}</h1>
+            <Notice kind={list.list && !list.list.current ? "warn" : "bad"} title={list.error ?? `The contract has no total number ${id.slice(0, 24)} up to block ${list.list!.block.toLocaleString("en-US")}.`} live>
+              {list.list && !list.list.current && <p>The newest events are missing right now, because no provider answered. The total may be in them.</p>}
             </Notice>
             <button type="button" onClick={() => loadTotals(true)} disabled={list.busy}>
               {list.busy ? "Looking…" : "Look again"}

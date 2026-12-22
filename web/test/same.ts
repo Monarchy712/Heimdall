@@ -1,7 +1,8 @@
 /**
  * GATE 5: the page and the command line give the same report hash for the same address at the same block.
- *   npx tsx web/test/same.ts chrome|firefox        needs dist/site with data cut from the saved tape (npm run preview:web)
+ *   npx tsx web/test/same.ts chrome|firefox        needs dist/site with data up to the reports' block: npm run heimdall -- site data --out dist/site --to <block>
  * The page's hash comes from its own screen "About this data"; the other one from reports/scan-*.json.
+ *   npx tsx web/test/same.ts chrome|firefox <folder>        the auditor's page against "disclosure check <id> --out <folder>/<id>.json"
  */
 import { readdirSync, readFileSync } from "node:fs";
 import type { ScanReport } from "../../cli/core/report.js";
@@ -11,6 +12,30 @@ import { launch, serve, type Kind } from "./browser.js";
 const kind = process.argv[2] as Kind;
 const site = await serve();
 const { browser, close } = await launch(kind);
+const folder = process.argv[3];
+if (folder) {
+  const contract = (JSON.parse(readFileSync("data/deployments.json", "utf8")) as { ScopedDisclosure: { address: string } }).ScopedDisclosure.address;
+  const says = { COMPLETE: "COMPLETE: the total holds all", "NOT COMPLETE": "NOT COMPLETE:", CANCELLED: "CANCELLED: there is no total", "NOT CLOSED": "NOT FINISHED: there is no total yet" };
+  let same = 0;
+  const files = readdirSync(folder).filter((f) => /^\d+\.json$/.test(f)).sort((x, y) => parseInt(x) - parseInt(y));
+  for (const f of files) {
+    const cli = JSON.parse(readFileSync(`${folder}/${f}`, "utf8")) as { result: keyof typeof says; payments: number };
+    const page = await browser.newPage();
+    const v = drive(page, site.url);
+    const s = Date.now();
+    await v.go(`#/total/${contract}/${parseInt(f)}`);
+    const ok = await v.sees(says[cli.result], 40_000).then(() => true, () => false);
+    const text = await v.text();
+    const count = cli.result !== "COMPLETE" || new RegExp(`COMPLETE: the total holds all ${cli.payments} payments`).test(text);
+    if (ok && count) same++;
+    console.log(kind, parseInt(f), cli.result, ok && count ? "same" : `DIFFERENT: ${text.slice(0, 400)}`, `${Date.now() - s} ms`);
+    await page.close();
+  }
+  await close();
+  site.close();
+  console.log(`${kind}: ${same} of ${files.length} verdicts the same`);
+  process.exit(files.length && same === files.length ? 0 : 2);
+}
 const rows: { address: string; block: number; events: number; same: boolean; hash: string; ms: number }[] = [];
 for (const f of readdirSync("reports").filter((f) => /^scan-.*\.json$/.test(f))) {
   const r = JSON.parse(readFileSync(`reports/${f}`, "utf8")) as ScanReport & { holder: string; hashes: { report: string }; asOf: { block: number; events: number } };

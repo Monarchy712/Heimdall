@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { low, toEvent, type Addr, type Ev } from "../core/events.js";
@@ -6,7 +6,7 @@ import { reduce } from "../core/reducer.js";
 import { scanReport } from "../core/report.js";
 import { delegationsOf, holderFile, holdersIn, indexHistory, mergeLogs, type HolderFile } from "../core/slice.js";
 import type { Shard, Shared, SiteIndex, Tokens, Checked } from "../core/site.js";
-import { appendSegment, builders, hashLogs, readTape, writeTape, type Tape } from "../core/tape.js";
+import { appendSegment, builders, hashLogs, readTape, TapeError, writeTape, type Tape } from "../core/tape.js";
 import { compareLists, type Mismatch } from "../core/verify.js";
 import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
@@ -14,6 +14,9 @@ import { deployments } from "../lib/deployments.js";
 import { readLabels, type Labels } from "../lib/labels.js";
 import { errorMessage, log } from "../lib/log.js";
 import { addressesIn, readMeta } from "../lib/meta.js";
+import { patient } from "../lib/patient.js";
+import { pool } from "../lib/pool.js";
+import type { Hex } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
 import { ACL_STREAM, downloadWindows, readWindows, TOKEN_STREAM, type SlimLog, type Stream } from "../lib/windows.js";
 import { basis } from "./scan.js";
@@ -24,6 +27,8 @@ import { downloadEvents } from "./tape.js";
  * and writes one small file per holder. Whatever does not add up is an error, and then nothing is published.
  */
 export class SiteError extends Error {}
+/** Nobody contradicted anything, but somebody who is needed did not answer. Only then may other providers be asked. */
+export class NoAnswer extends SiteError {}
 
 /** One file of the published site, or null if it does not exist. Any other failure throws. */
 export type Get = (path: string) => Promise<Buffer | null>;
@@ -68,10 +73,23 @@ export function requireContains(now: Tape, old: Tape, what: string): void {
   if (same.length !== b.events || hashLogs(same) !== b.sha256) throw new SiteError(`up to block ${b.pinned.block} the new history has ${same.length} events and ${what} has ${b.events}, or an event changed. Events never disappear, so nothing is published`);
 }
 
+/** The list of disclosures in the repository. Without it, the job would read it from the contract's first block. */
+export const DISCLOSURES_FILE = "data/disclosures.json";
+export function savedDisclosures(path = DISCLOSURES_FILE): Shared {
+  if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8")) as Shared;
+  return { block: Math.min(...disclosureContracts().map((c) => c.block)) - 1, logs: [] };
+}
+/** The list that reaches further, if it holds the other one. */
+function longer(a: Shared, b: Shared): Shared {
+  const [short, long] = a.block <= b.block ? [a, b] : [b, a];
+  if (!isDeepStrictEqual(long.logs.filter((l) => l[0] <= short.block), short.logs)) throw new SiteError(`the published list of disclosures and the one in the repository differ up to block ${short.block}. Events never disappear, so nothing is published`);
+  return long;
+}
+
 /** Start from whichever history reaches further, if one contains the other. */
-export function startFrom(committed: Tape, site: Published | null): Published {
-  const none: Shared = { block: Math.min(...disclosureContracts().map((c) => c.block)) - 1, logs: [] };
-  if (!site) return { tape: committed, checked: [], disclosures: none };
+export function startFrom(committed: Tape, site: Published | null, saved: Shared = savedDisclosures()): Published {
+  if (!site) return { tape: committed, checked: [], disclosures: saved };
+  site = { ...site, disclosures: longer(site.disclosures, saved) };
   if (site.tape.manifest.pinned.block >= committed.manifest.pinned.block) {
     requireContains(site.tape, committed, "the history in the repository");
     return site;
@@ -96,8 +114,31 @@ async function firstOf(list: Source[], stream: Stream, from: number, to: number)
       log("site.noAnswer", { provider: s.name, stream: stream.name, reason: errorMessage(e).slice(0, 200) });
     }
   }
-  throw new SiteError(`no provider could confirm the ${stream.name} events of blocks ${from} to ${to}, so nothing is published`);
+  throw new NoAnswer(`no provider could confirm the ${stream.name} events of blocks ${from} to ${to}, so nothing is published`);
 }
+/**
+ * The token events from a provider. If it answers only for named contracts, it is asked about every token, every contract
+ * that ever gave somebody access, and every contract in the list to confirm. Limit: if the collector leaves out the first
+ * event ever of a contract that never gave access, nobody asks about it. No amount can be read there, but an operator on
+ * it would stay hidden.
+ */
+async function tokenEvents(s: Source, old: SlimLog[], fresh: SlimLog[], from: number, to: number): Promise<SlimLog[]> {
+  if (s.openLogs) return recent(s, TOKEN_STREAM, from, to);
+  const named = new Set<Hex>();
+  for (const l of [...old, ...fresh])
+    if (l[4] !== low(CHAIN.acl)) named.add(l[4]);
+    else {
+      const e = toEvent(l);
+      if (e.kind === "allow") named.add(e.caller);
+    }
+  const all = [...named].sort();
+  const groups = Array.from({ length: Math.ceil(all.length / NAMED_PER_CALL) }, (_, i) => all.slice(i * NAMED_PER_CALL, (i + 1) * NAMED_PER_CALL));
+  const parts = await pool(groups, s.concurrency, (address) => recent(s, { name: `token-${address[0]!.slice(2, 14)}-${address.length}`, filter: { address, topics: TOKEN_STREAM.filter.topics } }, from, to));
+  return mergeLogs([], parts.flat());
+}
+/** PublicNode's limit, measured (ADR-011) */
+const NAMED_PER_CALL = 10;
+
 const DISCLOSURES = (): Stream => ({ name: "disclosure", filter: { address: disclosureContracts().map((c) => c.address), topics: [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED]] } });
 const refuse = (wrong: Mismatch[], what: string) => {
   if (wrong.length) throw new SiteError(`${wrong.length} new ${what}${wrong.length === 1 ? "" : "s"} differ between providers, so nothing is published. First: ${wrong[0]!.event}, ${wrong[0]!.rebuilt}, ${wrong[0]!.chain}`);
@@ -118,25 +159,41 @@ async function moreDisclosures(old: Shared, p: JobSources, to: number): Promise<
   return { block: to, logs: [...old.logs, ...a.logs] };
 }
 
+/** Extend the list in the repository. Two providers must give the same events, or it stays as it is. */
+export async function updateDisclosures(from: Source[], to: number, path = DISCLOSURES_FILE): Promise<Shared> {
+  const old = savedDisclosures(path);
+  if (to <= old.block) return old;
+  const lists: { by: string; logs: SlimLog[] }[] = [];
+  for (const s of from) if (lists.length < 2) await firstOf([s], DISCLOSURES(), old.block + 1, to).then((l) => lists.push(l), () => {});
+  const [a, b] = lists;
+  if (!a || !b) throw new SiteError(`fewer than two providers gave the disclosure events of blocks ${old.block + 1} to ${to}, so the saved list stays as it is`);
+  refuse(compareLists(a.logs, b.logs, b.by), "disclosure event");
+  const now = { block: to, logs: [...old.logs, ...a.logs] };
+  writeFileSync(path, `${JSON.stringify(now)}\n`);
+  return now;
+}
+
 /** The events after the last block of `start`, collected from one provider and confirmed by two others. */
 export async function extend(start: Published, p: JobSources, dir: string, to?: number): Promise<Published> {
   const old = start.tape;
   const { pinned } = old.manifest;
   if ([...p.acl, p.tokens].some((s) => s.name === p.builder.name)) throw new SiteError(`${p.builder.name} cannot confirm its own events`);
-  const heads = await Promise.all([p.builder, p.tokens].map(async (s) => Number(await s.rpc.blockNumber("finalized"))));
+  const ask = <T>(f: () => Promise<T>) => patient(f, { waitMs: 2_000 });
+  const heads = await Promise.all([p.builder, p.tokens].map(async (s) => Number(await ask(() => s.rpc.blockNumber("finalized")))));
   const target = to ?? Math.min(...heads);
-  const [mine, theirs] = await Promise.all([p.builder, p.tokens].map((s) => s.rpc.getBlockHeader(BigInt(pinned.block))));
+  const [mine, theirs] = await Promise.all([p.builder, p.tokens].map((s) => ask(() => s.rpc.getBlockHeader(BigInt(pinned.block)))));
   for (const [s, h] of [[p.builder, mine], [p.tokens, theirs]] as const) if (h!.hash !== pinned.hash) throw new SiteError(`${s.name} has another block ${pinned.block} than the published history`);
   const disclosures = await moreDisclosures(start.disclosures, p, target);
   if (target <= pinned.block) return { ...start, tape: writeTape(old, dir), disclosures };
 
   const from = pinned.block + 1;
+  const built = downloadEvents(p.builder, from, target);
   const [{ logs }, acl, tokens, h, h2] = await Promise.all([
-    downloadEvents(p.builder, from, target),
+    built,
     firstOf(p.acl, ACL_STREAM, from, target),
-    recent(p.tokens, TOKEN_STREAM, from, target),
-    p.builder.rpc.getBlockHeader(BigInt(target)),
-    p.tokens.rpc.getBlockHeader(BigInt(target)),
+    p.tokens.openLogs ? tokenEvents(p.tokens, [], [], from, target) : built.then((b) => tokenEvents(p.tokens, old.logs, b.logs, from, target)),
+    ask(() => p.builder.rpc.getBlockHeader(BigInt(target))),
+    ask(() => p.tokens.rpc.getBlockHeader(BigInt(target))),
   ]);
   if (h.hash !== h2.hash) throw new SiteError(`${p.builder.name} and ${p.tokens.name} have different blocks ${target}`);
   const isAcl = (l: SlimLog) => l[4] === low(CHAIN.acl);
@@ -153,6 +210,19 @@ export async function extend(start: Published, p: JobSources, dir: string, to?: 
   const now: Checked = { from, to: target, events: logs.length, acl: acl.by, tokens: p.tokens.name };
   const joins = last && last.to + 1 === from && last.acl === now.acl && last.tokens === now.tokens;
   return { tape, disclosures, checked: joins ? [...start.checked.slice(0, -1), { ...now, from: last.from, events: last.events + now.events }] : [...start.checked, now] };
+}
+
+/** The first set of providers that can do the whole job. A contradiction is final: nobody else is asked then. */
+export async function extendWith(start: Published, plans: JobSources[], dir: string, to?: number): Promise<Published> {
+  for (const [i, p] of plans.entries()) {
+    try {
+      return await extend(start, p, dir, to);
+    } catch (e) {
+      if (i === plans.length - 1 || e instanceof TapeError || (e instanceof SiteError && !(e instanceof NoAnswer))) throw e;
+      log("site.nextPlan", { without: p.builder.name, next: plans[i + 1]!.builder.name, reason: errorMessage(e).slice(0, 200) });
+    }
+  }
+  throw new SiteError("no providers");
 }
 
 /** Tokens and apps can read a value of everyone who used them. Their files would be as big as the history. */

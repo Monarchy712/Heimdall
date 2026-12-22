@@ -63,10 +63,25 @@ export interface Rpc {
 const toQ = (n: bigint) => `0x${n.toString(16)}` as Hex;
 const blk = (b: bigint | "latest") => (b === "latest" ? "latest" : toQ(b));
 
+/**
+ * viem waits as long as a "Retry-After" header says, without a limit. thirdweb answered 22,891 seconds when its free
+ * requests of the day were used up, and the data job stood still. Above this limit the provider counts as unavailable.
+ */
+const LONGEST_WAIT_S = 15;
+async function fetchOrGiveUp(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const r = await fetch(input, init);
+  const after = r.headers.get("retry-after");
+  if (!after) return r;
+  const seconds = /^\s*\d+/.test(after) ? Number.parseInt(after, 10) : (Date.parse(after) - Date.now()) / 1000;
+  if (!(seconds > LONGEST_WAIT_S)) return r;
+  await r.body?.cancel().catch(() => {});
+  throw new Error(`it has no free requests left for ${Math.ceil(seconds / 60)} minutes`);
+}
+
 /** Read-only JSON-RPC client over viem's HTTP transport. Never logs the URL. */
 export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?: number; timeout?: number; batchLogs?: boolean } = {}): Rpc {
   const { batchLogs, ...own } = o;
-  const options = { retryCount: 4, retryDelay: 400, timeout: 60_000, maxResponseBodySize: 128 * 1024 * 1024, ...own };
+  const options = { retryCount: 4, retryDelay: 400, timeout: 60_000, maxResponseBodySize: 128 * 1024 * 1024, fetchFn: fetchOrGiveUp, ...own };
   const batched = createPublicClient({ chain, transport: http(url, { ...options, batch: { batchSize: 50 } }) });
   // Large answers (logs, receipts, matrices) are not batched: together they would exceed response limits.
   const single = createPublicClient({ chain, transport: http(url, options) });
