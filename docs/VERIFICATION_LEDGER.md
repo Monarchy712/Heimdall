@@ -76,6 +76,7 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 | 1,273 | 745, none refused | 32, 7 refused | 41, none refused | 0 | 99 s |
 | 35,436 | 717, none refused | 454, 315 refused | 22, none refused | 0 | 338 s |
 | 3,922, thirdweb really used up | 111, 2 refused | 2, both refused | 12, none refused | 49, none refused | 66 s |
+| 67,580, thirdweb and OnFinality really used up | 2,114, 6 refused | 4, all refused | 1,535, 11 refused | 106, 18 refused | 433 s |
 
 Most Sentio at once: 262 questions in 10 s, none refused. If thirdweb is used up, OnFinality gets 49 to 70 questions, so its 300 a day are enough for four such runs from one address. After that PublicNode confirms alone, as before.
 

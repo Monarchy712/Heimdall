@@ -116,3 +116,13 @@ One new treasury, RECORDING_8, `0xd01B3c31c6530E1cc13b49A2f9e2da01e562931B`: 24 
 The tag `v1.0.0-rc1` was not moved.
 
 **Nothing useful is left without Samyaak.** The rest needs the push, a sign-in, a real MetaMask, or a decision about the drafts. So I stopped early, at 02:35 UTC.
+
+## Correction, 23 Dec 2026, 06:10 UTC: the push failed
+
+Run [51254062171](https://github.com/Monarchy712/Heimdall/actions/runs/51254062171), commit `cf578cb`, stopped at `npm test` after 66 s. Nothing was deployed. **Cause: PROVEN,** by its annotation and by the same error in a clean clone. `cli/test/audit-held.test.ts` read a Solidity file in `dependencies/`, a folder that is not in git. It passed on this computer only. My mistake: I had never run the tests in a clean clone.
+
+- **A8 was wrong.** "None flaky" is not true: the clean clone also failed a test that measured real milliseconds (189 instead of 190). It now uses a simulated clock.
+- **Fixed in `bea7455`,** tests only. The first test reads the same interface from the npm package, and still the pinned file where it exists.
+- **Checked as GitHub does it,** in a clean clone without `.env`: `npm test` 4 of 4 runs green on 4 processors each (537 passed, 6 skipped: they need Foundry's output). Then the build, `site data` from the published site, and `site check`: exit code 0 each.
+- **The data job had the worst day so far:** thirdweb and OnFinality were both really used up. It still ended with exit code 0, after 433 s; PublicNode confirmed 38,482 events.
+- **Not proven:** that the run on GitHub is green. The upload and the deployment ran only there.

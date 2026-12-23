@@ -152,5 +152,6 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P7-C2 X thread: `docs/submission/X_THREAD.md`, counted by `docs/submission/count.mjs`
 - [x] P7-C3 HackQuest form: `docs/submission/HACKQUEST.md`; every claim in `docs/submission/CLAIMS.md`
 - [x] P7-C4 A fresh agent tried to disprove every claim: 27 points, all corrected (`docs/reports/P7_DRAFTS.md`)
-- [ ] P7-D The real site: waits for the push (with P6-B1 and P6-B2)
+- [x] P7-D1 The push of `cf578cb` failed (run 51254062171, `npm test`): one test read a file that is not in git. Fixed, with a second test that depended on the computer's speed. Every step of the workflow up to the upload then passed in a clean clone (`docs/reports/P7_DRAFTS.md`, correction)
+- [ ] P7-D The real site: waits for a green run (with P6-B1 and P6-B2)
 - [ ] P7-E MetaMask test, video, X post, form: Samyaak
