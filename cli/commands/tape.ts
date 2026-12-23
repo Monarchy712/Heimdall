@@ -2,7 +2,7 @@ import { toEvent } from "../core/events.js";
 import { appendSegment, readManifest, readTape, TAPE_DIR, TapeError, type Meta, type Tape } from "../core/tape.js";
 import { CHAIN } from "../lib/chains.js";
 import { log } from "../lib/log.js";
-import { addressesIn, readMeta } from "../lib/meta.js";
+import { readMeta, toAsk } from "../lib/meta.js";
 import type { Hex } from "../lib/rpc.js";
 import { checkSources, healthy, type Source } from "../lib/sources.js";
 import { ACL_STREAM, downloadWindows, readWindows, TOKEN_STREAM, type SlimLog } from "../lib/windows.js";
@@ -65,8 +65,7 @@ export async function eventsSince(tape: Tape, s: Source, step = 1): Promise<Live
   const at = { block, hash: h.hash, timestamp: Number(h.timestamp) };
   if (block === pinned.block) return { ...at, logs: [], meta: tape.meta };
   const { logs } = await downloadEvents(s, pinned.block + 1, block);
-  // Only addresses that the tape has never seen need a look; the others keep what the tape says about them.
-  const seen = new Set<string>(addressesIn(tape.logs).all);
-  const fresh = await readMeta(s.rpc, logs, BigInt(block), addressesIn(logs).all.filter((a) => !seen.has(a)));
-  return { ...at, logs, meta: { contracts: [...tape.meta.contracts, ...fresh.contracts], tokens: { ...fresh.tokens, ...tape.meta.tokens } } };
+  const all = [...tape.logs, ...logs];
+  const fresh = await readMeta(s.rpc, all, BigInt(block), toAsk(all, tape.meta));
+  return { ...at, logs, meta: { contracts: [...new Set([...tape.meta.contracts, ...fresh.contracts])].sort(), tokens: { ...fresh.tokens, ...tape.meta.tokens } } };
 }

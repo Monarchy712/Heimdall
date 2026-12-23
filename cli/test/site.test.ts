@@ -5,6 +5,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { rmSync } from "node:fs";
 import { checkSite, extend, extendWith, published, requireContains, savedDisclosures, startFrom, updateDisclosures, writeSite, type Get, type JobSources, type Published } from "../commands/site.js";
+import { eventsSince } from "../commands/tape.js";
 import { toEvent } from "../core/events.js";
 import { pack, unpack } from "../core/pack.js";
 import { reduce } from "../core/reducer.js";
@@ -15,6 +16,7 @@ import { appendSegment, hashLogs, mergeSegments, readTape, writeTape, type Tape 
 import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { deployments } from "../lib/deployments.js";
+import { readMeta } from "../lib/meta.js";
 import type { Hex, RawLog, Rpc } from "../lib/rpc.js";
 import type { Source } from "../lib/sources.js";
 import type { SlimLog } from "../lib/windows.js";
@@ -90,6 +92,30 @@ describe("the data job (P5-B1)", () => {
     // One range, from the first block after the repository's history, not one entry per hour.
     expect(index.checked).toEqual([{ from: SAVED + 1, to: END, events: truth.length - upTo(SAVED).length, acl: "publicnode", tokens: "sentio" }]);
     expect(index.builtFrom).toEqual(["RPC", "thirdweb"]);
+  });
+
+  // Found on the real site on 23 Dec 2026: a smart wallet that was paid before it existed stayed "a wallet" there for ever.
+  it("an address that gets its code later becomes a contract, as in one long download", async () => {
+    const late = A("holder");
+    const at = (head: number, from: number) => {
+      const p = sources(head);
+      for (const s of [p.builder, p.tokens]) {
+        const { getCode } = s.rpc;
+        s.rpc.getCode = async (a, b) => (a.toLowerCase() === late && b !== "latest" && Number(b) >= from ? "0x6001" : getCode(a, b));
+      }
+      return p;
+    };
+    const one = await extend(startFrom(saved(), null), at(MIDDLE, MIDDLE + 1));
+    expect(one.tape.meta.contracts).not.toContain(late);
+    const site = publish(one);
+    const two = await extend(startFrom(saved(), (await published(getOf(site), dir()))!), at(END, MIDDLE + 1));
+    expect(two.tape.meta.contracts).toEqual((await readMeta(at(END, MIDDLE + 1).builder.rpc, truth, BigInt(END))).contracts);
+    expect(two.tape.meta.contracts).toContain(late);
+    const apart = at(END, MIDDLE + 1);
+    apart.tokens = sources(END).tokens;
+    await expect(extend(startFrom(saved(), one), apart)).rejects.toThrow(/disagree about which addresses are contracts/);
+    // The command line's own way to read on from the saved history.
+    expect((await eventsSince(saved(), at(END, MIDDLE + 1).builder)).meta).toEqual(two.tape.meta);
   });
 
   it("writes a file for an address that only gave a permission, and lists every address", async () => {

@@ -58,6 +58,17 @@ export function addressesIn(logs: SlimLog[]): { all: Addr[]; tokens: Addr[] } {
   return { all: [...new Set([...accounts, ...tokens])].sort(), tokens: [...tokens].sort() };
 }
 
+/**
+ * What a longer history has to ask about. A contract stays one, but a wallet can get code later, as a smart wallet does
+ * that was paid before it existed. So every address that is no contract yet is asked about again, 1,000 in one question.
+ * And every token without a name: a contract can send its first token event long after it was first seen.
+ */
+export function toAsk(all: SlimLog[], old: Meta): Addr[] {
+  const known = new Set<string>(old.contracts);
+  const found = addressesIn(all);
+  return [...new Set([...found.all.filter((a) => !known.has(a)), ...found.tokens.filter((t) => !old.tokens[t])])];
+}
+
 /** Which accounts are contracts, and what tokens call themselves, at a block. `only` limits it to some addresses. */
 export async function readMeta(rpc: Rpc, logs: SlimLog[], block: bigint, only?: Addr[], o: Patience & { concurrency?: number } = {}): Promise<Meta> {
   const found = addressesIn(logs);

@@ -133,7 +133,7 @@
 - **The data job, as built (P5-B, `cli/commands/site.ts`, `.github/workflows/site.yml`):**
   1. It downloads the published history, checks its hashes, and compares it with the one in the repository. Neither may lack an event of the other.
   2. It adds the new events from thirdweb (1,000 blocks per request, any contract, no key).
-  3. PublicNode must return the same access events and Sentio the same token events, block by block and byte by byte. Both must have the same block hashes. thirdweb and Sentio must agree about which new addresses are contracts. If one provider cannot answer, the next one is asked. If one answers differently, nothing is published.
+  3. PublicNode must return the same access events and Sentio the same token events, block by block and byte by byte. Both must have the same block hashes. thirdweb and Sentio must agree about which addresses are contracts. Since 23 Dec 2026 this is asked about every address that is not one yet, not only about new ones: a smart wallet can be paid before it has code (P7-D3). If one provider cannot answer, the next one is asked. If one answers differently, nothing is published.
   4. It cuts the files, reads them back from disk, and compares the reports of one wallet in 25 with the reports from the whole history.
   5. If any step fails, the workflow stops before the deployment, and GitHub keeps serving the old site.
   - No key is needed, so the workflow has no secret. Runs on 22 Dec 2026: 13,276 blocks and 6,304 events in 133 s, then 527 blocks from the published copy in 70 s, then 2,689 blocks from the repository in 151 s while PublicNode was pruned: Sentio took its place. With one event removed from the published copy, and all hashes made to fit, it refused and wrote nothing.

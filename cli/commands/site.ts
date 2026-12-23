@@ -16,7 +16,7 @@ import { deployments } from "../lib/deployments.js";
 import { readLabels, type Labels } from "../lib/labels.js";
 import { printable } from "../lib/errors.js";
 import { errorMessage, log } from "../lib/log.js";
-import { addressesIn, readMeta } from "../lib/meta.js";
+import { addressesIn, readMeta, toAsk } from "../lib/meta.js";
 import { patient } from "../lib/patient.js";
 import { pool } from "../lib/pool.js";
 import type { Hex } from "../lib/rpc.js";
@@ -283,14 +283,12 @@ export async function extend(start: Published, p: JobSources, to?: number): Prom
   refuse([...compareLists(logs.filter(isAcl), acl.logs, acl.by), ...compareLists(logs.filter((l) => !isAcl(l)), tokens, p.tokens.name)], "event");
   log("site.confirmed", { from, to: target, events: logs.length, acl: acl.by, tokens: p.tokens.name });
 
-  const seen = new Set<string>(addressesIn(old.logs).all);
-  const named = addressesIn(logs);
-  // Also a contract that was seen before and sends its first token event only now.
-  const unknown = [...new Set([...named.all.filter((a) => !seen.has(a)), ...named.tokens.filter((t) => !old.meta.tokens[t])])];
-  const [fresh, again] = await Promise.all([p.builder, p.tokens].map((s) => readMeta(s.rpc, logs, BigInt(target), unknown, { concurrency: s.concurrency })));
+  const all = [...old.logs, ...logs];
+  const unknown = toAsk(all, old.meta);
+  const [fresh, again] = await Promise.all([p.builder, p.tokens].map((s) => readMeta(s.rpc, all, BigInt(target), unknown, { concurrency: s.concurrency })));
   // A contract can answer every provider differently, on purpose. Then it has no name, and the job goes on.
   for (const t of Object.keys(fresh!.tokens) as Addr[]) if (!isDeepStrictEqual(fresh!.tokens[t], again!.tokens[t])) fresh!.tokens[t] = again!.tokens[t] = { symbol: "", decimals: null };
-  if (!isDeepStrictEqual(fresh, again)) throw new SiteError(`${p.builder.name} and ${p.tokens.name} disagree about which new addresses are contracts`);
+  if (!isDeepStrictEqual(fresh, again)) throw new SiteError(`${p.builder.name} and ${p.tokens.name} disagree about which addresses are contracts`);
   const meta = { contracts: [...new Set([...old.meta.contracts, ...fresh!.contracts])].sort(), tokens: sorted({ ...fresh!.tokens, ...old.meta.tokens }) };
   const tape = append(old, logs, { block: target, hash: h.hash, timestamp: Number(h.timestamp) }, meta, p.builder.name);
   const last = start.checked.at(-1);
