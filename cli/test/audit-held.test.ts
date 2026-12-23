@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { encodeAbiParameters, getAddress, toFunctionSelector } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { endDelegation, endObserver, endOperator } from "../core/calls.js";
@@ -31,7 +31,10 @@ describe("held", () => {
     expect(endObserver({ token: A("T"), symbol: "T", holder, observer: A("b") }).data.slice(0, 10)).toBe(toFunctionSelector("setObserver(address,address)"));
     const d = endDelegation({ delegate: A("b"), contract: WILDCARD, scope: "x" });
     expect([d.to, d.data.slice(0, 10)]).toEqual([CHAIN.acl, toFunctionSelector("revokeDelegationForUserDecryption(address,address)")]);
-    expect(readFileSync("dependencies/@fhevm-forge-0.14.1/src/_host/_internal/interfaces/IACL.sol", "utf8")).toMatch(/function revokeDelegationForUserDecryption\(address delegate, address contractAddress\) external/);
+    // The npm package is there wherever `npm ci` ran. Foundry's `dependencies/` is not in git, so GitHub does not have it.
+    const pinned = "dependencies/@fhevm-forge-0.14.1/src/_host/_internal/interfaces/IACL.sol";
+    for (const file of ["node_modules/@fhevm/solidity/lib/Impl.sol", ...(existsSync(pinned) ? [pinned] : [])])
+      expect(readFileSync(file, "utf8"), file).toMatch(/function revokeDelegationForUserDecryption\(address delegate, address contractAddress\) external/);
   });
   it("ending one of two delegations names the other one", () => expect(f.stillAfter.join()).toMatch(/decrypt everything you can read on T/));
   it("a confirmer that is behind is waited for; one that never arrives does not confirm", async () => {

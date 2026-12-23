@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { encodeAbiParameters, parseAbiParameters } from "viem";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkSite, extend, extendWith, published, sizeOf, startFrom, writeSite, type Get, type JobSources, type Published } from "../commands/site.js";
 import type { Ev } from "../core/events.js";
 import { toEvent } from "../core/events.js";
@@ -431,30 +431,35 @@ describe("7. the search for keys, as the workflow runs it: without an .env", () 
 });
 
 describe("the pace of the job", () => {
-  it("starts at most so many log questions a second, however many are asked at once", async () => {
+  // On a simulated clock: with the real one, a busy computer changes the times (GitHub's machines, 23 Dec).
+  beforeEach(() => void vi.useFakeTimers({ now: 1_800_000_000_000 }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  /** When each question left, in milliseconds after the first one. */
+  const times = async (ask: () => Promise<unknown>[]) => {
     const at: number[] = [];
     vi.stubGlobal("fetch", async (_: unknown, i: RequestInit) => {
       at.push(Date.now());
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: (JSON.parse(String(i.body)) as { id: number }).id, result: [] }), { headers: { "content-type": "application/json" } });
+      const q = JSON.parse(String(i.body)) as { id: number; method: string } | { id: number; method: string }[];
+      const say = [q].flat().map((x) => ({ jsonrpc: "2.0", id: x.id, result: x.method === "eth_getLogs" ? [] : "0x" }));
+      return new Response(JSON.stringify(Array.isArray(q) ? say : say[0]), { headers: { "content-type": "application/json" } });
     });
+    const all = Promise.all(ask());
+    await vi.advanceTimersByTimeAsync(5_000);
+    await all;
+    return at.map((t) => t - at[0]!);
+  };
+  it("starts at most so many log questions a second, however many are asked at once", async () => {
     const rpc = makeRpc("http://rpc.invalid", undefined, { logsPerSecond: 50 });
-    await Promise.all(Array.from({ length: 11 }, () => rpc.getLogs({ topics: [[hashOf(1)]] }, 1n, 2n)));
-    vi.unstubAllGlobals();
-    expect(at).toHaveLength(11);
-    expect(at.at(-1)! - at[0]!).toBeGreaterThanOrEqual(190);
+    const at = await times(() => Array.from({ length: 11 }, () => rpc.getLogs({ topics: [[hashOf(1)]] }, 1n, 2n)));
+    expect(at).toEqual(Array.from({ length: 11 }, (_, i) => i * 20));
   });
   it("counts every kind of question for a provider that does (OnFinality, one a second)", async () => {
-    const at: number[] = [];
-    vi.stubGlobal("fetch", async (_: unknown, i: RequestInit) => {
-      at.push(Date.now());
-      const ids = [JSON.parse(String(i.body))].flat() as { id: number; method: string }[];
-      const say = ids.map((q) => ({ jsonrpc: "2.0", id: q.id, result: q.method === "eth_getLogs" ? [] : "0x" }));
-      return new Response(JSON.stringify(Array.isArray(JSON.parse(String(i.body))) ? say : say[0]), { headers: { "content-type": "application/json" } });
-    });
     const rpc = makeRpc("http://rpc.invalid", undefined, { perSecond: 20 });
-    await Promise.all([rpc.getLogs({ topics: [[hashOf(1)]] }, 1n, 2n), rpc.run!("0x60", "latest"), rpc.getCode(hashOf(1), "latest"), rpc.call(hashOf(1), "0x", "latest"), rpc.getLogs({ topics: [] }, 1n, 2n)]);
-    vi.unstubAllGlobals();
-    expect(at).toHaveLength(5);
-    expect(at.at(-1)! - at[0]!).toBeGreaterThanOrEqual(190);
+    const at = await times(() => [rpc.getLogs({ topics: [[hashOf(1)]] }, 1n, 2n), rpc.run!("0x60", "latest"), rpc.getCode(hashOf(1), "latest"), rpc.call(hashOf(1), "0x", "latest"), rpc.getLogs({ topics: [] }, 1n, 2n)]);
+    // 50 ms apart. The second and third go through viem's batches, which wait 1 ms for others before they leave.
+    expect(at).toEqual([0, 51, 101, 150, 200]);
   });
 });
