@@ -2,7 +2,7 @@
 
 Draft, 23 Dec 2026. Eight posts, each at most 280 characters: `node docs/submission/count.mjs`. X counts every link as 23 characters.
 
-**Post it only after the push.** Today's public page is older: it has no line "This is a demo treasury" and no "Ask Zama's network anyway".
+**The public page is the one that the posts describe:** since 23 Dec 2026, 07:59 UTC it has the line "This is a demo treasury" and "Ask Zama's network anyway".
 
 The three tags are placeholders. I did not guess any handle. Put the real ones in and run the count again: a handle can be longer than its placeholder.
 
