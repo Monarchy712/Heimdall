@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bucketOf } from "../../cli/core/site.js";
 import { H } from "../../cli/test/world.js";
-import { openBench, wallet, type Bench, type Options, type Visit } from "./bench.js";
+import { answers, openBench, wallet, type Bench, type Options, type Visit } from "./bench.js";
 import { SD } from "./chain.js";
 import { A, AUDITOR, company, E, NEVER, person, TREASURY } from "./world.js";
 
@@ -121,16 +121,6 @@ describe("what the audit of the page found (P6-C4)", () => {
   });
 
   // ---------------------------------------------------------------- amounts
-  /** Zama's network cannot answer in a test. This puts a number where the page keeps the relayer's refusal, as if it had answered. */
-  const answers = async (v: Visit, value: string) => {
-    await v.page.evaluateOnNewDocument((n: string) => {
-      const set = Map.prototype.set;
-      Map.prototype.set = function (k: unknown, x: any) {
-        return set.call(this, k, typeof k === "string" && /^0x[0-9a-f]{40}\|0x[0-9a-f]{64}/.test(k) && x?.state === "not read" ? { state: "read", value: BigInt(n), ms: 1 } : x);
-      };
-    }, value);
-    await v.page.reload();
-  };
   const asAuditor = () => wallet(person("auditor").address, { signer: person("auditor") });
   it("M1 a total is not shown as a plain number while the page does not know the token's decimals", async () => {
     // the holder has too many events for a page, so its tokens are not described. The contract and the total are fine

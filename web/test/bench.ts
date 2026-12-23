@@ -110,6 +110,16 @@ export async function installWallet(page: Page, answer: (method: string, params:
     announce();
   });
 }
+/** Zama's network cannot answer in a test. This puts a number where the page keeps the relayer's refusal, as if it had answered. */
+export async function answers(v: Pick<Visit, "page">, value: string): Promise<void> {
+  await v.page.evaluateOnNewDocument((n: string) => {
+    const set = Map.prototype.set;
+    Map.prototype.set = function (k: unknown, x: any) {
+      return set.call(this, k, typeof k === "string" && /^0x[0-9a-f]{40}\|0x[0-9a-f]{64}/.test(k) && x?.state === "not read" ? { state: "read", value: BigInt(n), ms: 1 } : x);
+    };
+  }, value);
+  await v.page.reload();
+}
 /** Sign what a wallet gets with eth_signTypedData_v4. */
 export function signTyped(signer: { signTypedData: (o: never) => Promise<string> }, json: string): Promise<string> {
   const { types, ...rest } = JSON.parse(json) as { types: Record<string, unknown> };

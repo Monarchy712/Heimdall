@@ -512,7 +512,8 @@ details[open] {
 }
 .payment {
   display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr) minmax(13rem, auto);
+  /* No column may be as wide as its content: a long sentence in the last one left nothing for the middle one. */
+  grid-template-columns: 11rem minmax(0, 3fr) minmax(13rem, 2fr);
   gap: 0.5rem 1.5rem;
   align-items: start;
   padding: 0.9rem 0;
