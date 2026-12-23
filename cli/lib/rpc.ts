@@ -82,23 +82,28 @@ async function fetchOrGiveUp(input: string | URL | Request, init?: RequestInit):
 }
 
 /** Read-only JSON-RPC client over viem's HTTP transport. Never logs the URL. */
-export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?: number; timeout?: number; batchLogs?: boolean; logsPerSecond?: number } = {}): Rpc {
-  const { batchLogs, logsPerSecond, ...own } = o;
-  let next = 0;
+export function makeRpc(url: string, chain: Chain = CHAIN.viem, o: { retryCount?: number; timeout?: number; batchLogs?: boolean; logsPerSecond?: number; perSecond?: number } = {}): Rpc {
+  const { batchLogs, logsPerSecond, perSecond, ...own } = o;
   /** Each question waits for its own moment, so that many at once do not run into the provider's limit. */
-  const turn = async () => {
-    if (!logsPerSecond) return;
-    const at = Math.max(Date.now(), next);
-    next = at + 1_000 / logsPerSecond;
-    if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
+  const pace = (most?: number) => {
+    let next = 0;
+    return async () => {
+      if (!most) return;
+      const at = Math.max(Date.now(), next);
+      next = at + 1_000 / most;
+      if (at > Date.now()) await new Promise((r) => setTimeout(r, at - Date.now()));
+    };
   };
+  const [turn, any] = [pace(logsPerSecond), pace(perSecond)];
   const options = { retryCount: 4, retryDelay: 400, timeout: 60_000, maxResponseBodySize: 128 * 1024 * 1024, fetchFn: fetchOrGiveUp, ...own };
   const batched = createPublicClient({ chain, transport: http(url, { ...options, batch: { batchSize: 50 } }) });
   // Large answers (logs, receipts, matrices) are not batched: together they would exceed response limits.
   const single = createPublicClient({ chain, transport: http(url, options) });
   const few = createPublicClient({ chain, transport: http(url, { ...options, batch: { batchSize: 25, wait: 5 } }) });
-  const send = <T>(client: typeof single, method: string, params: unknown[]): Promise<T> =>
-    client.request({ method: method as never, params: params as never }) as Promise<T>;
+  const send = async <T>(client: typeof single, method: string, params: unknown[]): Promise<T> => {
+    await any();
+    return client.request({ method: method as never, params: params as never }) as Promise<T>;
+  };
   const req = <T>(method: string, params: unknown[]): Promise<T> => send(batched, method, params);
   return {
     async chainId() {

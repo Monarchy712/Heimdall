@@ -219,6 +219,12 @@ describe("the data job refuses to publish what does not add up (P5-B2)", () => {
     expect(asked).toHaveLength(seen);
   }, 60_000);
 
+  it("if no set of providers can do it, it says for each one why, on one line (P7-A)", async () => {
+    const without = (name: string, why: string) => ({ ...sources(MIDDLE), builder: source(name, truth, MIDDLE, { getLogs: async () => Promise.reject(new Error(why)) }) });
+    const r = extendWith(startFrom(saved(), null), [without("thirdweb", "it has no free requests left for 12 minutes"), without("other", "no free requests left\n::error::x")]);
+    await expect(r).rejects.toThrow(/^no set of providers could supply and confirm the new events, so nothing is published\. thirdweb with sentio: .*it has no free requests left for 12 minutes.*\. other with sentio: .*no free requests left ::error::x.*$/);
+  });
+
   it("if a provider follows another chain, at the last published block or at the new one", async () => {
     for (const bad of [SAVED, MIDDLE]) {
       const p = sources(MIDDLE);

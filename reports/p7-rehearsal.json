@@ -1,0 +1,209 @@
+{
+  "at": "2026-12-23T02:06:44.085Z",
+  "browser": "Chrome/159.0.8154.112",
+  "site": "the built page on this computer",
+  "treasury": {
+    "name": "RECORDING_8",
+    "address": "0xd01B3c31c6530E1cc13b49A2f9e2da01e562931B",
+    "note": "seeded demo"
+  },
+  "wallet": "a stand-in that answers at once. MetaMask itself was not rehearsed",
+  "asks": {
+    "connect": 1,
+    "signatures": 4,
+    "transactions": 3,
+    "accountChanges": 4
+  },
+  "secondsOfWaiting": 60.2,
+  "rows": [
+    {
+      "do": "open the start page",
+      "account": "Bookkeeper",
+      "seconds": 0.2,
+      "wallet": [],
+      "shows": "Open the demo"
+    },
+    {
+      "do": "Open the demo",
+      "account": "Bookkeeper",
+      "seconds": 2.513,
+      "wallet": [],
+      "shows": "confirms all 11 findings"
+    },
+    {
+      "do": "open the treasury for the video: Payments",
+      "account": "Bookkeeper",
+      "seconds": 1.421,
+      "wallet": [],
+      "shows": "confirms all 11 findings"
+    },
+    {
+      "do": "Connect wallet",
+      "account": "Bookkeeper",
+      "seconds": 0.075,
+      "wallet": [
+        "connect"
+      ],
+      "shows": "By the access list in this history"
+    },
+    {
+      "do": "Read amount, on one payment",
+      "account": "Bookkeeper",
+      "seconds": 5.225,
+      "wallet": [
+        "signature"
+      ],
+      "shows": "Read amount"
+    },
+    {
+      "do": "change the wallet's account to Treasury",
+      "account": "Treasury",
+      "seconds": 0,
+      "wallet": [
+        "account change"
+      ],
+      "shows": ""
+    },
+    {
+      "do": "Overview",
+      "account": "Treasury",
+      "seconds": 0.071,
+      "wallet": [],
+      "shows": "4 permissions you can end now"
+    },
+    {
+      "do": "Review and end, next to the Bookkeeper",
+      "account": "Treasury",
+      "seconds": 0.076,
+      "wallet": [],
+      "shows": "End this permission"
+    },
+    {
+      "do": "End this permission",
+      "account": "Treasury",
+      "seconds": 3.582,
+      "wallet": [
+        "transaction"
+      ],
+      "shows": "Ended, confirmed by BNB Chain's public node"
+    },
+    {
+      "do": "wait: what is left",
+      "account": "Treasury",
+      "seconds": 1.015,
+      "wallet": [],
+      "shows": "Ended, confirmed by"
+    },
+    {
+      "do": "change the wallet's account to Bookkeeper",
+      "account": "Bookkeeper",
+      "seconds": 0,
+      "wallet": [
+        "account change"
+      ],
+      "shows": ""
+    },
+    {
+      "do": "Payments",
+      "account": "Bookkeeper",
+      "seconds": 0.075,
+      "wallet": [],
+      "shows": "Read amount"
+    },
+    {
+      "do": "Read amount, on another payment",
+      "account": "Bookkeeper",
+      "seconds": 0.316,
+      "wallet": [],
+      "shows": "Refused by the SDK's check of the access list"
+    },
+    {
+      "do": "Ask Zama's network anyway",
+      "account": "Bookkeeper",
+      "seconds": 3.413,
+      "wallet": [],
+      "shows": "Refused by Zama's relayer"
+    },
+    {
+      "do": "change the wallet's account to Treasury",
+      "account": "Treasury",
+      "seconds": 0,
+      "wallet": [
+        "account change"
+      ],
+      "shows": ""
+    },
+    {
+      "do": "Disclose a total",
+      "account": "Treasury",
+      "seconds": 0.085,
+      "wallet": [],
+      "shows": "Show an auditor the total"
+    },
+    {
+      "do": "Check this period",
+      "account": "Treasury",
+      "seconds": 11.425,
+      "wallet": [],
+      "shows": "the sum of 7 payments received"
+    },
+    {
+      "do": "Disclose this total",
+      "account": "Treasury",
+      "seconds": 13.691,
+      "wallet": [
+        "signature",
+        "transaction",
+        "transaction"
+      ],
+      "shows": "The auditor can read the total now"
+    },
+    {
+      "do": "change the wallet's account to Auditor",
+      "account": "Auditor",
+      "seconds": 0,
+      "wallet": [
+        "account change"
+      ],
+      "shows": ""
+    },
+    {
+      "do": "See what the auditor sees",
+      "account": "Auditor",
+      "seconds": 12.655,
+      "wallet": [],
+      "shows": "COMPLETE: the total holds all 7 payments received by this address in cUSDCMock in this period that the auditor cannot read directly, and nothing else."
+    },
+    {
+      "do": "Read total",
+      "account": "Auditor",
+      "seconds": 3.751,
+      "wallet": [
+        "signature"
+      ],
+      "shows": "COMPLETE"
+    },
+    {
+      "do": "Read amount, on a single payment",
+      "account": "Auditor",
+      "seconds": 0.53,
+      "wallet": [
+        "signature"
+      ],
+      "shows": "Refused by the SDK's check of the access list"
+    },
+    {
+      "do": "About this data",
+      "account": "Auditor",
+      "seconds": 0.083,
+      "wallet": [],
+      "shows": "What was not checked here"
+    }
+  ],
+  "transactions": [
+    "0xec8a7d3e61b3674a242029b6960c485e20eb79849f32e9d77f32eb0d9220843c",
+    "0x1b6498114e296fd558465fc819cb69c46cd0be7a14eb25ccd2c3cd89c24e3d2c",
+    "0x0c82742fd7bdd7b9f0807e91281335f1ba07f94347b77987d44464ca148b2e5c"
+  ],
+  "failed": null
+}

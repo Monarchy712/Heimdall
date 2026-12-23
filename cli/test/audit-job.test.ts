@@ -162,8 +162,13 @@ describe("2. one lying provider", () => {
 
   it("2d. each of the three providers can be missing", () => {
     const uses = jobSources(dir()).map((p) => ({ needs: new Set([p.builder.name, p.tokens.name]), acl: p.acl.map((s) => s.name) }));
-    const works = (gone: string) => uses.some((u) => !u.needs.has(gone) && u.acl.some((a) => a !== gone));
-    expect(["thirdweb", "publicnode", "sentio"].filter((x) => !works(x))).toEqual([]);
+    const works = (...gone: string[]) => uses.some((u) => gone.every((x) => !u.needs.has(x)) && u.acl.some((a) => !gone.includes(a)));
+    const all = ["thirdweb", "publicnode", "sentio", "onfinality"];
+    expect(all.filter((x) => !works(x))).toEqual([]);
+    // On GitHub thirdweb often has no free requests left. One more can be missing then, but somebody has to collect (P7-A).
+    expect(all.filter((x) => !works("thirdweb", x))).toEqual(["sentio"]);
+    // Whoever collects is never one of those who confirm.
+    for (const p of jobSources(dir())) expect([...p.acl, p.tokens].map((s) => s.name)).not.toContain(p.builder.name);
   });
 
   it("2f. --to cannot publish blocks that are not final", async () => {
@@ -436,6 +441,20 @@ describe("the pace of the job", () => {
     await Promise.all(Array.from({ length: 11 }, () => rpc.getLogs({ topics: [[hashOf(1)]] }, 1n, 2n)));
     vi.unstubAllGlobals();
     expect(at).toHaveLength(11);
+    expect(at.at(-1)! - at[0]!).toBeGreaterThanOrEqual(190);
+  });
+  it("counts every kind of question for a provider that does (OnFinality, one a second)", async () => {
+    const at: number[] = [];
+    vi.stubGlobal("fetch", async (_: unknown, i: RequestInit) => {
+      at.push(Date.now());
+      const ids = [JSON.parse(String(i.body))].flat() as { id: number; method: string }[];
+      const say = ids.map((q) => ({ jsonrpc: "2.0", id: q.id, result: q.method === "eth_getLogs" ? [] : "0x" }));
+      return new Response(JSON.stringify(Array.isArray(JSON.parse(String(i.body))) ? say : say[0]), { headers: { "content-type": "application/json" } });
+    });
+    const rpc = makeRpc("http://rpc.invalid", undefined, { perSecond: 20 });
+    await Promise.all([rpc.getLogs({ topics: [[hashOf(1)]] }, 1n, 2n), rpc.run!("0x60", "latest"), rpc.getCode(hashOf(1), "latest"), rpc.call(hashOf(1), "0x", "latest"), rpc.getLogs({ topics: [] }, 1n, 2n)]);
+    vi.unstubAllGlobals();
+    expect(at).toHaveLength(5);
     expect(at.at(-1)! - at[0]!).toBeGreaterThanOrEqual(190);
   });
 });

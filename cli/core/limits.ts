@@ -7,7 +7,9 @@ export interface Load {
   events: number;
   lastDay: number;
   siteMB: number;
+  /** the whole run, and how much of it went by while providers were asked. They are slow for other reasons than our size */
   seconds: number;
+  waited?: number;
   memoryMB: number;
 }
 export const LIMITS = {
@@ -20,7 +22,8 @@ const EARLY_DAYS = 14;
 export const DAY_OF_BLOCKS = 192_000;
 
 /** Everything grows with the history, so the last day tells when each limit is reached. */
-export function warningsOf(l: Load): string[] {
+export function warningsOf({ waited = 0, ...run }: Load): string[] {
+  const l = { ...run, seconds: run.seconds - waited };
   const n = (x: number) => Math.round(x).toLocaleString("en-US");
   return (Object.keys(LIMITS) as (keyof typeof LIMITS)[]).flatMap((k) => {
     const { most, what } = LIMITS[k];

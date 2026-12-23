@@ -1967,5 +1967,252 @@
         "token": "cUSDCMock"
       }
     ]
+  },
+  "RECORDING_8": {
+    "address": "0xd01B3c31c6530E1cc13b49A2f9e2da01e562931B",
+    "complete": true,
+    "steps": {
+      "gas": true,
+      "payer": {
+        "tx": "0xe63dc073ccff5bbf5aebefbedc8d84b9a81ca9d4f3071cd1c4bcbdeb18181a33",
+        "block": 150067869
+      },
+      "observer": {
+        "tx": "0xcdaceb7a916ac6e4cfbaa1fde7abf86ee4df3eebaa04d75c9c3a06e1de459ebc",
+        "block": 150067876
+      },
+      "operator": {
+        "tx": "0xa32c18595c8693c96a2db19cd3d4f730cbae3db7dcab7d4aa33bc6bd33ba6d5a",
+        "block": 150067880
+      },
+      "operator with a limit": {
+        "tx": "0x4d0e8162bdb6bda06d86058c633c3e58d31c963a0f41bd491255cd323b35de69",
+        "block": 150067900
+      },
+      "delegates": {
+        "tx": "0xe95c585c7fbb44dbe29a203cce39310a32f6e7387aac073686599db81a2be8a5",
+        "block": 150067903
+      },
+      "payments": [
+        {
+          "handle": "0x84bcd2c7b3cffd273f3801dfd04463dbbe394bbc2eff00000000000000610500",
+          "amount": "52000000000",
+          "tx": "0x409452bbe198335c0b3397594ff23a0f4c830ab93404ed3048a1e1d0214be247",
+          "block": 150067899
+        },
+        {
+          "handle": "0x59b71de55ad111f16b21e0db13d26b8b078da96f42ff00000000000000610500",
+          "amount": "18400000000",
+          "tx": "0x556e991656c4422067a8816c282966f1bfb00f4cb54626d7967913d1bbe8f261",
+          "block": 150067902
+        },
+        {
+          "handle": "0x30a5fb3e21fa21ff319f126c9d7ecb3b1dc6cc75d0ff00000000000000610500",
+          "amount": "7250000000",
+          "tx": "0x9154c12b09bd781e5b8fa4622f68f37076f9944f5193456b043db693fab8c4a4",
+          "block": 150067907
+        },
+        {
+          "handle": "0x098bbe0ffbeb61f8a9a56209fb024918fcba1ad5a8ff00000000000000610500",
+          "amount": "64900000000",
+          "tx": "0x25ed016457193271faa345b75386627362017862631a1fbf1f0bd5e6e9ae5587",
+          "block": 150067912
+        },
+        {
+          "handle": "0x61db14ba14221615526c0fd8c36959bbf77e4460a8ff00000000000000610500",
+          "amount": "23100000000",
+          "tx": "0x93be065145de564dad7b634af45076fde90657d0a64f336f6b73f6a6252099ec",
+          "block": 150067917
+        },
+        {
+          "handle": "0x74a0bed632a9724bae1c4cf5138e777f408d31fdd3ff00000000000000610500",
+          "amount": "41780000000",
+          "tx": "0x2103d18487434769da1aba3ff6eb6f11bccda80b209fd2f66b43dca341c02f25",
+          "block": 150067920
+        },
+        {
+          "handle": "0xbed5c9e15052a7cc9e225c00d7306e45f0c14c262dff00000000000000610500",
+          "amount": "15600000000",
+          "tx": "0x1831dd3409827bd5d45365296d07a59ae9a5fed74a5690fde7854cbc1436c5aa",
+          "block": 150067925
+        },
+        {
+          "handle": "0x15a09b23af1dbc3f763d8e805a897936b0e3f01cebff00000000000000610500",
+          "amount": "36250000000",
+          "tx": "0x1d064d459c3a476d4ae06015adbeb784f5f9f8f31fa887697380d2baab6662eb",
+          "block": 150067929
+        }
+      ],
+      "delegate ended": {
+        "tx": "0xc1c7f2429b5ef3cfb7290dc7bf2018956fe773dc763348de61e80d1d225b073a",
+        "block": 150067941
+      },
+      "grant to the auditor": {
+        "tx": "0x71ded0b10fdf88f814638463e9a61b6e084f7bb43b78d00547bd276921ea8303",
+        "block": 150067948
+      },
+      "public amount": {
+        "tx": "0x2787993c1c0f34f877934945b45d84ab8995792f28588f1ee8bfae165d9ff6ab",
+        "block": 150067951
+      },
+      "demoEUR payments, observed": [
+        {
+          "handle": "0x1550c4eceea4d1bd2fe540b092e33c696363947f18ff00000000000000610500",
+          "amount": "3300000000",
+          "tx": "0x443c37a87133603f173223926f6997172f6bd86321d0be189f166b329ec419c2",
+          "block": 150067955
+        },
+        {
+          "handle": "0x9d6284141894d755d30d0dba428ff2bc4bc75f7ebdff00000000000000610500",
+          "amount": "1150000000",
+          "tx": "0x9848ff111ee1eb33891667074e27eb708376cd7f75aae2ed5f6e11567c0fefc0",
+          "block": 150067958
+        }
+      ],
+      "demoGBP payment": [
+        {
+          "handle": "0x9baeca9ef1ee452232650b0ef5faa3639811d87fd5ff00000000000000610500",
+          "amount": "6400000000",
+          "tx": "0xc8c12a63a29094a449fb7b61d609ae429c1f95761471837a1f70300a67c98cbc",
+          "block": 150067977
+        }
+      ],
+      "paid through the app": {
+        "tx": "0x835cea5cbf8688b45c6ae29e38b6ef3172791eb613e3b93fc93c92bef217ae96",
+        "block": 150067982
+      },
+      "paid through the airdrop contract": {
+        "tx": "0x053067415eefe3abf59db6c98a94464d31a357b56144b1646e17dddafd93d8b6",
+        "block": 150068008
+      },
+      "observer removed": {
+        "tx": "0x6e62d52026278007e09ef87bbc43d7361d6ee1d68c08aa3a5b5389a0e8b444ba",
+        "block": 150068011
+      },
+      "re-share": {
+        "tx": "0x19fc29def3f9d11fd292d27a52c3b26cacf5836b95203b27cab7490742b8bddc",
+        "block": 150068016
+      },
+      "demoEUR payment, not observed": [
+        {
+          "handle": "0x100a86ec1c18e1a05d24ea3570a3c2ca9e6c4de439ff00000000000000610500",
+          "amount": "2020000000",
+          "tx": "0x63940e2de0c939e99748eace60297a46b637f6b3f8ecb9151ec8c40c10733e6b",
+          "block": 150068041
+        }
+      ]
+    },
+    "planted": [
+      {
+        "what": "operator without expiry",
+        "account": "0xa8ab3506caa0cffda1de41f8cf6b35d3705f950e",
+        "finding": "operator on cUSDCMock, no expiry",
+        "tx": "0xa32c18595c8693c96a2db19cd3d4f730cbae3db7dcab7d4aa33bc6bd33ba6d5a"
+      },
+      {
+        "what": "operator with a limit",
+        "account": "0x7d559ddde348321def33318e691593afc0370537",
+        "finding": "operator on demoGBP, with a limit",
+        "tx": "0x4d0e8162bdb6bda06d86058c633c3e58d31c963a0f41bd491255cd323b35de69"
+      },
+      {
+        "what": "delegate for one contract",
+        "account": "0x7d399dd3e02202d8d5d9e0db9875435f23414932",
+        "finding": "delegate for cUSDCMock",
+        "tx": "0xe95c585c7fbb44dbe29a203cce39310a32f6e7387aac073686599db81a2be8a5"
+      },
+      {
+        "what": "wildcard delegate",
+        "account": "0x97982917404438d0eb7dee84dd9ddd556f5204ed",
+        "finding": "delegate for every contract",
+        "tx": "0xe95c585c7fbb44dbe29a203cce39310a32f6e7387aac073686599db81a2be8a5"
+      },
+      {
+        "what": "token-level reader",
+        "account": "0x18dee32ff362be3355ed2b50a786cee8c4676739",
+        "finding": "token-level reader on demoEUR",
+        "tx": "0x0f043cf98ac59f85899b0fd52b922be319495c0fd3ffa29b5b18fb245bc9856b"
+      },
+      {
+        "what": "ex-observer",
+        "account": "0xc0cfffa8c2ce805a1b47df333a39ffa5391d46cd",
+        "finding": "permanent access, past-observer",
+        "tx": "0xcdaceb7a916ac6e4cfbaa1fde7abf86ee4df3eebaa04d75c9c3a06e1de459ebc"
+      },
+      {
+        "what": "direct grant to an auditor",
+        "account": "0x13186472c9afe69f6f2397e391fbb60a1a2839ab",
+        "finding": "permanent access, you-allowed",
+        "tx": "0x71ded0b10fdf88f814638463e9a61b6e084f7bb43b78d00547bd276921ea8303"
+      },
+      {
+        "what": "re-share by the auditor",
+        "account": "0x82a18bbb6bf1a24607b3943d61a31fae4b6d0c35",
+        "finding": "permanent access, re-share",
+        "tx": "0x19fc29def3f9d11fd292d27a52c3b26cacf5836b95203b27cab7490742b8bddc"
+      },
+      {
+        "what": "app that gave itself access",
+        "account": "0xb89efdce7852a0ebddcd2421dc7c1d96a99353ee",
+        "finding": "permanent access, self-grant",
+        "tx": "0x835cea5cbf8688b45c6ae29e38b6ef3172791eb613e3b93fc93c92bef217ae96"
+      },
+      {
+        "what": "airdrop attack (A1)",
+        "account": "0x1f5ee0ab9a936dde81d6db282b69d1ce4f0cd6db",
+        "finding": "permanent access, self-grant",
+        "tx": "0x053067415eefe3abf59db6c98a94464d31a357b56144b1646e17dddafd93d8b6"
+      },
+      {
+        "what": "public amount",
+        "account": "0xd01b3c31c6530e1cc13b49a2f9e2da01e562931b",
+        "finding": "public, 1",
+        "tx": "0x2787993c1c0f34f877934945b45d84ab8995792f28588f1ee8bfae165d9ff6ab"
+      }
+    ],
+    "notDecrypted": [
+      {
+        "handle": "0x30a5fb3e21fa21ff319f126c9d7ecb3b1dc6cc75d0ff00000000000000610500",
+        "amount": "7250000000",
+        "tx": "0x9154c12b09bd781e5b8fa4622f68f37076f9944f5193456b043db693fab8c4a4",
+        "block": 150067907,
+        "token": "cUSDCMock"
+      },
+      {
+        "handle": "0x098bbe0ffbeb61f8a9a56209fb024918fcba1ad5a8ff00000000000000610500",
+        "amount": "64900000000",
+        "tx": "0x25ed016457193271faa345b75386627362017862631a1fbf1f0bd5e6e9ae5587",
+        "block": 150067912,
+        "token": "cUSDCMock"
+      },
+      {
+        "handle": "0x61db14ba14221615526c0fd8c36959bbf77e4460a8ff00000000000000610500",
+        "amount": "23100000000",
+        "tx": "0x93be065145de564dad7b634af45076fde90657d0a64f336f6b73f6a6252099ec",
+        "block": 150067917,
+        "token": "cUSDCMock"
+      },
+      {
+        "handle": "0x74a0bed632a9724bae1c4cf5138e777f408d31fdd3ff00000000000000610500",
+        "amount": "41780000000",
+        "tx": "0x2103d18487434769da1aba3ff6eb6f11bccda80b209fd2f66b43dca341c02f25",
+        "block": 150067920,
+        "token": "cUSDCMock"
+      },
+      {
+        "handle": "0xbed5c9e15052a7cc9e225c00d7306e45f0c14c262dff00000000000000610500",
+        "amount": "15600000000",
+        "tx": "0x1831dd3409827bd5d45365296d07a59ae9a5fed74a5690fde7854cbc1436c5aa",
+        "block": 150067925,
+        "token": "cUSDCMock"
+      },
+      {
+        "handle": "0x15a09b23af1dbc3f763d8e805a897936b0e3f01cebff00000000000000610500",
+        "amount": "36250000000",
+        "tx": "0x1d064d459c3a476d4ae06015adbeb784f5f9f8f31fa887697380d2baab6662eb",
+        "block": 150067929,
+        "token": "cUSDCMock"
+      }
+    ]
   }
 }

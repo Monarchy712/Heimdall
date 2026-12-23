@@ -76,7 +76,7 @@ A holder shows an auditor the total of some payments, and none of the payments.
 - **It sees only the delegations it can name:** from the holder and from the token, each for the named token, this contract or every contract. If the holder or the token delegated for some third contract that also has access, or if some other account with access to an amount delegates to the auditor, the contract does not know. `disclosure check` looks for that in the history and warns.
 - **The auditor can share the total,** like any number a person has read.
 - **The other side of a payment has its own rules.** The payer and the payee can each put the same payment in a disclosure to the same auditor, who can then compare the two totals.
-- **The same number under a new encrypted value is not recognised.** The contract compares encrypted values, not numbers. If another contract adds zero to a total, the result is a new value; `disclosure check` reports it as extra, because it is not a transfer. **But if a total, or a payment, is paid on to somebody, the new payment is a real transfer with the same number.** Two totals, for example of what came in and what went out, can then share a number and be subtracted. Nobody can see this on chain.
+- **The same number under a new encrypted value is not recognised.** The contract compares encrypted values, not numbers. If another contract adds zero to a total, the result is a new value; `disclosure check` reports it as extra, because it is not a transfer. **But if a total, or a payment, is paid on to somebody, the new payment is a real transfer with the same number.** Two totals, for example of what came in and what went out, can then share a number and be subtracted. Nobody can see this on chain, so nothing refuses it. If the auditor already has a finished total from this holder, the page and `disclosure create` say so before any signature (ADR-019).
 - **Two versions of the contract do not know each other's totals.** The page and `disclosure create` look at both.
 - **It does not check that the amounts belong to the named token.** `disclosure check` does. A next version could refuse amounts that the token itself has no access to.
 - **One encrypted value in two payments cannot be in a total,** because the total would count it once. `create` offers the period after it.
@@ -95,7 +95,7 @@ A static page for a treasurer. It uses `cli/core` for every result and has no se
 | Overview | first what can be ended now, then who can move tokens, who can read new payments, and who keeps past amounts for good |
 | Permission | what this account can do, why, the proving transaction, what helps, and one button to end it |
 | Payments | who paid whom and when, with "encrypted" in place of each amount; "Read amount" for the connected wallet, as the holder or as a delegate |
-| Disclose a total | auditor, token, days, public label; refuses what would give a payment away, and offers the period since the auditor's access ended |
+| Disclose a total | auditor, token, days, public label; refuses the cases below that Heimdall can see, says so if the auditor already has a total, and offers the period since the auditor's access ended |
 | A disclosed total | for the auditor, from a link: COMPLETE or what is missing, then "Read total" |
 | Practice | the visitor gives one harmless permission, finds it and ends it |
 | About this data | where the data comes from, what was checked and what was not, and what stays encrypted |
@@ -111,7 +111,7 @@ A static page for a treasurer. It uses `cli/core` for every result and has no se
 - An answer of a provider may hold only what was asked for: those blocks, contracts and topics, and no block from the future. Otherwise that provider is not used (ADR-023).
 - The time of a block, Zama's token list, and the decimals of a new token count only if two providers say the same (ADR-023).
 - Inside a frame of another site, the page shows only a link to itself.
-- **COMPLETE needs two providers.** The hourly job confirms the history with a second provider. For the time after it, a second provider must name the same transfers of that holder and token. If none does, the page says up to which block the payments are confirmed, and not COMPLETE. A matching balance proves only that the newest payment is known (P6-A2).
+- **COMPLETE needs two providers.** The data job confirms the history with a second provider. For the time after it, a second provider must name the same transfers of that holder and token. If none does, the page says up to which block the payments are confirmed, and not COMPLETE. A matching balance proves only that the newest payment is known (P6-A2).
 - **A token outside Zama's list is part of the verdict,** with its address, and never green. The same if the list could not be read. Our own demo tokens are not in the list and are treated the same (P6-A3).
 - Every screen of the demo treasury starts with a line that says so (P6-A5).
 - The host and the RPC providers can see which address is looked up, and Zama's relayer sees who asks for which encrypted value. The page says so.

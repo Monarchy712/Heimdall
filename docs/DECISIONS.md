@@ -236,6 +236,8 @@
   2. Both refuse while the holder has another active delegate for one of the disclosure contracts, and if the other side of a payment made the auditor its delegate there.
   3. A payment that the auditor can read for good, or that is public, is left out of the total and listed apart, on both sides. Such a payment tells the auditor nothing new. A delegation that ended or can end does not count for this.
   4. SPEC names every limit in plain words.
+  5. **Added on 23 Dec 2026, decided by the owner: a payment that was paid on (3) stays a documented limit, with one fixed sentence.** If the auditor already has a finished total from this holder, in any token, direction or version of the contract, the page and `disclosure create` say before any signature that the same money may be in both, and that Heimdall cannot check it (`PAID_ON` in `cli/core/choose.ts`). It is information: no refusal, no extra click, no decryption.
+     **Why not compare the amounts with the holder's wallet?** Equal payments are normal, such as a monthly fee, so a match would prove nothing. And a comparison misses money that is paid on in parts or minus a fee. Its silence would then look like safety.
 - **Consequences:** The check costs one more free signature before the first total. A holder who calls the contract without Heimdall has only the contract's rules. The comments in the deployed source still say that nobody can use the contract to pass on an amount: that is true for the contract, not for the holder's delegates. They cannot be changed without a new deployment.
 
 ## ADR-020: What the audit of the scanner changed (2026-12-23)
@@ -309,3 +311,21 @@ An audit of all 152 packages found no known problem (`npm audit`: 0, OSV: 0). Wh
 4. **`npm audit` runs after each push and only warns.** A new report about a package must not stop the hourly data.
 
 Accepted: 84% of the code that the page may load is Zama's library for encrypting. The page never encrypts, so browsers do not download it, but the SDK offers no build without it. The OpenZeppelin contracts 0.5.3 were made with `@fhevm/solidity` 0.11.1, and we compile them with 0.14.9. Only that one knows chain 97 (ADR-001), and all contract tests run with it.
+
+## ADR-025: A fourth provider, and a second planned time (2026-12-23)
+
+**What happened.** The first scheduled run ([51201462760](https://github.com/Monarchy712/Heimdall/actions/runs/51201462760), commit `df047d6`, 22 Dec 23:48 UTC) stopped after 278 s in "Extend, confirm and cut the history" with exit code 2. Nothing was published, as it should be. GitHub shows the log only to people who are signed in, so the cause is not proven. The published `index.json` names Sentio as the builder: the run before it had already gone on without thirdweb.
+
+**What we found by replaying that commit** with recorded events and providers that fail on purpose:
+
+1. Sentio was in both sets of providers. If Sentio alone did not answer, the job stopped with exit code 2. A third set (ADR-021) had already closed this in `main`.
+2. In `main`, thirdweb without free requests **and** PublicNode without old blocks still stopped the job, with exit code 3. Both happened at the same time on 23 December at 02:12 UTC, on this computer: thirdweb had no free requests left for the day, and PublicNode had no old blocks in 6 of 8 looks within 35 minutes.
+
+**Decision.**
+
+1. **OnFinality is a fourth provider of the job.** It only confirms, and it is asked only if thirdweb or Sentio did not answer. It returned the same 11,114 events as the true list for 41,568 blocks (ledger, P). A real run on 23 December, with thirdweb really used up, ended with exit code 0 after 66 s: Sentio collected, PublicNode and OnFinality confirmed 4,072 events. No check is weaker: two providers must still name the same events, and a contradiction is still final.
+2. **The page asks OnFinality last for new events,** if PublicNode is too busy and thirdweb does not answer. That is what a visitor of the public site saw on 23 December at about 01:24 UTC. The page still says that one provider alone supplied the new events. Seen with the real providers on 23 December: at 02:23 UTC the public page (phase 5) gave up after 24 s, because PublicNode had no old blocks and thirdweb was too busy. One minute later, this version on our computer had 38,500 blocks to catch up, met the same two faults, and confirmed all 11 findings after 27 s and 26 s, with 32 and 30 questions to OnFinality.
+3. **A run that fails says why in an annotation** (`::error`), with the reason of every provider. Annotations can be read without signing in (`cli/lib/annotate.ts`).
+4. **The run is planned twice an hour,** at minutes 17 and 47. GitHub started 1 of the first 7 planned runs, 31 minutes late. A run asks nearly the same number of questions for 1,273 new blocks as for 35,436, because most of them check old blocks again (ledger, P). So a second run costs as much as the first, and each provider's limit allows it.
+
+**Accepted.** The job still needs Sentio **or** thirdweb: nobody else serves token events from any contract over a long range without a key. If thirdweb has no requests left and Sentio does not answer, the job stops and the old site stays.

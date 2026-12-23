@@ -39,7 +39,7 @@ describe.runIf(process.env.BROWSER === "chrome")("every screen", () => {
     start: { route: "", wallet: () => as("treasury"), go: (v) => v.sees("Connect Test Wallet") },
     overview: { route: `#/a/${TREASURY}`, go: (v) => v.sees(/confirms (the 1 finding|all \d+ findings)/) },
     "overview-nothing-left": { route: `#/a/${A("nobody")}`, go: async (v) => (await v.sees("Nothing for you to end"), v.sees("There was no finding to confirm.")) },
-    "overview-stale": { chain: () => (((c) => (c.failures.set("publicnode", "down").set("thirdweb", "down"), c))(company())), route: `#/a/${TREASURY}`, go: (v) => v.sees("This is not up to date") },
+    "overview-stale": { chain: () => (((c) => (c.failures.set("publicnode", "down").set("thirdweb", "down").set("onfinality", "down"), c))(company())), route: `#/a/${TREASURY}`, go: (v) => v.sees("This is not up to date") },
     finding: { route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: finding },
     "fix-waiting": { chain: () => ((c) => ((c.fate = "stuck"), c))(company()), route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: async (v) => (await finding(v), await v.click("End this permission"), v.sees("We go on when you come back")) },
     "fix-ended": { route: `#/a/${TREASURY}`, wallet: () => as("treasury"), go: async (v) => (await finding(v), await v.click("End this permission"), v.sees("Ended, confirmed by")) },

@@ -11,12 +11,13 @@ import { probeRpc } from "./commands/rpc-probe.js";
 import { scan } from "./commands/scan.js";
 import { TAMPER_EVENTS, TAMPER_KINDS, tamper } from "./commands/tamper.js";
 import { DAY_OF_BLOCKS, warningsOf } from "./core/limits.js";
-import { checkSite, extendWith, getFrom, published, sizeOf, startFrom, updateDisclosures, writeSite } from "./commands/site.js";
+import { checkSite, extendWith, getFrom, NoAnswer, published, sizeOf, startFrom, updateDisclosures, writeSite } from "./commands/site.js";
 import { stats } from "./commands/stats.js";
 import { updateTape } from "./commands/tape.js";
 import { verify } from "./commands/verify.js";
 import { initWallets } from "./commands/wallets.js";
 import { readTape } from "./core/tape.js";
+import { annotation, onGithub } from "./lib/annotate.js";
 import { checkBuild } from "./lib/build-check.js";
 import { CHAIN } from "./lib/chains.js";
 import { loadDotEnv, redact, rpcUrlFromEnv, UsageError } from "./lib/env.js";
@@ -38,8 +39,10 @@ async function run(fn: () => Promise<number>): Promise<void> {
   } catch (e) {
     const message = errorMessage(e);
     log("error", { message });
-    // An RPC that refuses old blocks says nothing about the holder, so it must not look like a failed verification.
-    process.exitCode = e instanceof UsageError ? ExitCode.USAGE : e instanceof HistoryError || isMissingHistory(message) ? ExitCode.RPC_CAPABILITY : ExitCode.FAILED;
+    if (onGithub()) process.stderr.write(annotation("error", "Heimdall stopped", message));
+    // An RPC that refuses old blocks says nothing about the holder, so it must not look like a failed verification. Nor
+    // must providers that do not answer look like providers that contradict each other.
+    process.exitCode = e instanceof UsageError ? ExitCode.USAGE : e instanceof HistoryError || e instanceof NoAnswer || isMissingHistory(message) ? ExitCode.RPC_CAPABILITY : ExitCode.FAILED;
   }
 }
 
@@ -145,20 +148,22 @@ export function buildProgram(): Command {
             const from = join(work, "published");
             const old = o.published ? await published(getFrom(o.published), from) : null;
             const start = startFrom(readTape(), old);
+            const asked = process.uptime();
             const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), o.to ? Number(o.to) : undefined) : start;
+            const waited = process.uptime() - asked;
             const written = writeSite(now, dir, { commit: process.env.GITHUB_SHA ?? null, tapeFrom: from });
             const { pinned, events } = now.tape.manifest;
             const lastDay = now.tape.logs.filter((l) => l[0] > pinned.block - DAY_OF_BLOCKS).length;
-            return { lastDay, before: { manifest: start.tape.manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
+            return { lastDay, waited, before: { manifest: start.tape.manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
           };
-          const { before, lastDay, ...r } = await cut();
+          const { before, lastDay, waited, ...r } = await cut();
           const checked = checkSite(dir, before);
           const size = sizeOf(o.out);
-          const load = { events: r.events, lastDay, siteMB: size.bytes / 1e6, seconds: process.uptime(), memoryMB: process.resourceUsage().maxRSS / 1e3 };
+          const load = { events: r.events, lastDay, siteMB: size.bytes / 1e6, seconds: process.uptime(), waited, memoryMB: process.resourceUsage().maxRSS / 1e3 };
           const warnings = warningsOf(load);
-          print({ ...r, ...checked, ...size, seconds: Math.round(load.seconds), memoryMB: Math.round(load.memoryMB), warnings });
+          print({ ...r, ...checked, ...size, seconds: Math.round(load.seconds), waited: Math.round(waited), memoryMB: Math.round(load.memoryMB), warnings });
           // GitHub shows such a line on the page of the run.
-          for (const w of warnings) process.stderr.write(process.env.GITHUB_ACTIONS ? `::warning title=The site is nearly full::${w}\n` : `${NO} ${w}\n`);
+          for (const w of warnings) process.stderr.write(onGithub() ? annotation("warning", "The site is nearly full", w) : `${NO} ${w}\n`);
           conclude(`${OK} ${r.added} new events, up to block ${r.asOf.block}. ${r.holders} addresses have a file.`);
           return ExitCode.OK;
         } finally {
@@ -175,8 +180,10 @@ export function buildProgram(): Command {
         loadDotEnv();
         const r = checkBuild(dir, process.env, Object.keys(readLabels()));
         print(r);
-        conclude(r.leaks.length ? `${NO} ${r.leaks.length} possible leaks. Do not publish.` : !r.licences ? `${NO} The licence texts of the packages in the page are missing (licenses.md). Do not publish.` : `${OK} No key and no private RPC URL in ${r.files} files.`);
-        return r.leaks.length || !r.licences ? ExitCode.FAILED : ExitCode.OK;
+        const wrong = r.leaks.length ? `${r.leaks.length} possible leaks. Do not publish.` : r.licences ? null : "The licence texts of the packages in the page are missing (licenses.md). Do not publish.";
+        if (wrong && onGithub()) process.stderr.write(annotation("error", "Heimdall stopped", wrong));
+        conclude(wrong ? `${NO} ${wrong}` : `${OK} No key and no private RPC URL in ${r.files} files.`);
+        return wrong ? ExitCode.FAILED : ExitCode.OK;
       }),
     );
 
