@@ -7,15 +7,17 @@ import { makeRpc } from "../../cli/lib/rpc.js";
  * any contract, 1,000 blocks at a time. The check comes from others (measured from a browser on 22 Dec 2026).
  * PublicNode takes about 100 questions in 10 seconds from one visitor, and every refusal takes 3 seconds. One view asks
  * about that many, so after a refusal everything waits together and is asked once more (measured on 22 Dec 2026).
+ * OnFinality is for the visitor whose address has used up the other two, for example behind a shared connection: 10,000
+ * blocks from any contract, but only one question a second and 300 a day (its own headers, 23 Dec 2026).
  */
-const provider = (name: PublicRpc, window: number, contracts: number | null, lanes: number, rest?: number): Provider => ({ name, window, contracts, lanes, ...(rest ? { rest } : {}), rpc: makeRpc(PUBLIC_RPCS[name], undefined, { retryCount: rest ? 0 : 1, timeout: 20_000, batchLogs: !!rest }) });
+const provider = (name: PublicRpc, window: number, contracts: number | null, lanes: number, rest?: number, perSecond?: number): Provider => ({ name, window, contracts, lanes, ...(rest ? { rest } : {}), rpc: makeRpc(PUBLIC_RPCS[name], undefined, { retryCount: rest ? 0 : 1, timeout: 20_000, batchLogs: !!rest, ...(perSecond ? { perSecond } : {}) }) });
 export const PROVIDERS = {
-  events: [provider("publicnode", 10_000, 10, 100, 6_000), provider("thirdweb", 1_000, null, 3)],
+  events: [provider("publicnode", 10_000, 10, 100, 6_000), provider("thirdweb", 1_000, null, 3), provider("onfinality", 10_000, null, 1, undefined, 1)],
   views: [provider("bnbchain", 1, null, 6), provider("sentio", 100, null, 8), provider("publicnode", 10_000, 10, 6)],
 };
 /** Who can give a second opinion on events: whoever did not supply the first one (P6-A2). */
 export const SECOND = [...PROVIDERS.events, PROVIDERS.views[1]!];
-export const NAMES: Record<string, string> = { publicnode: "PublicNode", thirdweb: "thirdweb", sentio: "Sentio", bnbchain: "BNB Chain's public node" };
+export const NAMES: Record<string, string> = { publicnode: "PublicNode", thirdweb: "thirdweb", sentio: "Sentio", bnbchain: "BNB Chain's public node", onfinality: "OnFinality" };
 export const nameOf = (p: string) => NAMES[p] ?? (/^RPC_/.test(p) ? "a private archive node" : p);
 
 const OLD_BROWSER = "This browser cannot unpack the saved history, so nothing is shown. Use Chrome 80, Edge 80, Safari 16.4 or Firefox 113, or a newer one.";

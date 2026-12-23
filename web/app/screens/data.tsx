@@ -26,7 +26,7 @@ export function DataScreen({ view }: { view: View }) {
         <dl class="table">
           <dt>Saved history</dt>
           <dd>
-            All {asOf.events.toLocaleString("en-US")} events of the access list and of every confidential token, up to block {asOf.block.toLocaleString("en-US")} ({utc(asOf.timestamp)}, {ago(asOf.timestamp)}). A job extends it every hour.
+            All {asOf.events.toLocaleString("en-US")} events of the access list and of every confidential token, up to block {asOf.block.toLocaleString("en-US")} ({utc(asOf.timestamp)}, {ago(asOf.timestamp)}). A job on GitHub extends it, planned twice an hour. Fewer runs start than planned.
           </dd>
           <dt>That block's hash</dt>
           <dd class="mono wrap">{asOf.blockHash}</dd>
@@ -80,10 +80,10 @@ export function DataScreen({ view }: { view: View }) {
       <section class="part">
         <h2>What was not checked here</h2>
         <ul>
-          <li>The events since the saved history come from one provider. No second one confirmed them, and the first could have left something out. The next hourly job asks a second one.</li>
+          <li>The events since the saved history come from one provider. No second one confirmed them, and the first could have left something out. The next run of the data job on GitHub asks a second one.</li>
           <li>This page asks only about what it found. It does not ask about accounts it did not find.</li>
           <li>It cannot see what someone already decrypted. Decryption leaves no public trace.</li>
-          <li>An operator, or an observer, on a token contract that never had a single payment appears only after the next hourly job.</li>
+          <li>An operator, or an observer, on a token contract that never had a single payment appears only after the next run of the data job on GitHub.</li>
         </ul>
         <p>The full check compares every permission at many blocks, asks about accounts that never had access, and uses a second list of events. It runs on your own computer:</p>
         <p class="command">

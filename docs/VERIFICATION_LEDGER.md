@@ -67,6 +67,17 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 - **A token-level reader can read every holder's amounts, although Zama's SDK refuses the obvious request** (live, 22 Dec 2026, `reports/p3-seed-readers.json`). The token delegates for every contract, so the delegator is the token. The SDK (`@fhevm/sdk` 0.13.9) refuses a request whose delegator equals `contractAddress`, and the relayer fails on it too. But a wildcard delegation covers any address that has access to the amount. With the holder's own address as `contractAddress`, the reader gets the amount. So the ACL's answer is the one that counts, and Heimdall reports it.
 - **Two keyless public endpoints of other companies keep full state** (31 URLs asked, 22 Dec 2026): `bsc-testnet.rpc.sentio.xyz` and `97.rpc.thirdweb.com`. Both return the ACL's code at its deploy block and none one block earlier, run a contract at block 142,000,000, and serve old receipts and block receipts. Sentio takes about 2,000 access checks per call, thirdweb 8,000. thirdweb limits log queries to 1,000 blocks; Sentio answered them with rate limits. See ADR-012.
 
+**P. A fourth keyless provider, OnFinality** (`bnb-testnet.api.onfinality.io/public`, 23 Dec 2026). It answers `eth_getLogs` over 10,000 blocks for any contract, 200,000 and 1,000,000 blocks back. Compared with the true list for blocks 150,009,221 to 150,050,788: 11,114 events, 0 different, 12 questions, 18 s. Its own headers say 300 questions a day and 1 a second (`x-ratelimit-limit-day`, `x-ratelimit-limit-sec`). With a pause of 0.7 s it answered every question; with 0.3 s it refused some.
+
+**Q. What one run of the data job asks** (counted in the job's own process, 23 Dec 2026):
+
+| New blocks | Sentio | thirdweb | PublicNode | OnFinality | Time |
+|---|---|---|---|---|---|
+| 1,273 | 745, none refused | 32, 7 refused | 41, none refused | 0 | 99 s |
+| 35,436 | 717, none refused | 454, 315 refused | 22, none refused | 0 | 338 s |
+
+Most Sentio at once: 262 questions in 10 s, none refused. If thirdweb is used up, OnFinality gets about 70 questions, so its 300 a day are enough for four such runs from one address. After that PublicNode confirms alone, as before.
+
 ## Scan cost, measured
 
 | Scan | Blocks | Calls | Logs | Time |

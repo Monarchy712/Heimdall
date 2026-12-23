@@ -44,7 +44,7 @@ To see the web page on your own computer, with the history saved in this reposit
 npm run preview:web
 ```
 
-It prints the address to open. If this history is more than a day old, the page says so and shows the state of that time. A job on GitHub brings the [live site](https://monarchy712.github.io/Heimdall/) up to date. It is planned for every hour.
+It prints the address to open. If this history is more than a day old, the page says so and shows the state of that time. A job on GitHub brings the [live site](https://monarchy712.github.io/Heimdall/) up to date. It is planned twice an hour, but GitHub starts fewer runs than planned.
 
 ## How it works
 

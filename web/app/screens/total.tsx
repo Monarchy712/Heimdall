@@ -212,7 +212,7 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
     return (
       <Notice kind="warn" title="NOT CONFIRMED: we cannot say that this total is complete" live>
         <p>It holds {c.payments === 1 ? "the 1 payment" : `all ${plural(c.payments, "payment")}`} {side} this address in {name} that we know of in this period.</p>
-        <p>{sure.whole ? "But only one provider reported the total itself so far." : <>But two providers confirmed the payments only up to block {sure.to.toLocaleString("en-US")}. After that one provider reported them, and it could have left one out.</>} The job that runs every hour asks a second one. Look again in about an hour.</p>
+        <p>{sure.whole ? "But only one provider reported the total itself so far." : <>But two providers confirmed the payments only up to block {sure.to.toLocaleString("en-US")}. After that one provider reported them, and it could have left one out.</>} The data job asks a second one the next time it runs. Look again later.</p>
         {notes}
         {limit}
       </Notice>

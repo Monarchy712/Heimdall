@@ -242,7 +242,7 @@ describe("payments and totals", () => {
   it("nobody confirms the newest payments: no COMPLETE, and the last confirmed block is named (P6-A2)", async () => {
     const chain = chainWith({ amounts: ["p1", "p2", "p5"] });
     chain.hidden = { by: "publicnode", block: chain.world.events.find((e) => e.kind === "transfer" && e.amount === E("p4"))!.block };
-    chain.failures.set("thirdweb", "busy").set("sentio", "down");
+    chain.failures.set("thirdweb", "busy").set("onfinality", "down").set("sentio", "down");
     await visit({ chain, route: total }, async (v) => {
       await v.sees("NOT CONFIRMED: we cannot say that this total is complete", 40_000);
       const t = await v.text();
@@ -318,7 +318,7 @@ describe("payments and totals", () => {
     }));
   it("does not say that a total does not exist while the newest events cannot be read (E4)", () => {
     const chain = company();
-    chain.failures.set("publicnode", "down").set("thirdweb", "busy");
+    chain.failures.set("publicnode", "down").set("thirdweb", "busy").set("onfinality", "down");
     return visit({ chain, route: `#/total/${SD}/99` }, async (v) => {
       await v.sees("We cannot find this total right now", 40_000);
       expect(await v.text()).toContain("The newest events are missing");

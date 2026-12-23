@@ -1,9 +1,10 @@
-# Every hour: extend the published history with new events, confirm them with two other providers, and publish the web
+# Planned twice an hour: extend the published history with new events, confirm them with two other providers, and publish the web
 # app. If any step fails, nothing is deployed and the old site stays online. No key and no secret is needed.
 name: Web app
 on:
   schedule:
-    - cron: "17 * * * *"
+    # GitHub starts only some of the planned runs: 1 of 7 in the first evening, half an hour late (docs/reports/GATE6.md).
+    - cron: "17,47 * * * *"
   workflow_dispatch:
     inputs:
       from_repository:
@@ -39,9 +40,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      # In every run, not only after a push: otherwise the next hourly run would publish a commit whose tests failed.
+      # In every run, not only after a push: otherwise the next planned run would publish a commit whose tests failed.
       - run: npm run lint && npm test
-      # Known problems in the packages that we ship. A warning only: a new report must not stop the hourly data.
+      # Known problems in the packages that we ship. A warning only: a new report must not stop the data.
       - if: github.event_name == 'push'
         run: npm audit --omit=dev || echo "::warning title=npm audit::A package that we ship has a known problem. See the log of this step."
       - id: pages

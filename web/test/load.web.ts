@@ -95,9 +95,19 @@ describe("loading a treasury", () => {
     await visit({ chain }, (v) => v.sees(/confirms (the 1 finding|all \d+ findings)/));
   });
 
+  it("PublicNode too busy and thirdweb silent, as on the live page on 23 Dec 2026: the third one answers (P7-A)", async () => {
+    const chain = company();
+    chain.failures.set("publicnode", "busy").set("thirdweb", "down");
+    await visit({ chain, speed: 6 }, async (v) => {
+      await v.sees(/confirms (the 1 finding|all \d+ findings)/, 30_000);
+      expect(await v.text()).not.toContain("not up to date");
+      expect([...v.hosts]).toContain("bnb-testnet.api.onfinality.io");
+    });
+  });
+
   it("every event provider down: old data, said clearly, and no fix can be sent", async () => {
     const chain = company();
-    chain.failures.set("publicnode", "down").set("thirdweb", "busy");
+    chain.failures.set("publicnode", "down").set("thirdweb", "busy").set("onfinality", "down");
     await visit({ chain, speed: 6 }, async (v) => {
       await v.sees("This is not up to date");
       await v.sees("fixes are switched off");

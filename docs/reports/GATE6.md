@@ -281,3 +281,12 @@ The full lists are in `docs/SPEC.md` ("What it cannot do") and `docs/THREAT_MODE
 4. **X thread:** one picture and one number per post, always with "testnet" and "excluding likely payers".
 5. **HackQuest form:** texts for every field, links, and the table "what stays encrypted, who can decrypt".
 6. **Only bug fixes** in the code after `v1.0.0-rc1`.
+
+## Correction, 23 Dec 2026
+
+The report says that GitHub had started no scheduled run. That was true when it was written (last look: 22 Dec, 22:52 UTC). **At 23:48 UTC a scheduled run did start, and it failed:** run [51201462760](https://github.com/Monarchy712/Heimdall/actions/runs/51201462760), commit `df047d6`, exit code 2 after 278 s in "Extend, confirm and cut the history". Nothing was published, and the old site stayed.
+
+- **Cause: LIKELY** that a provider did not answer, **UNKNOWN** which one. The log needs a sign-in. In a replay of that commit, one missing provider (Sentio) was enough for exit code 2.
+- It was the only one of 7 planned runs (19:17 to 01:17 UTC) that started, 31 minutes late.
+- "Runs every hour" was therefore wrong as a fact. The page and the README now say "planned".
+- What changed: ADR-025. It is not proven that this would have saved that run.

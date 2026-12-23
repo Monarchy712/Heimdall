@@ -9,6 +9,11 @@ describe("the job warns well before the site is full (P6-A1)", () => {
     expect(warningsOf(today)).toEqual([]);
     expect(warningsOf({ ...today, lastDay: 0 })).toEqual([]);
   });
+  it("does not take slow providers for growth: a real run took 338 s, 300 of them waiting (P7-A)", () => {
+    const run = { events: 237_959, lastDay: 60_000, siteMB: 11, seconds: 338, memoryMB: 831 };
+    expect(warningsOf(run)).toHaveLength(1);
+    expect(warningsOf({ ...run, waited: 300 })).toEqual([]);
+  });
   it.each(["siteMB", "seconds", "memoryMB"] as const)("names %s when it is full in less than two weeks, and when it is full", (k) => {
     const { most } = LIMITS[k];
     const at = (part: number) => warningsOf({ events: 1_000_000, lastDay: 50_000, siteMB: 1, seconds: 1, memoryMB: 1, [k]: most * part });

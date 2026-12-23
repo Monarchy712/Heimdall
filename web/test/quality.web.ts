@@ -7,8 +7,8 @@ import { openBench, wallet, type Bench, type Visit } from "./bench.js";
 import { A, company, TREASURY } from "./world.js";
 
 // P5-G1 and G3: what a picture of a screen cannot show.
-/** The four nodes that the page uses (web/app/site.ts). */
-const NODES = [PUBLIC_RPCS.publicnode, PUBLIC_RPCS.thirdweb, PUBLIC_RPCS.sentio, PUBLIC_RPCS.bnbchain].map((u) => new URL(u));
+/** The five nodes that the page uses (web/app/site.ts). */
+const NODES = [PUBLIC_RPCS.publicnode, PUBLIC_RPCS.thirdweb, PUBLIC_RPCS.onfinality, PUBLIC_RPCS.sentio, PUBLIC_RPCS.bnbchain].map((u) => new URL(u));
 describe("quality", () => {
   let bench: Bench;
   beforeAll(async () => void (bench = await openBench()));
@@ -80,7 +80,7 @@ describe("quality", () => {
   it("state is written in words, not only in colour", () =>
     with_(`#/total/${A("fake")}/1`, async (v) => {
       await v.sees("Do not trust this link");
-      v.chain.failures.set("publicnode", "down").set("thirdweb", "down");
+      v.chain.failures.set("publicnode", "down").set("thirdweb", "down").set("onfinality", "down");
       const words = async () => v.page.$$eval(".notice", (l) => l.map((e) => /^[^A-Za-z]*(Problem|Careful):/.test(e.textContent!)));
       expect(await words()).toEqual([true]);
       await v.go(`#/a/${TREASURY}`);

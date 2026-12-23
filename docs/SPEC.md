@@ -111,7 +111,7 @@ A static page for a treasurer. It uses `cli/core` for every result and has no se
 - An answer of a provider may hold only what was asked for: those blocks, contracts and topics, and no block from the future. Otherwise that provider is not used (ADR-023).
 - The time of a block, Zama's token list, and the decimals of a new token count only if two providers say the same (ADR-023).
 - Inside a frame of another site, the page shows only a link to itself.
-- **COMPLETE needs two providers.** The hourly job confirms the history with a second provider. For the time after it, a second provider must name the same transfers of that holder and token. If none does, the page says up to which block the payments are confirmed, and not COMPLETE. A matching balance proves only that the newest payment is known (P6-A2).
+- **COMPLETE needs two providers.** The data job confirms the history with a second provider. For the time after it, a second provider must name the same transfers of that holder and token. If none does, the page says up to which block the payments are confirmed, and not COMPLETE. A matching balance proves only that the newest payment is known (P6-A2).
 - **A token outside Zama's list is part of the verdict,** with its address, and never green. The same if the list could not be read. Our own demo tokens are not in the list and are treated the same (P6-A3).
 - Every screen of the demo treasury starts with a line that says so (P6-A5).
 - The host and the RPC providers can see which address is looked up, and Zama's relayer sees who asks for which encrypted value. The page says so.

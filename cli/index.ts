@@ -148,18 +148,20 @@ export function buildProgram(): Command {
             const from = join(work, "published");
             const old = o.published ? await published(getFrom(o.published), from) : null;
             const start = startFrom(readTape(), old);
+            const asked = process.uptime();
             const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), o.to ? Number(o.to) : undefined) : start;
+            const waited = process.uptime() - asked;
             const written = writeSite(now, dir, { commit: process.env.GITHUB_SHA ?? null, tapeFrom: from });
             const { pinned, events } = now.tape.manifest;
             const lastDay = now.tape.logs.filter((l) => l[0] > pinned.block - DAY_OF_BLOCKS).length;
-            return { lastDay, before: { manifest: start.tape.manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
+            return { lastDay, waited, before: { manifest: start.tape.manifest }, asOf: pinned, events, added: events - start.tape.manifest.events, continuedFrom: old ? "the published site" : "the repository", ...written };
           };
-          const { before, lastDay, ...r } = await cut();
+          const { before, lastDay, waited, ...r } = await cut();
           const checked = checkSite(dir, before);
           const size = sizeOf(o.out);
-          const load = { events: r.events, lastDay, siteMB: size.bytes / 1e6, seconds: process.uptime(), memoryMB: process.resourceUsage().maxRSS / 1e3 };
+          const load = { events: r.events, lastDay, siteMB: size.bytes / 1e6, seconds: process.uptime(), waited, memoryMB: process.resourceUsage().maxRSS / 1e3 };
           const warnings = warningsOf(load);
-          print({ ...r, ...checked, ...size, seconds: Math.round(load.seconds), memoryMB: Math.round(load.memoryMB), warnings });
+          print({ ...r, ...checked, ...size, seconds: Math.round(load.seconds), waited: Math.round(waited), memoryMB: Math.round(load.memoryMB), warnings });
           // GitHub shows such a line on the page of the run.
           for (const w of warnings) process.stderr.write(onGithub() ? annotation("warning", "The site is nearly full", w) : `${NO} ${w}\n`);
           conclude(`${OK} ${r.added} new events, up to block ${r.asOf.block}. ${r.holders} addresses have a file.`);
