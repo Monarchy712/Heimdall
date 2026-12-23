@@ -36,6 +36,18 @@ Automated tests use a stand-in wallet. These 14 steps check the real one. Use te
 
 **If something differs,** write down the step, what the page said, and the transaction from MetaMask's activity list.
 
+## The open steps, once more
+
+After the first test, RECORDING_5 has 2 permissions left that it can end: "Former adviser" and "Payout bot with a limit". Steps 6, 8 and 11 work with the first one. Connect Treasury **and** Bookkeeper to the site first (step 3).
+
+| # | Do this | You should see |
+|---|---|---|
+| 6 | As Treasury, open "Former adviser" ("Review and end"). Then switch MetaMask to "Bookkeeper" | "This is not the treasury's wallet", and no button to end anything |
+| 8 | Switch back to "Treasury". Click "End this permission", and **reject** it in MetaMask | "Nothing was sent" |
+| 11 | Click it again, confirm, and reload the page at once | A line says that a transaction is on its way, or that it has ended |
+
+Step 7 cannot be repeated here: the Bookkeeper's permission has ended. The video does the same on RECORDING_2.
+
 ## Result, 23 Dec 2026
 
 Samyaak ran it on the public site with a real MetaMask and RECORDING_5. "On the chain" means that I found the transaction there.
