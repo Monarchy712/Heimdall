@@ -212,5 +212,224 @@
     },
     "console": [],
     "secondsInAll": 119.58
+  },
+  "firefox, public site": {
+    "browser": "firefox/162.0",
+    "site": "the public site",
+    "treasury": {
+      "name": "RECORDING_8",
+      "address": "0xd01B3c31c6530E1cc13b49A2f9e2da01e562931B",
+      "note": "seeded demo"
+    },
+    "at": "2026-12-23T08:05:59.827Z",
+    "steps": {
+      "the page checks the treasury": {
+        "seconds": 5.169,
+        "headline": "3 permissions you can end now"
+      },
+      "the delegate reads one payment": {
+        "seconds": 11.552,
+        "payment": "0x9154c12b09bd781e5b8fa4622f68f37076f9944f5193456b043db693fab8c4a4",
+        "rightAmount": true,
+        "signatures": 1,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the holder ends the delegate's access": {
+        "seconds": 7.522,
+        "tx": "0xbb7c8de84e68a17d0102aa4c8ead4ae7bdf6bb1e327fde8a021cbef700c8b909",
+        "account": "0x97982917404438d0EB7DEE84dd9DDD556f5204Ed",
+        "clickToConfirmed": 5.446,
+        "confirmedBy": "BNB Chain's public node",
+        "clickToWhatIsLeft": 7.361,
+        "still": "This permission is over, and we found no other way in which 0x97982917404438d0EB7DEE84dd9DDD556f5204Ed can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known."
+      },
+      "the delegate is refused on another payment": {
+        "seconds": 0.69,
+        "payment": "0x25ed016457193271faa345b75386627362017862631a1fbf1f0bd5e6e9ae5587",
+        "says": "Refused by the SDK's check of the access list",
+        "amountShown": false
+      },
+      "and Zama's own network refuses it too (P6-B3)": {
+        "seconds": 3.914,
+        "payment": "0x25ed016457193271faa345b75386627362017862631a1fbf1f0bd5e6e9ae5587",
+        "says": "Refused by Zama's relayer\n\nZama's network checked the access list (ACL) itself, and your wallet has no access to this value.",
+        "signatures": 1,
+        "amountShown": false
+      },
+      "the overview changes without a reload": {
+        "seconds": 0.106,
+        "before": "3 permissions you can end now",
+        "after": "2 permissions you can end now",
+        "reloaded": false
+      },
+      "a total for somebody who could read the payments is refused": {
+        "seconds": 31.172,
+        "says": [
+          "This total would give too much away, or be wrong",
+          "The auditor could read 7 of the 9 payments in this total while it was the holder's delegate, until block 150067941. It may still know them. Whoever knows some of the payments can subtract them from the total.",
+          "The 2 payments since block 150,067,930 can be used: this auditor never had access to them.",
+          "Use the period since then"
+        ]
+      },
+      "a total of one real and one empty payment is refused, and nothing is sent": {
+        "seconds": 20.996,
+        "says": [
+          "This total would show a payment",
+          "Only 1 of these 2 payments is above 0, so the total would be that payment. Anybody can send an empty payment to cause this. Choose a longer period."
+        ],
+        "signatures": 1,
+        "sent": 0
+      },
+      "a payment that the auditor can read already is left out": {
+        "seconds": 10.935,
+        "says": "2 payments in this period are left out, because the auditor can read them already. The auditor's page says so."
+      },
+      "the holder discloses a total": {
+        "seconds": 27.88,
+        "txs": [
+          "0x9c527e27401177e6dabf72d38454189127988ba3020718c81fcc36d8a812e8e7",
+          "0x7e83e6fe5cca5de4b741ad4f934b9de969d1fe23d9843a91540818ebc97497cc"
+        ],
+        "clickToDone": 16.586,
+        "periodSinceWasOffered": false,
+        "link": "#/total/0x1aa5af7cf5b5f083d06fee35f062571f86f26b88/19"
+      },
+      "the auditor opens the link, connects and reads the total": {
+        "seconds": 27.512,
+        "verdict": "COMPLETE: the total holds all 9 payments received by this address in cUSDCMock in this period that the auditor cannot read directly, and nothing else.",
+        "payments": 9,
+        "rightTotal": true,
+        "clickToRead": 8.587,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the auditor is refused on a single payment": {
+        "seconds": 1.174,
+        "payment": "0x93be065145de564dad7b634af45076fde90657d0a64f336f6b73f6a6252099ec",
+        "says": "Refused by the SDK's check of the access list"
+      }
+    },
+    "console": [
+      "error: Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://bnb-testnet.api.onfinality.io/public. (Reason: CORS",
+      "error: Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at https://bnb-testnet.api.onfinality.io/public. (Reason: CORS"
+    ],
+    "secondsInAll": 173.643
+  },
+  "chrome, public site": {
+    "browser": "Chrome/159.0.8154.112",
+    "site": "the public site",
+    "treasury": {
+      "name": "RECORDING_8",
+      "address": "0xd01B3c31c6530E1cc13b49A2f9e2da01e562931B",
+      "note": "seeded demo"
+    },
+    "at": "2026-12-23T08:12:23.858Z",
+    "steps": {
+      "the page checks the treasury": {
+        "seconds": 3.498,
+        "headline": "3 permissions you can end now"
+      },
+      "the delegate reads one payment": {
+        "seconds": 6.017,
+        "payment": "0x9154c12b09bd781e5b8fa4622f68f37076f9944f5193456b043db693fab8c4a4",
+        "rightAmount": true,
+        "signatures": 1,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the holder ends the delegate's access": {
+        "seconds": 6.07,
+        "tx": "0xe8738d2dd6fac7428c92f03303f3e20206c79527309f2eda541c40787490d31b",
+        "account": "0x7d399dd3e02202d8D5d9e0Db9875435f23414932",
+        "clickToConfirmed": 4.264,
+        "confirmedBy": "BNB Chain's public node",
+        "clickToWhatIsLeft": 6.003,
+        "still": "This permission is over, and we found no other way in which 0x7d399dd3e02202d8D5d9e0Db9875435f23414932 can move or read anything of yours. Amounts it has already decrypted stay known to it, and nobody can see which ones those are. Treat every amount it could read as known."
+      },
+      "the delegate is refused on another payment": {
+        "seconds": 0.447,
+        "payment": "0x25ed016457193271faa345b75386627362017862631a1fbf1f0bd5e6e9ae5587",
+        "says": "Refused by the SDK's check of the access list",
+        "amountShown": false
+      },
+      "and Zama's own network refuses it too (P6-B3)": {
+        "seconds": 3.586,
+        "payment": "0x25ed016457193271faa345b75386627362017862631a1fbf1f0bd5e6e9ae5587",
+        "says": "Refused by Zama's relayer\n\nZama's network checked the access list (ACL) itself, and your wallet has no access to this value.",
+        "signatures": 1,
+        "amountShown": false
+      },
+      "the overview changes without a reload": {
+        "seconds": 0.036,
+        "before": "3 permissions you can end now",
+        "after": "2 permissions you can end now",
+        "reloaded": false
+      },
+      "a total for somebody who could read the payments is refused": {
+        "seconds": 25.675,
+        "says": [
+          "This total would give too much away, or be wrong",
+          "The auditor could read 7 of the 9 payments in this total while it was the holder's delegate, until block 150067941. It may still know them. Whoever knows some of the payments can subtract them from the total.",
+          "The 2 payments since block 150,067,930 can be used: this auditor never had access to them.",
+          "Use the period since then"
+        ]
+      },
+      "a total of one real and one empty payment is refused, and nothing is sent": {
+        "seconds": 17.775,
+        "says": [
+          "This total would show a payment",
+          "Only 1 of these 2 payments is above 0, so the total would be that payment. Anybody can send an empty payment to cause this. Choose a longer period."
+        ],
+        "signatures": 1,
+        "sent": 0
+      },
+      "a payment that the auditor can read already is left out": {
+        "seconds": 12.615,
+        "says": "2 payments in this period are left out, because the auditor can read them already. The auditor's page says so."
+      },
+      "the holder discloses a total": {
+        "seconds": 23.776,
+        "txs": [
+          "0x3b9fa71d0b7a42752e2fbd620b4d80ada714d795d07ac634bf3a2e711c685b60"
+        ],
+        "clickToDone": 12.801,
+        "periodSinceWasOffered": false,
+        "link": "#/total/0x1aa5af7cf5b5f083d06fee35f062571f86f26b88/20"
+      },
+      "the auditor opens the link, connects and reads the total": {
+        "seconds": 23.246,
+        "verdict": "COMPLETE: the total holds all 9 payments received by this address in cUSDCMock in this period that the auditor cannot read directly, and nothing else.",
+        "payments": 9,
+        "rightTotal": true,
+        "clickToRead": 6.97,
+        "amountKept": false,
+        "amountInConsole": false,
+        "kept": [
+          "heimdall.wallet"
+        ]
+      },
+      "the auditor is refused on a single payment": {
+        "seconds": 0.781,
+        "payment": "0x93be065145de564dad7b634af45076fde90657d0a64f336f6b73f6a6252099ec",
+        "says": "Refused by the SDK's check of the access list"
+      }
+    },
+    "console": [
+      "Failed to load resource: the server responded with a status of 429 ()",
+      "Failed to load resource: the server responded with a status of 400 ()",
+      "Access to fetch at 'https://bnb-testnet.api.onfinality.io/public' from origin 'https://monarchy712.github.io' has been blocked by CORS policy: Response to prefl",
+      "Failed to load resource: net::ERR_FAILED"
+    ],
+    "secondsInAll": 125.362
   }
 }

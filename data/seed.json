@@ -2100,6 +2100,20 @@
           "tx": "0x63940e2de0c939e99748eace60297a46b637f6b3f8ecb9151ec8c40c10733e6b",
           "block": 150068041
         }
+      ],
+      "one real and one empty payment": [
+        {
+          "handle": "0x5906601bc0bb2b40d74e5946846e05d2664dae8ea2ff00000000000000610500",
+          "amount": "500000000",
+          "tx": "0xb7a0c6af57a7e8bde8cb14ef8a1fec83dc480ca984823c4a39fd1dfaf422657b",
+          "block": 150116935
+        },
+        {
+          "handle": "0xef3c9851a84ac1463ded63b0588539fb3cde20e53aff00000000000000610500",
+          "amount": "0",
+          "tx": "0xccec348029e7d4ecce272e6adef6c14335db27bf1715447aaf805ba4f1c26842",
+          "block": 150116940
+        }
       ]
     },
     "planted": [
@@ -2213,6 +2227,10 @@
         "block": 150067929,
         "token": "cUSDCMock"
       }
-    ]
+    ],
+    "changedAfter": {
+      "block": 150116899,
+      "why": "the live flow of the web page pays it and ends permissions (reports/p6-live.json)"
+    }
   }
 }

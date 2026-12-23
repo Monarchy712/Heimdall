@@ -2,6 +2,7 @@
  * The complete live flow (P5-G4, GATE 5): the built page in a real browser, the real chain 97, Zama's real relayer.
  *   HEIMDALL_DATA=<data folder> npx tsx web/test/live.ts chrome|firefox RECORDING_n        evidence: reports/p6-live.json
  *   HEIMDALL_SITE=<address of the public site> npx tsx web/test/live.ts …                  the same on the real site
+ * It ends a permission and makes a total, so each browser can do it once for each treasury.
  * Three people with three browser contexts: a delegate, the holder and an auditor. Nothing is intercepted, and the
  * content security policy is in effect. The page never sees a key: this script signs, as a wallet extension would.
  * It never prints an amount, only whether the page showed the right one.
@@ -22,11 +23,12 @@ import { drive, installWallet, signTyped } from "./bench.js";
 import { launch, serve, SITE, type Kind } from "./browser.js";
 
 const [kind, name] = [process.argv[2] as Kind, process.argv[3] ?? ""];
-if (!["chrome", "firefox"].includes(kind) || !/^RECORDING_\d+$/.test(name) ) throw new Error("usage: live.ts chrome|firefox RECORDING_n");
+if (!["chrome", "firefox"].includes(kind) || !/^RECORDING_\d+$/.test(name) || !/^(PAGE_AUDITOR_\w+)?$/.test(process.argv[4] ?? "")) throw new Error("usage: live.ts chrome|firefox RECORDING_n [PAGE_AUDITOR_name]");
 loadDotEnv();
 const ERC20 = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 amount) returns (bool)", "function wrap(address to, uint256 amount) returns (bytes32)"]);
 const DELEGATE = kind === "chrome" ? "SEED_BOOKKEEPER" : "SEED_ADVISER";
-const AUDITOR = `PAGE_AUDITOR_${kind.toUpperCase()}`;
+/** Another auditor for a treasury where this browser's one has a total already. */
+const AUDITOR = process.argv[4] ?? `PAGE_AUDITOR_${kind.toUpperCase()}`;
 initWallets(".env", [AUDITOR]);
 await live.requireTestnet();
 const holder = live.addressOf(name);
