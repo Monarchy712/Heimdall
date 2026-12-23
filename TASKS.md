@@ -139,3 +139,18 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P6-D5 Acceptance criteria: evidence table in `docs/SPEC.md`; `verify` PASS for 8 of 8, 0 mismatches; 8 of 8 tampered runs FAIL (`reports/`)
 - [x] P6-E1 Everything again, in a clean clone on a path with a space: summary lines in `docs/reports/GATE6.md`; three mistakes found and fixed; no secret in the full history
 - [x] P6-E2 Tag v1.0.0-rc1, local. From here on only bug fixes
+
+## P7 Drafts and the failed run, 23 Dec
+- [x] P7-A1 The failed scheduled run 51201462760: cause LIKELY a provider that did not answer, UNKNOWN which one; replayed on `df047d6` and on `main` (`docs/reports/P7_DRAFTS.md`)
+- [x] P7-A2 One missing provider no longer stops the job, and thirdweb with PublicNode missing does not either: ADR-025, `cli/test/audit-job.test.ts`
+- [x] P7-A3 A failed run says why in an annotation that needs no sign-in: `cli/lib/annotate.ts`, `cli/test/annotate.test.ts`, `cli/test/site.test.ts`
+- [x] P7-A4 Two planned times an hour, after counting the questions of a run: ledger, Q
+- [x] P7-A5 `npm test` five times in a row: 5 of 5 green, 543 tests each
+- [x] P7-A6 Correction in `docs/reports/GATE6.md`
+- [x] P7-B The sentence about money in two totals, page and command line: ADR-019 point 5, `web/test/pay.web.ts`, `cli/test/audit-create.test.ts`
+- [x] P7-C1 Video script, every click rehearsed on RECORDING_8 with a stand-in wallet: `docs/submission/DEMO.md`, `reports/p7-rehearsal.json`
+- [x] P7-C2 X thread: `docs/submission/X_THREAD.md`, counted by `docs/submission/count.mjs`
+- [x] P7-C3 HackQuest form: `docs/submission/HACKQUEST.md`; every claim in `docs/submission/CLAIMS.md`
+- [ ] P7-C4 A fresh agent tried to disprove every claim
+- [ ] P7-D The real site: waits for the push (with P6-B1 and P6-B2)
+- [ ] P7-E MetaMask test, video, X post, form: Samyaak

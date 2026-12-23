@@ -14,8 +14,8 @@ loadDotEnv();
 const [part, parts] = [Number(process.argv[2] ?? 0), Number(process.argv[3] ?? 1)];
 const dir = ".";
 const git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { maxBuffer: 1 << 30 }).toString("utf8");
-/** Two made-up URLs in cli/test/audit-job.test.ts, one of them with a placeholder for its password. Nothing else is excused. */
-const INVENTED = ["https://bsc-testnet.example.io/v1/" + "a1b2c3d4e5f6a7b8c9d0", "https://user:" + "${token}@node.example.io"];
+/** Three made-up URLs: two in cli/test/audit-job.test.ts, one of them with a placeholder for its password, and one in cli/test/annotate.test.ts. Nothing else is excused. */
+const INVENTED = ["https://bsc-testnet.example.io/v1/" + "a1b2c3d4e5f6a7b8c9d0", "https://user:" + "${token}@node.example.io", "https://bsc.other.io/v2/" + "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"];
 const secrets = secretsOf(process.env);
 const ours = new Set(Object.keys(readLabels()).map((a) => a.toLowerCase()));
 // Every object in the store, reachable or not: a dropped commit can still be fetched from GitHub by its hash.
