@@ -78,6 +78,10 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 | 3,922, thirdweb really used up | 111, 2 refused | 2, both refused | 12, none refused | 49, none refused | 66 s |
 | 67,580, thirdweb and OnFinality really used up | 2,114, 6 refused | 4, all refused | 1,535, 11 refused | 106, 18 refused | 433 s |
 
+On GitHub, run 51279136452 needed 732 s for the data. On this computer, 6,002 new blocks took 477 s that day, about 4 minutes of them waiting for OnFinality, which had no requests left.
+
+Which addresses are contracts: 2,576 addresses that were none yet cost 3 questions for each provider (PublicNode 0.8 s, Sentio 1.5 s, OnFinality 3.7 s). One address had got its code later: none at block 150,060,000, 2,840 bytes at block 150,100,472 (Sentio, 23 Dec 2026).
+
 Most Sentio at once: 262 questions in 10 s, none refused. If thirdweb is used up, OnFinality gets 49 to 70 questions, so its 300 a day are enough for four such runs from one address. After that PublicNode confirms alone, as before.
 
 ## Scan cost, measured

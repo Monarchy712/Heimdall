@@ -1,0 +1,63 @@
+# P7-D: the real site, 23 Dec 2026
+
+Tested from this computer between 08:01 and 08:51 UTC. thirdweb had no free requests left for it that day, and OnFinality refused the data job's questions, so the page here depended on PublicNode for new events.
+
+## Answers
+
+| Question | Answer |
+|---|---|
+| Did the push work? | **Yes.** Run [51279136452](https://github.com/Monarchy712/Heimdall/actions/runs/51279136452), 14 minutes, 12 of them for the data. The published commit is the pushed one, `26144f8` |
+| Same scan hashes as the command line? | **No, 0 of 8.** One mistake in the data job, found and fixed (below). With the corrected job, on this computer: 8 of 8 in Chrome and in Firefox. **The site needs one more push** |
+| Full live flow on the public site? | **Yes,** 12 of 12 steps in Chrome (125 s) and in Firefox (174 s), on RECORDING_8, with a stand-in wallet |
+| A judge's first visit | **5 of 5 up to date,** after 3.9, 5.5, 4.5 (Chrome: visits 1, 3, 5) and 5.5, 6.0 s (Firefox: visits 2, 4) |
+| Three scheduled runs in a row? | **Not proven.** GitHub started none in the 65 minutes after the push. P6-B2 stays open |
+
+## Mistakes found and fixed
+
+1. **The site called a contract a wallet.** `0x00004d58290854c5e9880f4b5b1993c6ad8b0000` is a smart wallet that was paid before it existed. The data job looked at each address only when it first appeared, so it never noticed the code. **Cause: PROVEN.** The event lists were identical (`fd0a386e…`); with only the hash of the contract list replaced, all 8 reports were identical too. So nothing on these 8 pages was wrong, but the page of another address could have been: a contract is never taken for the owner of a value. Now every address that is no contract yet is asked about again, 3 questions for 2,576 addresses. `cli/lib/meta.ts` (`toAsk`), `cli/test/site.test.ts`.
+2. **The row of a payment collapsed** while an amount was asked for (found by Samyaak with MetaMask). The last column was as wide as its content, so a long sentence left 0 px for "Received from …". It happened on the Payments page and on the page of a total, and with very large amounts too. Now no column depends on its content. `web/test/rows.web.ts` measures every state at 12 widths from 320 to 1920 px, in both browsers. With the old style, 4 of its 5 tests fail.
+3. **Three tests judged speed by the clock, and one more had a time limit that a slow computer can reach.** On battery, `npm test` failed twice. The data job runs the tests as well, so this could have stopped it. The speed tests now compare 8 with 64 times, not 4 with 16, and measure again before they fail. With the original slow code they still fail (62 and 34; the limit is 24, the real code gives 7 to 9). My sentence of this morning, that only one more test depended on speed, was wrong.
+
+## Load times over the internet
+
+| Browser, address | First result | Checked against the chain |
+|---|---|---|
+| Chrome, SHOWCASE | 0.5 s | 4.0 s |
+| Chrome, the largest of the 8 | 1.0 s | 4.2 s |
+| Chrome, SHOWCASE, simulated fast 4G | 1.0 s | 5.1 s |
+| Chrome, SHOWCASE, simulated slow 4G | 3.2 s | 11.2 s, alone |
+| Firefox, SHOWCASE | 1.2 s | 5.4 s |
+| Firefox, the largest of the 8 | 0.7 s | 5.0 s, alone |
+
+**Two of these loads were red at first** ("not up to date", after 31.7 and 19.1 s), when I made six in 70 seconds. Alone, both were fine. In a repeated burst, PublicNode answered 429 "Rate limit exceeded" on the sixth load, and the page then needed 14 s. That this was also the reason for the two red loads is LIKELY: I had not recorded their answers. Somebody who opens the page once does not cause it. Several people behind one address could, on a day when thirdweb has no requests left for that address.
+
+## What still depends on GitHub
+
+- **The scheduled runs.** One has started since 22 Dec, 18:35 UTC, and it failed for a reason that is fixed. The page can bridge about 27 hours without a run. The older the data, the more questions it asks PublicNode, and the likelier is a red box.
+- **If GitHub starts none:** open "Actions", "Web app", "Run workflow". This does the same as a scheduled run.
+
+## The MetaMask test
+
+Results and open points are in `docs/MANUAL_TEST.md`. Total number 21, which he made, is right: its 7 payments add up to 240,880.00.
+
+**The account switch is expected.** With Treasury connected, the page stays with Treasury when MetaMask changes to an account that is not connected. A site sees only the accounts that the person authorized for it ([MetaMask, `eth_accounts`](https://docs.metamask.io/metamask-connect/evm/reference/json-rpc-api/eth_accounts/)). MetaMask's pages do not describe this very case, so this is a conclusion from that rule, and it fits what he saw. Our requests name the account that the page shows. The guide was wrong: it did not say that all three accounts must be connected. It does now. `docs/submission/DEMO.md` said it already.
+
+## New transactions, all from RECORDING_8, its payer and the demo accounts
+
+- Firefox: [access ended](https://testnet.bscscan.com/tx/0xbb7c8de84e68a17d0102aa4c8ead4ae7bdf6bb1e327fde8a021cbef700c8b909), [total 19](https://testnet.bscscan.com/tx/0x7e83e6fe5cca5de4b741ad4f934b9de969d1fe23d9843a91540818ebc97497cc)
+- Chrome: [the bookkeeper's permission given back](https://testnet.bscscan.com/tx/0xd417755d7117517a96be06d4bd7965e69b3edeb639aa63f9635e7dac2d4cb9a5), so that this browser had one to end too, [ended](https://testnet.bscscan.com/tx/0xe8738d2dd6fac7428c92f03303f3e20206c79527309f2eda541c40787490d31b), [total 20](https://testnet.bscscan.com/tx/0x3b9fa71d0b7a42752e2fbd620b4d80ada714d795d07ac634bf3a2e711c685b60)
+- No new treasury. SHOWCASE and RECORDING_2 sent nothing. RECORDING_5 was used by Samyaak only.
+
+## Test results
+
+```
+npm run lint                               exit 0
+npm test                                   Test Files 45 passed (45), Tests 544 passed (544)
+npm run test:web                           Test Files 17 passed | 1 skipped (18), Tests 274 passed | 72 skipped (346), 133 s
+clean clone, 4 processors, no .env         lint and npm test exit 0: 538 passed | 6 skipped (544); build:web exit 0
+site data --published <the public site>    exit 0 after 477 s; block 150,121,011; 9,243 new events confirmed by PublicNode
+site check dist/site                       4,133 files, leaks []
+web/test/same.ts chrome, firefox           8 of 8 the same, 8 of 8 the same (corrected data, on this computer)
+```
+
+No Solidity changed, so `forge test` was not run. The 72 skipped tests are the pictures of every screen.

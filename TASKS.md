@@ -123,7 +123,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P6-A3 A token outside Zama's list changes the verdict: ADR-018, `cli/test/total.test.ts`, `web/test/pay.web.ts` (page and form)
 - [x] P6-A4 Who refused, who confirmed: `web/app/screens/total.tsx`, `web/app/status.tsx`, `web/test/pay.web.ts`
 - [x] P6-A5 Demo line on every SHOWCASE screen: `DemoLine` in `web/app/parts.tsx`, `web/test/pay.web.ts` opens 6 screens by direct link
-- [ ] P6-B1 The real site in Chrome and Firefox
+- [ ] P6-B1 The real site in Chrome and Firefox: live flow, load times and SHOWCASE done (`docs/reports/P7_SITE.md`, `reports/p6-live.json`). Open: the 8 scan hashes on the live site, after the next push (P7-D3)
 - [ ] P6-B2 Three scheduled runs in a row
 - [x] P6-B3 "Ask Zama's network anyway": `cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`; the real relayer refuses in Chrome and Firefox (`reports/p6-live.json`)
 - [x] P6-C1 Audit: contract, 7 findings, none that the contract could block: ADR-019, `test/ScopedDisclosureLimits.t.sol`, `web/test/pay.web.ts`
@@ -153,5 +153,10 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P7-C3 HackQuest form: `docs/submission/HACKQUEST.md`; every claim in `docs/submission/CLAIMS.md`
 - [x] P7-C4 A fresh agent tried to disprove every claim: 27 points, all corrected (`docs/reports/P7_DRAFTS.md`)
 - [x] P7-D1 The push of `cf578cb` failed (run 51254062171, `npm test`): one test read a file that is not in git. Fixed, with a second test that depended on the computer's speed. Every step of the workflow up to the upload then passed in a clean clone (`docs/reports/P7_DRAFTS.md`, correction)
-- [ ] P7-D The real site: waits for a green run (with P6-B1 and P6-B2)
-- [ ] P7-E MetaMask test, video, X post, form: Samyaak
+- [x] P7-D2 The push of `26144f8` worked (run 51279136452); a judge's first visit was up to date 5 of 5 times, after 3.9 to 6.0 s: `docs/reports/P7_SITE.md`
+- [x] P7-D3 An address that gets its code later becomes a contract in the published data too: `cli/lib/meta.ts`, `cli/test/site.test.ts`. The corrected job gives the command line's hash 8 of 8 times in both browsers
+- [x] P7-D4 The row of a payment keeps its shape in every state: `web/app/style.css`, `web/test/rows.web.ts` (Chrome and Firefox)
+- [x] P7-D5 No test judges speed by one measurement: `cli/test/growth.ts`; the original slow code still fails
+- [ ] P7-D The real site: the 8 hashes after the next push (P6-B1), three scheduled runs in a row (P6-B2)
+- [x] P7-E1 Samyaak's MetaMask test recorded, the guide corrected: `docs/MANUAL_TEST.md`. Open: steps 6, 7, 8 and 11, and the text of MetaMask's red sign
+- [ ] P7-E The open steps of the MetaMask test, video, X post, form: Samyaak
