@@ -21,6 +21,7 @@ import { CHAIN } from "../lib/chains.js";
 import type { Hex } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/windows.js";
 import { mockView, timeOf } from "./mockview.js";
+import { growth, LINEAR } from "./growth.js";
 import { A, encode, FOREVER, H, meta, tapeOf, World } from "./world.js";
 
 const NOW = 2_000_000_000;
@@ -79,16 +80,11 @@ describe("scanner audit", () => {
     expect(holderRows(index(w.events.map(encode)), A("holder")).length).toBeLessThan(100);
   });
   it("4: observer events are reduced in time that grows with their number", () => {
-    const run = (n: number) => {
+    const work = (n: number) => {
       const events = Array.from({ length: n }, (_, i): Ev => ({ kind: "observer", block: 1_000 + i, tx: 0, log: 0, hash: "0x1", token: A("fake"), account: nth(i) as Hex, previous: A("0"), current: A("x") }));
-      const t = performance.now();
-      reduce(events);
-      return performance.now() - t;
+      return () => reduce(events);
     };
-    const best = (n: number) => Math.min(run(n), run(n), run(n));
-    run(3_000);
-    const [a, b] = [best(5_000), best(20_000)];
-    expect(b / a, `20,000 events took ${Math.round(b)} ms, 5,000 took ${Math.round(a)} ms`).toBeLessThan(8);
+    expect(growth(work, 1_500)).toBeLessThan(LINEAR);
   });
 
   /** test/FirstGrant.t.sol: the payer's contract opens the token's own values before the token does. */
@@ -192,15 +188,12 @@ describe("scanner audit", () => {
     expect(COVERS.no.join(" ")).toMatch(/comput|derived|temporary/i);
   });
   it("18: a plan for many findings takes time that grows with their number", () => {
-    const plan = (n: number) => {
-      const e = map(new World().tx((x) => { for (let i = 1; i <= n; i++) x.operator("fake", "holder", nth(i), NEVER); }));
-      const t = performance.now();
-      fixPlan(e);
-      return performance.now() - t;
+    const made = new Map<number, ReturnType<typeof map>>();
+    const work = (n: number) => {
+      const e = made.get(n) ?? map(new World().tx((x) => { for (let i = 1; i <= n; i++) x.operator("fake", "holder", nth(i), NEVER); }));
+      made.set(n, e);
+      return () => fixPlan(e);
     };
-    const best = (n: number) => Math.min(plan(n), plan(n), plan(n));
-    plan(1_000);
-    const [a, b] = [best(3_500), best(14_000)];
-    expect(b / a, `14,000 findings took ${Math.round(b)} ms, 3,500 took ${Math.round(a)} ms`).toBeLessThan(8);
+    expect(growth(work, 2_000)).toBeLessThan(LINEAR);
   });
 });

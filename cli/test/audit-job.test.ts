@@ -22,6 +22,7 @@ import { HAS_CODE } from "../lib/matrix-bytecode.js";
 import { JOB_RPC, jobSources, type Source } from "../lib/sources.js";
 import { downloadWindows, TOKEN_STREAM, type SlimLog } from "../lib/windows.js";
 import { basis } from "../commands/scan.js";
+import { growth, LINEAR } from "./growth.js";
 import { A, encode, FOREVER, meta, World } from "./world.js";
 
 const DEPLOY = Number(CHAIN.aclDeployBlock);
@@ -335,17 +336,12 @@ describe("5. what cheap look-alike events cost the job", () => {
   };
   const operator = (i: number, holder: Hex, who: Hex): Ev => ({ ...at(i), kind: "operator", token: T, layout: 1, holder, operator: who, until: 1, limit: null });
 
-  it("5a. four times as many ObserverSet events take about four times as long, not sixteen", () => {
-    const time = (k: number) => {
+  it("5a. eight times as many ObserverSet events take about eight times as long, not sixty-four", () => {
+    const work = (k: number) => {
       const ev: Ev[] = Array.from({ length: k }, (_, i) => ({ ...at(i), kind: "observer", token: T, account: a(i, "aa"), previous: a(0), current: a(7) }));
-      const t = performance.now();
-      reduce(ev);
-      return performance.now() - t;
+      return () => reduce(ev);
     };
-    time(2_000);
-    const best = (k: number) => Math.min(time(k), time(k), time(k));
-    const [small, large] = [best(5_000), best(20_000)];
-    expect(large / small).toBeLessThan(8);
+    expect(growth(work, 1_500)).toBeLessThan(LINEAR);
   });
   it("5b. 9,000 events of a stranger do not take away the page of a treasury with 1,100 events", () => {
     const [victim, hub] = [a(5, "bb"), a(9, "dd")];
