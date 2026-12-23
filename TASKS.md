@@ -123,8 +123,8 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P6-A3 A token outside Zama's list changes the verdict: ADR-018, `cli/test/total.test.ts`, `web/test/pay.web.ts` (page and form)
 - [x] P6-A4 Who refused, who confirmed: `web/app/screens/total.tsx`, `web/app/status.tsx`, `web/test/pay.web.ts`
 - [x] P6-A5 Demo line on every SHOWCASE screen: `DemoLine` in `web/app/parts.tsx`, `web/test/pay.web.ts` opens 6 screens by direct link
-- [ ] P6-B1 The real site in Chrome and Firefox: live flow, load times and SHOWCASE done (`docs/reports/P7_SITE.md`, `reports/p6-live.json`). Open: the 8 scan hashes on the live site, after the next push (P7-D3)
-- [ ] P6-B2 Three scheduled runs in a row
+- [x] P6-B1 The real site in Chrome and Firefox: live flow, load times, SHOWCASE, and the command line's hash 8 of 8 times in both browsers at block 150,125,819 (`docs/reports/P7_SITE.md`, `reports/p6-live.json`)
+- [ ] P6-B2 Three scheduled runs in a row: up to 23 Dec, 09:20 UTC, GitHub had started 1 of 19 planned
 - [x] P6-B3 "Ask Zama's network anyway": `cli/core/anyway.ts`, `web/app/read.ts`, `web/test/pay.web.ts`; the real relayer refuses in Chrome and Firefox (`reports/p6-live.json`)
 - [x] P6-C1 Audit: contract, 7 findings, none that the contract could block: ADR-019, `test/ScopedDisclosureLimits.t.sol`, `web/test/pay.web.ts`
 - [x] P6-C2 Audit: scanner, 18 findings: ADR-020, `cli/test/audit-scanner.test.ts`
@@ -157,6 +157,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P7-D3 An address that gets its code later becomes a contract in the published data too: `cli/lib/meta.ts`, `cli/test/site.test.ts`. The corrected job gives the command line's hash 8 of 8 times in both browsers
 - [x] P7-D4 The row of a payment keeps its shape in every state: `web/app/style.css`, `web/test/rows.web.ts` (Chrome and Firefox)
 - [x] P7-D5 No test judges speed by one measurement: `cli/test/growth.ts`; the original slow code still fails
-- [ ] P7-D The real site: the 8 hashes after the next push (P6-B1), three scheduled runs in a row (P6-B2)
+- [x] P7-D6 The push of `89f7619` worked (run 51294833534), and the corrected data and row are live: `docs/reports/P7_SITE.md`
+- [ ] P7-D The real site: only three scheduled runs in a row are open (P6-B2)
 - [x] P7-E1 Samyaak's MetaMask test recorded, the guide corrected: `docs/MANUAL_TEST.md`. Open: steps 6, 7, 8 and 11, and the text of MetaMask's red sign
 - [ ] P7-E The open steps of the MetaMask test, video, X post, form: Samyaak

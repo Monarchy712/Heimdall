@@ -1,16 +1,23 @@
 # P7-D: the real site, 23 Dec 2026
 
-Tested from this computer between 08:01 and 08:51 UTC. thirdweb had no free requests left for it that day, and OnFinality refused the data job's questions, so the page here depended on PublicNode for new events.
+Tested from this computer between 08:01 and 08:51 UTC, and again after the next push, 09:17 to 09:22 UTC. thirdweb had no free requests left for it that day, and OnFinality refused the data job's questions, so the page here depended on PublicNode for new events.
 
 ## Answers
 
 | Question | Answer |
 |---|---|
 | Did the push work? | **Yes.** Run [51279136452](https://github.com/Monarchy712/Heimdall/actions/runs/51279136452), 14 minutes, 12 of them for the data. The published commit is the pushed one, `26144f8` |
-| Same scan hashes as the command line? | **No, 0 of 8.** One mistake in the data job, found and fixed (below). With the corrected job, on this computer: 8 of 8 in Chrome and in Firefox. **The site needs one more push** |
+| Same scan hashes as the command line? | **Yes, 8 of 8 in Chrome and in Firefox,** since the push of `89f7619`. Before it, 0 of 8: one mistake in the data job, found and fixed (below) |
 | Full live flow on the public site? | **Yes,** 12 of 12 steps in Chrome (125 s) and in Firefox (174 s), on RECORDING_8, with a stand-in wallet |
 | A judge's first visit | **5 of 5 up to date,** after 3.9, 5.5, 4.5 (Chrome: visits 1, 3, 5) and 5.5, 6.0 s (Firefox: visits 2, 4) |
-| Three scheduled runs in a row? | **Not proven.** GitHub started none in the 65 minutes after the push. P6-B2 stays open |
+| Three scheduled runs in a row? | **Not proven.** Up to 09:20 UTC, GitHub had started 1 of 19 planned runs. P6-B2 stays open |
+
+## After the push of `89f7619`
+
+- **The run:** [51294833534](https://github.com/Monarchy712/Heimdall/actions/runs/51294833534), 3 minutes, 77 s of them for the data. The site shows that commit, and data up to block 150,125,819.
+- **The hashes:** this computer built the same history up to that block (tape `58d05f7f22ed…`, contract list `a58135780112…`, both equal to the site's) and scanned the 8 addresses. The live page gave the same 8 hashes, in both browsers.
+- **The payment row,** on the live page of total 20 while an amount was asked for: at 375, 720, 900, 1160 and 1520 px, "Received from …" had 230 px or more, in both browsers. The wallet was a stand-in that never answered.
+- **A first visit:** up to date after 3.5 s (Chrome) and 4.3 s (Firefox).
 
 ## Mistakes found and fixed
 
@@ -33,7 +40,8 @@ Tested from this computer between 08:01 and 08:51 UTC. thirdweb had no free requ
 
 ## What still depends on GitHub
 
-- **The scheduled runs.** One has started since 22 Dec, 18:35 UTC, and it failed for a reason that is fixed. The page can bridge about 27 hours without a run. The older the data, the more questions it asks PublicNode, and the likelier is a red box.
+- **The scheduled runs.** One of 19 planned ones has started since 22 Dec, 18:35 UTC, and it failed for a reason that is fixed. Why GitHub left out the others is UNKNOWN: the workflow is active, and the plan is in the file on `main`. The page can bridge about 27 hours without a run. The older the data, the more questions it asks PublicNode, and the likelier is a red box.
+- **The present data** is too old for the page after 24 Dec, 12:43 UTC (18:13 IST).
 - **If GitHub starts none:** open "Actions", "Web app", "Run workflow". This does the same as a scheduled run.
 
 ## The MetaMask test

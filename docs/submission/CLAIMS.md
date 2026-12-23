@@ -43,10 +43,11 @@ For `DEMO.md`, `X_THREAD.md` and `HACKQUEST.md`. A claim without a source here d
 | 37 | Wrapped and unwrapped amounts are public | form | `ERC7984ERC20Wrapper.sol` of OpenZeppelin 0.5.3: `wrap` takes a plain amount, `_unwrap` calls `makePubliclyDecryptable` (lines 82, 218) |
 | 38 | The page also refuses a total with fewer than 2 payments above 0 | form | `web/test/pay.web.ts`; `reports/p6-live.json`, "a total of one real and one empty payment is refused" |
 | 39 | What mainnet would need | form | `docs/THREAT_MODEL.md`, last list |
+| 40 | What worked with real MetaMask, and that some steps are not confirmed | form | `docs/MANUAL_TEST.md`, "Result, 23 Dec 2026" |
 
 ## Left out on purpose
 
 - **960,975 pairs:** 835,486 of them come from one address (`reports/verify-0x143be82d.json`). "8 addresses, 0 mismatches" is the honest form.
 - **"Updated every hour":** only one scheduled run has started so far, and it failed (ADR-025).
-- **MetaMask works:** not tested.
+- **"MetaMask works" without a limit:** one person tried it on one treasury, and steps 6, 7, 8 and 11 are not confirmed.
 - **Any comparison with Zama's SDK about wildcard delegations:** the SDK checks them for a known pair.
