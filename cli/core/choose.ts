@@ -115,6 +115,14 @@ export function disclosuresIn(logs: SlimLog[]): Disclosure[] {
   }
   return [...ids.values()].map(([contract, id]) => readDisclosure(logs, contract, id)!);
 }
+/**
+ * What nobody can see on chain (ADR-019, 3): money that came in and was paid on is a new encrypted value with the same
+ * number. If both are in totals for one auditor, the two can be compared. Equal amounts prove nothing, and different ones
+ * neither (paid on in parts, or minus a fee), so Heimdall says this instead of comparing.
+ */
+export const PAID_ON = "This auditor already has a total from you. If the same money is in both, for example received and then paid on, the auditor can compare the totals and may learn a single payment. Heimdall cannot check this.";
+/** Does this auditor have a finished total from this holder? Any token, direction and version of the contract. */
+export const hasTotal = (all: Disclosure[], holder: Addr, auditor: Addr): boolean => all.some((d) => d.holder === holder && d.auditor === auditor && !!d.closed && !d.cancelled);
 /** What this auditor already got from this holder, by amount. A cancelled disclosure gave nothing to anyone. */
 export const usedFor = (all: Disclosure[], holder: Addr, auditor: Addr): Map<Hex, string> => new Map(all.filter((d) => d.holder === holder && d.auditor === auditor && !d.cancelled).flatMap((d) => d.amounts.map((a) => [a, d.id] as const)));
 

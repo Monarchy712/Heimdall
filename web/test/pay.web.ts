@@ -1,6 +1,8 @@
-import { encodeErrorResult, getAddress } from "viem";
+import { encodeErrorResult, encodeEventTopics, getAddress } from "viem";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PAID_ON } from "../../cli/core/choose.js";
 import { DISCLOSURE_ABI } from "../../cli/lib/abi.js";
+import type { Hex } from "../../cli/lib/rpc.js";
 import { openBench, rejected, wallet, type Bench, type Options, type Visit } from "./bench.js";
 import { KEEP_EXPOSED } from "../../cli/core/fix.js";
 import { SD } from "./chain.js";
@@ -140,6 +142,32 @@ describe("payments and totals", () => {
       await v.go(`#/a/${TREASURY}`);
       await v.sees(/1 total to 1 auditor/);
     }));
+
+  describe("money that could be in two totals (ADR-019, C1-3)", () => {
+    const total = (o: { holder?: Hex; auditor?: Hex; end?: "cancelled" | "open" } = {}) => {
+      const chain = busy();
+      chain.world.tx((w) => chain.disclose(w, o.holder ?? TREASURY, { auditor: o.auditor ?? AUDITOR, token: A("U"), direction: 1, from: 1, to: 2, label: "Q3", amounts: [E("x1"), E("x2")], closed: !o.end }));
+      if (o.end === "cancelled") chain.totals.push([chain.world.block, 0, 109, chain.totals.at(-1)![3], SD, encodeEventTopics({ abi: DISCLOSURE_ABI, eventName: "Cancelled", args: { id: 1n, holder: o.holder ?? TREASURY, auditor: AUDITOR } } as never) as Hex[], "0x"]);
+      chain.head = chain.world.block + 1;
+      return chain;
+    };
+    const look = (chain: ReturnType<typeof busy>, then: (v: Visit, text: string) => Promise<void> | void) =>
+      visit({ chain, route: disclose, wallet: as("treasury") }, async (v) => {
+        await fill(v, AUDITOR);
+        await v.sees("What the auditor gets");
+        await v.sees("Disclose this total"); // information, not a refusal, and before any signature
+        expect(v.wallet!.asked.filter((m) => /sign|sendTransaction/i.test(m))).toEqual([]);
+        await then(v, await v.text());
+      });
+    it("says so after a finished total, of another token and direction too", () => look(total(), (_v, t) => expect(t).toContain(PAID_ON)));
+    it.each([
+      ["there is no earlier total", () => busy()],
+      ["it was cancelled", () => total({ end: "cancelled" })],
+      ["it was never finished", () => total({ end: "open" })],
+      ["another auditor has it", () => total({ auditor: A("adviser") })],
+      ["another holder gave it", () => total({ holder: A("client") })],
+    ])("says nothing if %s", (_, chain) => look(chain(), (_v, t) => expect(t).not.toContain("already has a total from you")));
+  });
 
   it("leaves out a payment that the auditor can read for good, and says so (P6-C1)", () =>
     visit({ chain: busy(), route: disclose, wallet: as("treasury") }, async (v) => {

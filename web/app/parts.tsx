@@ -78,10 +78,14 @@ export function Notice({ kind, title, children, live = false }: { kind: keyof ty
         {MARK[kind]}
       </span>
       <div>
-        <p class="notice-title">
+        {title ? (
+          <p class="notice-title">
+            <span class="hidden">{WORD[kind]}: </span>
+            {title}
+          </p>
+        ) : (
           <span class="hidden">{WORD[kind]}: </span>
-          {title}
-        </p>
+        )}
         {children}
       </div>
     </div>

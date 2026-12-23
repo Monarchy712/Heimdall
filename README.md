@@ -127,7 +127,9 @@ Show an auditor the total of the payments between two blocks:
 npm run heimdall -- disclosure create --auditor <address> --from <block> --to <block> --as RECORDING_8
 ```
 
-It needs 2 transactions for up to 100 payments. It refuses payments that the auditor may already know, and totals that would show a single payment. `disclosure cancel <id>` ends one that was not finished.
+It needs 2 transactions for up to 100 payments. It refuses fewer than 2 payments above 0, a payment that is already in another total for this auditor, and payments that the auditor may know, for example as a former delegate. (`--skip-amount-check` and `--allow-known-payments` turn the first and the last of these off.) `disclosure cancel <id>` ends one that was not finished.
+
+**One case it cannot see.** Money that came in and was paid on is a new encrypted value with the same number. If an auditor gets one total with the first payment and one with the second, it can compare them and may learn a single payment. The command and the page say so before they ask for a signature, if the auditor already has a total from you ([ADR-019](docs/DECISIONS.md)).
 
 ## Test
 

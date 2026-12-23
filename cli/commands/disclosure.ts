@@ -1,6 +1,6 @@
 import { isAddress, keccak256, parseEventLogs, toHex, type Address } from "viem";
 import { addCall, allowAll, cancelCall, closeCall, discloseCall, openCall, type Call } from "../core/calls.js";
-import { blocksAt, choose, disclosuresIn, usedFor } from "../core/choose.js";
+import { blocksAt, choose, disclosuresIn, hasTotal, PAID_ON, usedFor } from "../core/choose.js";
 import { confirmPayments } from "../core/confirm.js";
 import { checkDisclosure, expiriesToDate, labelProblem, readDisclosure, type Disclosure, type DisclosureCheck, type Sure } from "../core/disclosure.js";
 import { low, toEvent, type Addr } from "../core/events.js";
@@ -222,16 +222,16 @@ export async function cancel(id: string, as: string): Promise<Sent & { id: strin
 }
 
 /**
- * What this auditor already got from this holder, by amount, from every version of the contract. Each version knows only
- * its own totals, so two versions together would let an auditor subtract them (P6-C1).
+ * Every total so far, from every version of the contract. Each version knows only its own, so two versions together would
+ * let an auditor subtract them (P6-C1).
  */
-async function gotBefore(h: History, holder: Addr, auditor: Addr, resumed?: string): Promise<Map<Hex, string>> {
+async function totalsBefore(h: History, resumed?: string): Promise<Disclosure[]> {
   const saved = savedDisclosures();
   const logs = [...saved.logs];
   const step = Number(h.source.window);
   for (let f = saved.block + 1; f <= h.block; f += step) logs.push(...(await h.source.rpc.getLogs({ address: [...CHAIN.disclosureContracts], topics: [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED]] }, BigInt(f), BigInt(Math.min(h.block, f + step - 1)))).map(slim));
   const here = low(contractInUse().address);
-  return usedFor(disclosuresIn(logs).filter((d) => !(d.contract === here && d.id === resumed)), holder, auditor);
+  return disclosuresIn(logs).filter((d) => !(d.contract === here && d.id === resumed));
 }
 
 /** Find every payment in the period on chain, then disclose their total. Mints and burns are left out. */
@@ -244,7 +244,8 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
   const h = await history(all);
   if (o.to > h.block) throw new UsageError(`block ${o.to} is not final yet (finalized: ${h.block})`);
   const auditor = low(o.auditor);
-  const pick = choose(h.state, { holder, auditor, token: low(o.token), direction: o.direction, from: o.from, to: o.to }, h.timestamp, h.meta, await gotBefore(h, holder, auditor, o.resume), await expiryBlocks(h, auditor));
+  const before = await totalsBefore(h, o.resume);
+  const pick = choose(h.state, { holder, auditor, token: low(o.token), direction: o.direction, from: o.from, to: o.to }, h.timestamp, h.meta, usedFor(before, holder, auditor), await expiryBlocks(h, auditor));
   // Payments that the auditor may know can be let through with a flag, and an unfinished disclosure holds some already.
   // Everything else would fail in the contract, or give a wrong total.
   if (pick.since && !o.allowKnownPayments) log("disclosure.since", { text: `The auditor cannot know the ${pick.since.payments} payments since block ${pick.since.from}: --from ${pick.since.from} --to ${pick.since.to}` });
@@ -263,6 +264,7 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
     if (d.auditor !== low(o.auditor) || d.token !== low(o.token) || d.direction !== o.direction || d.firstBlock !== o.from || d.lastBlock !== o.to) throw new UsageError(`disclosure ${o.resume} was opened for another auditor, token, direction or period`);
     amounts = amounts.filter((a) => !d.amounts.includes(a));
   }
+  if (hasTotal(before, holder, auditor)) log("disclosure.again", { text: PAID_ON });
   if (!o.skipAmountCheck) {
     // Only the holder can see that a payment is 0 and protects nothing (P6-C1). The amounts are not printed.
     const w = weigh(await live.readAll(o.as, pick.amounts, o.token as Address).catch((e: unknown) => {

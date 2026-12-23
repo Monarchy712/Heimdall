@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Scope } from "../../../cli/core/calls.js";
-import { blocksAt, choose, disclosuresIn, MOVABLE, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
+import { blocksAt, choose, disclosuresIn, hasTotal, MOVABLE, PAID_ON, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
 import { confirmPayments, type Confirmation } from "../../../cli/core/confirm.js";
 import { expiriesToDate, labelProblem, tokenDoubt } from "../../../cli/core/disclosure.js";
 import { low, type Addr } from "../../../cli/core/events.js";
@@ -166,7 +166,7 @@ export function Disclose({ view }: { view: View }) {
           )}
         </form>
       )}
-      {p && !(mine && busy) && <PreviewPart p={p} view={view} label={form.label} current={!!list.list?.current} blocked={busy || running(other)} onSince={(from) => pick(from, p.wanted.to, p.wanted.auditor)} />}
+      {p && !(mine && busy) && <PreviewPart p={p} view={view} label={form.label} current={!!list.list?.current} again={hasTotal(all, holder, p.wanted.auditor)} blocked={busy || running(other)} onSince={(from) => pick(from, p.wanted.to, p.wanted.auditor)} />}
       {own.length > 0 && (
         <section class="group">
           <header>
@@ -186,7 +186,7 @@ export function Disclose({ view }: { view: View }) {
   );
 }
 
-function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview; view: View; label: string; current: boolean; blocked: boolean; onSince: (from: number) => void }) {
+function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: Preview; view: View; label: string; current: boolean; again: boolean; blocked: boolean; onSince: (from: number) => void }) {
   const { choice: c, wanted: w, confirmed } = p;
   const doubt = tokenDoubt(w.token, listedIn(view, w.token));
   const n = c.amounts.length;
@@ -204,7 +204,7 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
         {c.since ? (
           <>
             <p>
-              The {plural(c.since.payments, "payment")} since <When block={c.since.from} /> {c.since.payments === 1 ? "is" : "are"} safe: this auditor never had access to {c.since.payments === 1 ? "it" : "them"}.
+              The {plural(c.since.payments, "payment")} since <When block={c.since.from} /> can be used: this auditor never had access to {c.since.payments === 1 ? "it" : "them"}.
             </p>
             <button type="button" onClick={() => onSince(c.since!.from)}>
               Use the period since then
@@ -247,6 +247,11 @@ function PreviewPart({ p, view, label, current, blocked, onSince }: { p: Preview
         ))}
         <li>Once it is sent, nobody can take the total back.</li>
       </ul>
+      {again && (
+        <Notice kind="info">
+          <p>{PAID_ON}</p>
+        </Notice>
+      )}
       {doubt && (
         <Notice kind="warn" title={doubt.listed === null ? "We could not look up this token in Zama's list" : "This token is not in Zama's list"}>
           <p>{doubt.long} The auditor's page says the same next to the total.</p>
@@ -304,7 +309,7 @@ function Send({ amounts, token, onSend }: { amounts: Hex[]; token: string; onSen
       {text}
     </button>
   );
-  if (s.step === "reading") return <Spinner>Your wallet looks at the amounts first, so that the total gives none of them away. It may ask for a free signature.</Spinner>;
+  if (s.step === "reading") return <Spinner>Your wallet looks at the amounts first: a payment of 0, for example, would hide nothing. It may ask for a free signature.</Spinner>;
   if (s.step === "not read")
     return (
       <Notice kind="warn" title="We could not look at the amounts first" live>
@@ -336,7 +341,7 @@ function Send({ amounts, token, onSend }: { amounts: Hex[]; token: string; onSen
   return (
     <>
       <div>{main("Disclose this total")}</div>
-      <p class="small">First your wallet reads the amounts for you, in this tab, to make sure that the total shows none of them. That needs a free signature. Then it asks twice: to let the contract use these payments, and for the total. It moves no tokens.</p>
+      <p class="small">First your wallet reads the amounts for you, in this tab. If fewer than 2 of them are above 0, the total would show a payment, and nothing is sent. That needs a free signature. Then it asks twice: to let the contract use these payments, and for the total. It moves no tokens.</p>
     </>
   );
 }

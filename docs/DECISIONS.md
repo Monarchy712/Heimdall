@@ -236,6 +236,8 @@
   2. Both refuse while the holder has another active delegate for one of the disclosure contracts, and if the other side of a payment made the auditor its delegate there.
   3. A payment that the auditor can read for good, or that is public, is left out of the total and listed apart, on both sides. Such a payment tells the auditor nothing new. A delegation that ended or can end does not count for this.
   4. SPEC names every limit in plain words.
+  5. **Added on 23 Dec 2026, decided by the owner: a payment that was paid on (3) stays a documented limit, with one fixed sentence.** If the auditor already has a finished total from this holder, in any token, direction or version of the contract, the page and `disclosure create` say before any signature that the same money may be in both, and that Heimdall cannot check it (`PAID_ON` in `cli/core/choose.ts`). It is information: no refusal, no extra click, no decryption.
+     **Why not compare the amounts with the holder's wallet?** Equal payments are normal, such as a monthly fee, so a match would prove nothing. And a comparison misses money that is paid on in parts or minus a fee. Its silence would then look like safety.
 - **Consequences:** The check costs one more free signature before the first total. A holder who calls the contract without Heimdall has only the contract's rules. The comments in the deployed source still say that nobody can use the contract to pass on an amount: that is true for the contract, not for the holder's delegates. They cannot be changed without a new deployment.
 
 ## ADR-020: What the audit of the scanner changed (2026-12-23)
