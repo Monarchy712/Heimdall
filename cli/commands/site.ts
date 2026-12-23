@@ -14,6 +14,7 @@ import { TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { deployments } from "../lib/deployments.js";
 import { readLabels, type Labels } from "../lib/labels.js";
+import { printable } from "../lib/errors.js";
 import { errorMessage, log } from "../lib/log.js";
 import { addressesIn, readMeta } from "../lib/meta.js";
 import { patient } from "../lib/patient.js";
@@ -300,15 +301,19 @@ export async function extend(start: Published, p: JobSources, to?: number): Prom
 
 /** The first set of providers that can do the whole job. A contradiction is final: nobody else is asked then. */
 export async function extendWith(start: Published, plans: JobSources[], to?: number): Promise<Published> {
+  const why: string[] = [];
   for (const [i, p] of plans.entries()) {
     try {
       return await extend(start, p, to);
     } catch (e) {
-      if (i === plans.length - 1 || e instanceof TapeError || (e instanceof SiteError && !(e instanceof NoAnswer))) throw e;
-      log("site.nextPlan", { without: p.builder.name, next: plans[i + 1]!.builder.name, reason: errorMessage(e).slice(0, 200) });
+      if (e instanceof TapeError || (e instanceof SiteError && !(e instanceof NoAnswer))) throw e;
+      const reason = printable(errorMessage(e));
+      why.push(`${p.builder.name} with ${p.tokens.name}: ${reason}`);
+      if (i < plans.length - 1) log("site.nextPlan", { without: p.builder.name, next: plans[i + 1]!.builder.name, reason });
     }
   }
-  throw new SiteError("no providers");
+  // Every reason, not only the last one: the log of a run needs a sign-in, this message does not (cli/lib/annotate.ts).
+  throw new NoAnswer(`no set of providers could supply and confirm the new events, so nothing is published. ${why.join(". ")}`);
 }
 
 /** Every event, decoded when it is asked for: all of them at once would need more memory than the events themselves. */
