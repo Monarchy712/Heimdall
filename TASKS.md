@@ -151,6 +151,6 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P7-C1 Video script, every click rehearsed on RECORDING_8 with a stand-in wallet: `docs/submission/DEMO.md`, `reports/p7-rehearsal.json`
 - [x] P7-C2 X thread: `docs/submission/X_THREAD.md`, counted by `docs/submission/count.mjs`
 - [x] P7-C3 HackQuest form: `docs/submission/HACKQUEST.md`; every claim in `docs/submission/CLAIMS.md`
-- [ ] P7-C4 A fresh agent tried to disprove every claim
+- [x] P7-C4 A fresh agent tried to disprove every claim: 27 points, all corrected (`docs/reports/P7_DRAFTS.md`)
 - [ ] P7-D The real site: waits for the push (with P6-B1 and P6-B2)
 - [ ] P7-E MetaMask test, video, X post, form: Samyaak

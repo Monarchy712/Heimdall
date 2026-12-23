@@ -94,6 +94,9 @@ try {
   await act("open the start page", () => on.go(""), "Open the demo");
   await act("Open the demo", () => on.click("Open the demo"), checked);
   await look("demo-overview");
+  await on.click(new RegExp(`^Review and end: ${live.addressOf(people.Bookkeeper)} can `));
+  await on.sees("This account can read your new payments");
+  await look("permission");
   await act("open the treasury for the video: Payments", () => on.go(`#/a/${holder}/payments`), checked);
   await act("Connect wallet", () => on.click(/^Connect (Test Wallet|wallet)$/), "By the access list in this history");
   const [first, second, third] = [payments[2]!, payments[3]!, payments[4]!];
@@ -103,7 +106,6 @@ try {
   await change("Treasury");
   await act("Overview", () => on.click(/^Overview$/), /\d+ permissions? you can end now/);
   await act("Review and end, next to the Bookkeeper", () => on.click(new RegExp(`^Review and end: ${live.addressOf(people.Bookkeeper)} can `)), "End this permission");
-  await look("permission");
   await act("End this permission", () => on.click("End this permission"), /Ended, confirmed by [^\n]+|Nothing was sent|NOT CONFIRMED|still there|dropped/, 120_000);
   if (!/^Ended/.test(rows.at(-1)!.shows)) throw new Error(rows.at(-1)!.shows);
   await act("wait: what is left", () => page.waitForSelector("[data-testid=still]", { timeout: 90_000 }), "Ended, confirmed by");

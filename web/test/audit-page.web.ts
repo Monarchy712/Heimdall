@@ -37,7 +37,7 @@ describe("what the audit of the page found (P6-C4)", () => {
   it("the page says that Zama's relayer sees who reads what, and that a delegate of the holder can read a total (P6-D2)", () =>
     visit({ chain: company(), route: `#/a/${TREASURY}/data` }, async (v) => {
       await v.sees("Zama's relayer sees which wallet asks for which encrypted value");
-      await v.sees("You and the auditor, and everyone whom one of you lets in");
+      await v.sees("You, the auditor and our contract, and everyone whom one of you lets in");
     }));
 
   // ---------------------------------------------------------------- one total after the other

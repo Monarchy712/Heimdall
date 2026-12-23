@@ -2,6 +2,8 @@
 
 Draft, 23 Dec 2026. Eight posts, each at most 280 characters: `node docs/submission/count.mjs`. X counts every link as 23 characters.
 
+**Post it only after the push.** Today's public page is older: it has no line "This is a demo treasury" and no "Ask Zama's network anyway".
+
 The three tags are placeholders. I did not guess any handle. Put the real ones in and run the count again: a handle can be longer than its placeholder.
 
 Every number has its source in `CLAIMS.md`. No picture shows a decrypted amount.
@@ -37,7 +39,7 @@ No picture.
 ```text
 I looked at the testnet wallets that hold confidential tokens. in 15.3% of them (240 of 1,573), an account that deserves a second look can read a transfer or a balance. that is excluding likely payers.
 
-it's testnet, so test money. but the permissions are real.
+it's testnet, so no real money.
 ```
 
 ## Post 3
@@ -45,9 +47,9 @@ it's testnet, so test money. but the permissions are real.
 Picture: `images/permission.png`
 
 ```text
-there is a demo treasury to click through. I planted every problem in it myself.
+there is a demo treasury to click through, no wallet needed. I planted every problem in it myself.
 
-a bot that can move its tokens and never expires. a bookkeeper who can read every new payment. each one comes with the transaction that allowed it.
+a bot that can move its tokens and never expires. a bookkeeper who can read every new payment in one token. each comes with the transaction that allowed it.
 ```
 
 ## Post 4
@@ -81,7 +83,7 @@ No picture.
 ```text
 how do I know the list is right? I rebuilt it from every event of Zama's access list, then asked the chain's own functions about the same accounts, and about accounts that never had access.
 
-I did that for 8 addresses. not one answer was different.
+I did that for 8 addresses, some of them my own demos. no answer was different.
 ```
 
 ## Post 7
@@ -103,7 +105,7 @@ nobody outside has audited it, and it runs on testnet only. the README says all 
 No picture.
 
 ```text
-you can look without a wallet: open the demo treasury. the code is open too, and the command line needs no key to scan an address.
+the code is open, and the command line needs no key to scan an address.
 
 https://github.com/Monarchy712/Heimdall
 
