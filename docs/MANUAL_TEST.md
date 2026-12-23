@@ -55,11 +55,12 @@ Samyaak ran it on the public site with a real MetaMask and RECORDING_5. "On the 
 | Step | Result |
 |---|---|
 | 3, 4, 5 | Pass |
-| 6 | **Not confirmed.** The guide did not say then that all accounts must be connected |
-| 7, 8 | Not reported |
+| 6 | Pass, on the second try, with both accounts connected |
+| 7 | Not reported |
+| 8 | Pass, on the second try |
 | 9 | Not reported. On the chain: the Bookkeeper's permission ended in block 150,119,496, `0x0f713227e5c731cee3a5ea3060275eda77ab2432fa7adbea14afa3d8d23c0b81` |
 | 10 | Pass: the refusal of Zama's relayer was shown |
-| 11 | **Not confirmed** what the page says after the reload. On the chain: the operator without expiry ended in block 150,120,097, `0xd458e6afd2ce6d23f2201916c570e8095f1b77067c2ff9ce7d887c60233f5e76` |
+| 11 | Samyaak says that it worked. On the chain: the operator without expiry ended in block 150,120,097, `0xd458e6afd2ce6d23f2201916c570e8095f1b77067c2ff9ce7d887c60233f5e76`. **The second try sent nothing:** up to block 150,230,535, RECORDING_5 has still sent 16 transactions, and "Former adviser" can still read. So this counts for the first try only |
 | 12 | Pass: total number 21 |
 | 13 | Pass: COMPLETE, the total was shown, and a single payment was refused by the SDK's check |
 | 14 | Pass: "This wallet has no test BNB" |

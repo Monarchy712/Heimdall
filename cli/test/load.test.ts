@@ -1,6 +1,6 @@
 import { getAddress } from "viem";
 import { describe, expect, it } from "vitest";
-import { covers, extend, load, loadSaved, MAX_GAP, parseAddress, refresh, type GetJson, type View } from "../core/load.js";
+import { covers, extend, load, loadFresh, loadSaved, MAX_GAP, parseAddress, refresh, type GetJson, type View } from "../core/load.js";
 import { unpack } from "../core/pack.js";
 import { headlineOf, overview } from "../core/overview.js";
 import { exposure } from "../core/exposure.js";
@@ -8,6 +8,10 @@ import { reduce } from "../core/reducer.js";
 import { clock, failing, hashOf, m, NEVER, node, NOW, siteOf, timeOf } from "./mocksite.js";
 import type { Ev } from "../core/events.js";
 import { bucketOf, ownFile, TOKENS, type Bucket } from "../core/site.js";
+import { TOPIC } from "../lib/abi.js";
+import { CHAIN } from "../lib/chains.js";
+import type { Hex } from "../lib/rpc.js";
+import type { SlimLog } from "../lib/slim.js";
 import { A, encode, FOREVER, World } from "./world.js";
 
 const holder = A("holder");
@@ -45,6 +49,32 @@ describe("from an address to a checked result (P5-C1)", () => {
     expect(v.map.delegates.map((d) => d.account)).toEqual([getAddress(A("carol"))]);
     expect(v.map.canMoveLater.map((d) => d.account)).toEqual([getAddress(A("op2"))]);
     expect(overview(v.map, v.plan).headline).toBe("2 permissions you can end now");
+  });
+
+  // On 23 Dec 2026, with a saved history 3 hours old, one visit asked PublicNode 300 questions. It refuses after about 230.
+  it.each([["a provider that needs contract names", 10], ["one that takes any contract", null]])("asks once for each group of contracts and range, and keeps only what concerns the holder, with %s", async (_what, contracts) => {
+    const x = new World();
+    x.events = [...w.events];
+    x.block = HEAD + 1;
+    const givers = Array.from({ length: 24 }, (_, i) => `giver${i}`); // each gives somebody a value, so each may be a new token
+    for (const g of givers) x.tx((t) => t.allow(g, "somebody", `v${g}`));
+    x.transfer("T", "payer", "holder", "b1").transfer("T", "holder", "shop", "b2").transfer("T", "holder", "holder", "b3").transfer("T", "payer", "shop", "b4");
+    x.tx((t) => t.operator("giver3", "holder", "op4", NEVER)).tx((t) => t.operator("T", "somebody", "holder", NEVER)).tx((t) => t.operator("T", "somebody", "op5", NEVER)).tx((t) => t.observer("U", "somebody", "0", "watcher"));
+    const head = CUT + 12_000; // three ranges of 5,000 blocks
+    const asked: { from: bigint; topics: number; address: string[] }[] = [];
+    const a = node("a", x, head, { contracts });
+    const { getLogs } = a.rpc;
+    a.rpc.getLogs = async (f, from, to) => (asked.push({ from, topics: f.topics.length, address: [f.address ?? []].flat() }), getLogs(f, from, to));
+    const fresh = await loadFresh(await loadSaved(holder, siteOf(w, CUT)), a, clock(head));
+
+    const me = `0x${holder.slice(2).padStart(64, "0")}`;
+    const concerns = (l: SlimLog) => l[0] > CUT && (l[4] === CHAIN.acl.toLowerCase() || l[5][0] === TOPIC.OBSERVER_SET || l[5].slice(1, 3).includes(me as Hex));
+    expect(fresh.logs).toEqual(x.events.map(encode).filter(concerns));
+    expect(fresh.logs.length).toBeLessThan(x.events.map(encode).filter((l) => l[0] > CUT).length); // something was left out
+    const tokens = asked.filter((q) => q.topics);
+    const groups = contracts === null ? 1 : Math.ceil(new Set(tokens.flatMap((q) => q.address)).size / contracts);
+    expect(groups).toBe(contracts === null ? 1 : 3);
+    expect(tokens).toHaveLength(3 * groups);
   });
 
   it("knows a token that first appears after the snapshot, and asks only for that one's name", async () => {

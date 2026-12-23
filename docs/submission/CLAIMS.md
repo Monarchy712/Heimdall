@@ -49,5 +49,5 @@ For `DEMO.md`, `X_THREAD.md` and `HACKQUEST.md`. A claim without a source here d
 
 - **960,975 pairs:** 835,486 of them come from one address (`reports/verify-0x143be82d.json`). "8 addresses, 0 mismatches" is the honest form.
 - **"Updated every hour":** only one scheduled run has started so far, and it failed (ADR-025).
-- **"MetaMask works" without a limit:** one person tried it on one treasury, and steps 6, 7, 8 and 11 are not confirmed.
+- **"MetaMask works" without a limit:** one person tried it on one treasury, and step 7 is not confirmed.
 - **Any comparison with Zama's SDK about wildcard delegations:** the SDK checks them for a known pair.

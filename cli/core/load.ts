@@ -184,12 +184,15 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
 
   // Token events: payments and operators that name the holder, and every change of an observer. A token that appeared
   // after the snapshot is known because it gave somebody access to a value.
+  // One question asks for every event of these contracts, and the holder's are picked out here. Three questions that name
+  // the holder find the same, but with a saved history 3 hours old they were 300 for one visit, and PublicNode refused
+  // (23 Dec 2026). The busiest 10,000 blocks so far have 753 such events, less than 1 MB.
   const me = topic(holder);
-  const payments = TOKEN_TOPICS.filter((t) => t !== TOPIC.OBSERVER_SET);
+  const concerns = (l: SlimLog) => l[5][0] === TOPIC.OBSERVER_SET || l[5].slice(1, 3).some((t) => t.toLowerCase() === me);
   const filters: Hex[][] = p.contracts === null ? [[]] : chunks([...new Set([...Object.keys(s.tokens), ...callersIn(news)])] as Hex[], p.contracts);
-  const about = (address: Hex[]): LogFilter[] => [[payments, me], [payments, null, me], [[TOPIC.OBSERVER_SET]]].map((topics) => ({ ...(address.length ? { address } : {}), topics }));
-  const tokens = to > from ? await read(ranges(from + 1).flatMap((range) => filters.flatMap((f) => about(f).map((filter) => ({ range, filter }))))) : [];
-  const logs = mergeLogs(news, tokens);
+  const about = (address: Hex[]): LogFilter => ({ ...(address.length ? { address } : {}), topics: [TOKEN_TOPICS] });
+  const tokens = to > from ? await read(ranges(from + 1).flatMap((range) => filters.map((f) => ({ range, filter: about(f) })))) : [];
+  const logs = mergeLogs(news, tokens.filter(concerns));
 
   // Is a value that is new to the holder new at all? (P5-A2)
   const saved = reduce(mergeLogs(s.file?.logs ?? [], s.delegations).map(toEvent), from);

@@ -129,7 +129,7 @@ npm run heimdall -- scan 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
 - It depends on free public providers. If they do not answer, the page says that it is not up to date and switches the fixes off. The same happens if GitHub starts no data run for about a day.
 - Looking has witnesses: GitHub sees which file is loaded, the providers see which address is asked about, and Zama's relayer sees who asks for which encrypted value.
 - An address with more than about 15,000 events is too large for the page. The command line reads it.
-- Real MetaMask was tried by hand, by one person on one treasury. Connecting, the relayer's refusal, making a total and reading it as its auditor worked. Some steps are not confirmed yet. [Change this after steps 6, 7, 8 and 11.]
+- Real MetaMask was tried by hand, by one person on one treasury. Connecting, the relayer's refusal, making a total and reading it as its auditor worked. One step is not confirmed: reading a payment as the delegate. [Change this after the video, which does that step.]
 
 ## What mainnet would need
 

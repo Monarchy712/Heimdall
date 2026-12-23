@@ -53,6 +53,8 @@ Short names: **forge** = `dependencies/@fhevm-forge-0.14.1/src/_host/_internal`,
 
 **N. PublicNode is a pool, and its machines differ.** At 17:20 UTC it answered `pruned history unavailable` (code 4444) for everything older than about 20,000 to 30,000 blocks, in 6 of 6 requests. Ten minutes later, 200 of 200 requests on fresh connections got events from up to 200,000 blocks back. 600,000 to 10,000,000 blocks back it refused, with an error and never with an empty list. thirdweb and Sentio returned the same number of events as our history at all five ages. PublicNode also answers HTTP 429 after about 2 page visits within a few seconds. One visit takes about 10 requests and 3 s; throttled, it took 10 to 39 s, with the same result.
 
+**N2. PublicNode's limits, measured again on 23 Dec 2026, 22:20 to 22:50 UTC.** At most 10 contracts in one question ("A maximum of 10 addresses is allowed", HTTP 403) and 10,000 blocks. 300 questions within 5 s passed, 530 did not (107 refused), and 45 s later it still refused. All token events of all 422 contracts in blocks 150,207,270 to 150,217,269: 90 events, 56 KB. The busiest 10,000 blocks of the whole history hold 753 token events.
+
 **O. thirdweb has a daily allowance per address.** At 17:47 UTC, 27 of 30 requests got HTTP 429 with `Retry-After: 22407`, which is midnight UTC. viem's transport waits as long as this header says (`node_modules/viem/_esm/utils/buildRequest.js:131-137`).
 
 ## RPC findings (22 Dec 2026)

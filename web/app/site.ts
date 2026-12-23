@@ -5,8 +5,10 @@ import { makeRpc } from "../../cli/lib/rpc.js";
 /**
  * Where the page gets its data. PublicNode answers 10,000 blocks at once but wants to know the contracts; thirdweb takes
  * any contract, 1,000 blocks at a time. The check comes from others (measured from a browser on 22 Dec 2026).
- * PublicNode takes about 100 questions in 10 seconds from one visitor, and every refusal takes 3 seconds. One view asks
- * about that many, so after a refusal everything waits together and is asked once more (measured on 22 Dec 2026).
+ * PublicNode takes about 300 to 400 questions in a minute from one visitor, and every refusal takes 3 seconds. One view
+ * asks about 45 for each 10,000 blocks since the saved history: 135 after 3 hours, 300 after 7 hours, both without a
+ * refusal, but 530 after 14 hours were too many (23 Dec 2026). After a refusal everything waits together and is asked once
+ * more, and then thirdweb is asked.
  * OnFinality is for the visitor whose address has used up the other two, for example behind a shared connection: 10,000
  * blocks from any contract, but only one question a second and 300 a day (its own headers, 23 Dec 2026).
  */
