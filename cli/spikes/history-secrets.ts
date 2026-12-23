@@ -35,7 +35,8 @@ for (const [hash, type] of wanted) {
   bytes += size;
   const zipped = raw[0] === 0x1f && raw[1] === 0x8b;
   const text = (zipped ? gunzipSync(raw) : raw).toString("latin1");
-  const read = INVENTED.reduce((t, url) => t.replaceAll(url, ""), text);
+  // A link to a transaction in the block explorer is public. `numbersIn` below still tests its hash as a private key of ours.
+  const read = INVENTED.reduce((t, url) => t.replaceAll(url, ""), text).replace(/https:\/\/testnet\.bscscan\.com\/tx\/0x[0-9a-f]{64}(?![0-9a-z])/gi, "");
   const file = names.get(hash) || `(${type})`;
   if (part === 0) for (const what of checkText(read, secrets, new Set())) leaks.push({ object: hash.slice(0, 10), file, what });
   for (const n of numbersIn(text.toLowerCase())) if (!numbers.has(n)) numbers.set(n, `${hash.slice(0, 10)} ${file}`);

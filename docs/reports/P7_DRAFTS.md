@@ -125,4 +125,6 @@ Run [51254062171](https://github.com/Monarchy712/Heimdall/actions/runs/512540621
 - **Fixed in `bea7455`,** tests only. The first test reads the same interface from the npm package, and still the pinned file where it exists.
 - **Checked as GitHub does it,** in a clean clone without `.env`: `npm test` 4 of 4 runs green on 4 processors each (537 passed, 6 skipped: they need Foundry's output). Then the build, `site data` from the published site, and `site check`: exit code 0 each.
 - **The data job had the worst day so far:** thirdweb and OnFinality were both really used up. It still ended with exit code 0, after 433 s; PublicNode confirmed 38,482 events.
+- **The search for secrets had not covered this report.** It ran before the report was committed. On `cf578cb` it stops at the three links to transactions above: a public hash looks like a token to it. No value of `.env` is in the history. Such links are now left out of that one rule, and their hashes are still tested as private keys.
+- **My tests had filled the disk** with 1 GB of temporary folders, and one run then failed with 8 timeouts. They now clean up; the next run passed, 543 tests in 22 s.
 - **Not proven:** that the run on GitHub is green. The upload and the deployment ran only there.
