@@ -19,7 +19,7 @@ Automated tests use a stand-in wallet. These 14 steps check the real one. Use te
 
 | # | Do this | You should see |
 |---|---|---|
-| 3 | Choose "Treasury" in MetaMask. On the site, click "Connect MetaMask" and approve | Your short address at the top |
+| 3 | Choose "Treasury" in MetaMask. On the site, click "Connect MetaMask". In MetaMask's window, choose **all three accounts**: Treasury, Bookkeeper and MetaMask's own first one. Then approve | Your short address at the top |
 | 4 | Click "Check my wallet" | "4 permissions you can end now", and "confirms all 4 findings" or more |
 | 5 | Leave MetaMask on Ethereum. Open the Bookkeeper's permission ("Review and end") | "Your wallet is on another network", and a button that adds and chooses BNB Chain testnet |
 | 6 | Switch MetaMask to "Bookkeeper" while this page is open | "This is not the treasury's wallet", and no button to end anything |
@@ -32,4 +32,25 @@ Automated tests use a stand-in wallet. These 14 steps check the real one. Use te
 | 13 | Switch to MetaMask's own first account and open the link. Click "Read total", then "Read amount" on one payment | COMPLETE, and the total. The single payment: "Refused by the SDK's check of the access list". Right after the total is made, the page can say NOT CONFIRMED instead of COMPLETE, if no second provider answers. That is correct. Look again after an hour |
 | 14 | Open "Practice" with that same account, and click the button | "This wallet has no test BNB", with a link to the faucet. Afterwards, delete this browser profile |
 
+**Why all three accounts in step 3:** a site learns only about accounts that you connected to it. If you switch MetaMask to another one, the page is not told, stays with the connected account and still shows its address at the top. That is expected, and nothing is signed by the wrong account: each request names the account that the page shows. But steps 6, 7, 10 and 13 cannot work then.
+
 **If something differs,** write down the step, what the page said, and the transaction from MetaMask's activity list.
+
+## Result, 23 Dec 2026
+
+Samyaak ran it on the public site with a real MetaMask and RECORDING_5. "On the chain" means that I found the transaction there.
+
+| Step | Result |
+|---|---|
+| 3, 4, 5 | Pass |
+| 6 | **Not confirmed.** The guide did not say then that all accounts must be connected |
+| 7, 8 | Not reported |
+| 9 | Not reported. On the chain: the Bookkeeper's permission ended in block 150,119,496, `0x0f713227e5c731cee3a5ea3060275eda77ab2432fa7adbea14afa3d8d23c0b81` |
+| 10 | Pass: the refusal of Zama's relayer was shown |
+| 11 | **Not confirmed** what the page says after the reload. On the chain: the operator without expiry ended in block 150,120,097, `0xd458e6afd2ce6d23f2201916c570e8095f1b77067c2ff9ce7d887c60233f5e76` |
+| 12 | Pass: total number 21 |
+| 13 | Pass: COMPLETE, the total was shown, and a single payment was refused by the SDK's check |
+| 14 | Pass: "This wallet has no test BNB" |
+
+- **A mistake of the page, now fixed:** while an amount was being asked for, "Received from …" stood in a column of single letters (`web/test/rows.web.ts`).
+- **Open:** MetaMask showed a red warning sign next to "Request from monarchy712.github.io" in its signature request. We do not know its text yet, so we do not know the reason.
