@@ -41,6 +41,20 @@ export interface Checked {
 export const checkSources = (all: Source[]): Promise<Checked[]> =>
   Promise.all(all.map(async (source) => ({ source, history: await checkHistory(source.rpc, CHAIN.acl, CHAIN.aclDeployBlock) })));
 
+/**
+ * Are these two names one endpoint? A variable in .env can hold a public URL, or two variables the same one. Whoever built
+ * the history must not confirm it under another name (P7-F).
+ */
+export function sameProvider(a: string, b: string): boolean {
+  const host = (name: string) => {
+    try {
+      return new URL(process.env[name] ?? PUBLIC_RPCS[name as keyof typeof PUBLIC_RPCS]).host.toLowerCase();
+    } catch {
+      return null;
+    }
+  };
+  return a === b || (host(a) !== null && host(a) === host(b));
+}
 /** The first source that holds full history, and serves open log queries if `openLogs` is asked for. */
 export function healthy(checked: Checked[], openLogs = false): Source {
   const c = checked.find((x) => x.history.ok && (x.source.openLogs || !openLogs));

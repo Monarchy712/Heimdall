@@ -12,7 +12,7 @@ import { A, encode, H, meta, tapeOf, World } from "./world.js";
 const it_ = vi.hoisted(() => ({ tape: null as any, source: null as any, second: null as any, sent: [] as { to: string; data: string }[], read: (() => {}) as () => unknown }));
 vi.mock("../core/tape.js", async (real) => ({ ...(await real<object>()), readTape: () => it_.tape }));
 vi.mock("../commands/tape.js", () => ({ eventsSince: async (t: any) => ({ block: t.manifest.pinned.block, hash: t.manifest.pinned.hash, timestamp: t.manifest.pinned.timestamp, logs: [], meta: t.meta }) }));
-vi.mock("../lib/sources.js", () => ({ checkSources: async (x: unknown) => x, healthy: () => it_.source, jobSources: () => [{ acl: [it_.second], builder: it_.second, tokens: it_.second }] }));
+vi.mock("../lib/sources.js", () => ({ sameProvider: (a: string, b: string) => a === b, checkSources: async (x: unknown) => x, healthy: () => it_.source, jobSources: () => [{ acl: [it_.second], builder: it_.second, tokens: it_.second }] }));
 vi.mock("../lib/live.js", () => ({
   addressOf: () => A("holder"),
   allowed: async () => true,

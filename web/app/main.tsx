@@ -28,7 +28,7 @@ function Head({ r }: { r: Route }) {
   );
   return (
     <header class="top">
-      <a class="skip" href="#main" onClick={(e) => (e.preventDefault(), document.querySelector<HTMLElement>("h1")?.focus())}>
+      <a class="skip" href="#main" onClick={(e) => (e.preventDefault(), focusHeadline())}>
         Skip to the content
       </a>
       <div class="bar">

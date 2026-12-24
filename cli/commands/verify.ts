@@ -10,7 +10,7 @@ import { CHAIN } from "../lib/chains.js";
 import { HistoryError } from "../lib/history.js";
 import { errorMessage, log } from "../lib/log.js";
 import type { Hex } from "../lib/rpc.js";
-import { checkSources, publicSources, type Source } from "../lib/sources.js";
+import { checkSources, publicSources, sameProvider, type Source } from "../lib/sources.js";
 import { slim, TOKEN_TOPICS, type SlimLog } from "../lib/windows.js";
 import { VERSION } from "../version.js";
 import { basis, requireAddress, type Basis } from "./scan.js";
@@ -123,7 +123,7 @@ export async function connect(all: Source[], tape: Tape, extra: Source[] = publi
   const checked = await checkSources([...all, ...extra]);
   const full = checked.filter((c) => c.history.ok).map((c) => c.source);
   if (!full.length) throw new HistoryError(`no RPC holds chain history back to block ${CHAIN.aclDeployBlock}`);
-  const independent = (s: Source) => !built.includes(s.name);
+  const independent = (s: Source) => !built.some((b) => sameProvider(b, s.name));
   const builder = full.find((s) => !independent(s));
   const second = all.find(independent);
   const views = new Map<string, ReturnType<typeof chainView>>();

@@ -42,7 +42,7 @@ export function DataScreen({ view }: { view: View }) {
           <dt>Events since then</dt>
           <dd>
             {view.fresh
-              ? `${plural(view.fresh.logs.length, "event")} that may concern this address, up to block ${view.fresh.block.toLocaleString("en-US")}, read just now from ${nameOf(view.fresh.by)}.`
+              ? `${plural(view.fresh.logs.length, "event")} that may concern this address, up to block ${view.fresh.block.toLocaleString("en-US")}, read from ${nameOf(view.fresh.by)}.`
               : view.phase === "stale"
                 ? "Not available right now. The result stops at the saved history."
                 : "On their way."}

@@ -2,6 +2,7 @@ import type { Abi } from "viem";
 import { ACL_ABI, OBSERVER_ABI, TOKEN_ABI_V1, TOKEN_ABI_V2, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { messageOf, OurWords } from "../lib/errors.js";
+import { pool } from "../lib/pool.js";
 import { multicall, type View } from "../lib/multicall.js";
 import type { Hex, Rpc } from "../lib/rpc.js";
 import { low, type Addr } from "./events.js";
@@ -71,7 +72,9 @@ export async function lookNow(rpc: Rpc, f: Finding | undefined, signer: Addr, ch
   let changedInBlock: number | null = null;
   if (ask?.type === "delegation") {
     const topics = [[TOPIC.DELEGATED, TOPIC.REVOKED], topic(ask.delegator), topic(ask.delegate)];
-    const later = block > history.upTo ? await rpc.getLogs({ address: CHAIN.acl, topics }, BigInt(history.upTo + 1), BigInt(block)) : [];
+    // No public node takes more than 10,000 blocks in one question, and a page can be open for hours (P7-F).
+    const from = Array.from({ length: Math.max(0, Math.ceil((block - history.upTo) / 10_000)) }, (_, i) => history.upTo + 1 + i * 10_000);
+    const later = (await pool(from, 4, (a) => rpc.getLogs({ address: CHAIN.acl, topics }, BigInt(a), BigInt(Math.min(block, a + 9_999))))).flat();
     changedInBlock = Math.max(0, history.known ?? 0, ...later.map((l) => Number(l.blockNumber))) || null;
   }
   return { chainId, signer, block, active, changedInBlock, pending: waiting - sent };

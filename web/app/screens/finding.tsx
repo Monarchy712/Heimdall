@@ -35,9 +35,15 @@ export function FindingScreen({ view, id }: { view: View; id: string }) {
             <FixPanel view={view} id={id} f={null} />
           </>
         ) : (
-          <Notice kind="info" title="Nothing to do here">
-            <p>It may have ended, or the link belongs to another address.</p>
-          </Notice>
+          view.phase === "current" ? (
+            <Notice kind="info" title="Nothing to do here">
+              <p>It may have ended, or the link belongs to another address.</p>
+            </Notice>
+          ) : (
+            <Notice kind="warn" title="We cannot tell yet">
+              <p>The newest events are not on this page yet, and the permission may be in them.</p>
+            </Notice>
+          )
         )}
         <Status view={view} />
       </main>

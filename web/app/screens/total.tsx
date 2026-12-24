@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { Disclosure } from "../../../cli/core/disclosure.js";
+import { MINTS, type Disclosure } from "../../../cli/core/disclosure.js";
 import { low } from "../../../cli/core/events.js";
 import type { View } from "../../../cli/core/load.js";
 import { paymentsOf } from "../../../cli/core/payments.js";
@@ -44,7 +44,7 @@ export function Total({ contract, id }: { contract: string; id: string }) {
         {list.list || list.error ? (
           <>
             <h1>{list.error ? "Nothing can be shown" : list.list!.current ? "There is no such total" : "We cannot find this total right now"}</h1>
-            <Notice kind={list.list && !list.list.current ? "warn" : "bad"} title={list.error ?? `The contract has no total number ${id.slice(0, 24)} up to block ${list.list!.block.toLocaleString("en-US")}.`} live>
+            <Notice kind={list.list && !list.list.current ? "warn" : "bad"} title={list.error ?? `The contract has no total ${/^\d{1,20}$/.test(id) ? `number ${id}` : "with the number in this link"} up to block ${list.list!.block.toLocaleString("en-US")}.`} live>
               {list.list && !list.list.current && <p>The newest events are missing right now, because no provider answered. The total may be in them.</p>}
             </Notice>
             <button type="button" onClick={() => loadTotals(true)} disabled={list.busy}>
@@ -88,7 +88,7 @@ function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
     <main id="main" class="total">
       <h1>{plural(d.amounts.length, "payment")}, one total</h1>
       <p class="lead">
-        {d.direction === "in" ? "Received" : "Sent"} by <Address a={d.holder} view={view} copy={false} />, shown to the auditor <Address a={d.auditor} view={view} copy={false} />.
+        {d.direction === "in" ? "Received" : "Sent"} by <Address a={d.holder} view={view} copy={false} />, {d.total ? "shown to the auditor" : "meant for the auditor"} <Address a={d.auditor} view={view} copy={false} />.
       </p>
       {t.error && view === null && low(t.address || "0x") === d.holder ? (
         <Notice kind="bad" title={t.error.text} live>
@@ -126,6 +126,14 @@ function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
       <section class="part">
         <h2>About it</h2>
         <dl class="table">
+          <dt>Holder</dt>
+          <dd>
+            <Address a={d.holder} view={view} full />
+          </dd>
+          <dt>Auditor</dt>
+          <dd>
+            <Address a={d.auditor} view={view} full />
+          </dd>
           <dt>Label, written by the holder</dt>
           <dd>{d.label || "none"}</dd>
           <dt>Token</dt>
@@ -149,16 +157,29 @@ function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
             <Address a={d.contract} full copy={false} />
           </dd>
         </dl>
+        <p class="small">Anyone can make a total of their own payments. Compare the whole address of the holder with the one you were given another way.</p>
         <p class="small">
           Check it yourself: <code>npm run heimdall -- disclosure check {d.id}{knownContract(d.contract) === low(CHAIN.disclosureContracts.at(-1)!) ? "" : ` --contract ${d.contract}`}</code>
         </p>
       </section>
-      {view && <Inside d={d} view={view} />}
-      {view && <Status view={view} />}
+      {view && <Inside d={d} view={view} known={done && c && c !== "failed" ? c.known.length : null} />}
+      {view && <Status view={view} also={() => loadTotals(true)} />}
     </main>
     </>
   );
 }
+
+const Txs = ({ list }: { list: { tx: string }[] }) => (
+  <>
+    {list.slice(0, 5).map((t, i) => (
+      <>
+        {i > 0 && ", "}
+        <Tx hash={t.tx} />
+      </>
+    ))}
+    {list.length > 5 && " and others"}
+  </>
+);
 
 function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: string; symbol: string }) {
   const known = symbol.startsWith("0x") ? "this token" : symbol;
@@ -175,20 +196,20 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
       ))}
       {c.apart.length > 0 && (
         <p>
-          {plural(c.apart.length, "more payment")} in the period {c.apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read {c.apart.length === 1 ? "it" : "them"} directly:{" "}
-          {c.apart.slice(0, 5).map((t, i) => (
-            <>
-              {i > 0 && ", "}
-              <Tx hash={t.tx} />
-            </>
-          ))}
-          {c.apart.length > 5 && " and others"}. See <a href={to.payments(d.holder)}>all payments</a>.
+          {plural(c.apart.length, "more payment")} in the period {c.apart.length === 1 ? "is" : "are"} not in the total, because the auditor can read {c.apart.length === 1 ? "it" : "them"} directly: <Txs list={c.apart} />. See <a href={to.payments(d.holder)}>all payments</a>.
         </p>
       )}
-      {c.mintsAndBurns.length > 0 && <p>{plural(c.mintsAndBurns.length, "mint or burn", "mints and burns")} in the period {c.mintsAndBurns.length === 1 ? "is" : "are"} not {c.mintsAndBurns.length === 1 ? "a payment" : "payments"} and not in the total.</p>}
+      {c.mintsAndBurns.length > 0 && (
+        <p>
+          {plural(c.mintsAndBurns.length, "mint or burn", "mints and burns")} in the period, not counted as payments: <Txs list={c.mintsAndBurns} />. {MINTS}
+        </p>
+      )}
+      {c.unsure.map((w) => (
+        <p key={w}>{w}</p>
+      ))}
     </>
   );
-  const limit = <p class="limit">This cannot show whether the holder has other wallets.</p>;
+  const limit = <p class="limit">This cannot show whether the holder has other wallets. It covers this one token, and a payment that moved nothing, because the payer had too little, counts too.</p>;
   if (c.result === "COMPLETE")
     return (
       <Notice kind={c.warnings.length || c.token ? "warn" : "good"} title={`COMPLETE${c.token ? `, but ${c.token.short}` : ""}: the total holds all ${plural(c.payments, "payment")} ${side} this address in ${name} in this period${c.apart.length ? " that the auditor cannot read directly" : ""}, and nothing else.`} live>
@@ -199,7 +220,7 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
   if (c.result === "NOT CONFIRMED" && c.disagree) {
     const x = c.differs[0]!;
     return (
-      <Notice kind="bad" title="NOT CONFIRMED: the providers disagree about this total or its payments" live>
+      <Notice kind="bad" title="NOT CONFIRMED: the providers disagree about this total, its payments or the auditor's permissions" live>
         <p>
           {nameOf(x.only)} returned an event in block {x.block.toLocaleString("en-US")} that {nameOf(x.not)} did not return, or not the same: <Tx hash={x.tx} />. Look again in a minute, and do not rely on this total before they agree.
         </p>
@@ -212,7 +233,7 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
     return (
       <Notice kind="warn" title="NOT CONFIRMED: we cannot say that this total is complete" live>
         <p>It holds {c.payments === 1 ? "the 1 payment" : `all ${plural(c.payments, "payment")}`} {side} this address in {name} that we know of in this period.</p>
-        <p>{sure.whole ? "But only one provider reported the total itself so far." : <>But two providers confirmed the payments only up to block {sure.to.toLocaleString("en-US")}. After that one provider reported them, and it could have left one out.</>} The data job asks a second one the next time it runs. Look again later.</p>
+        <p>{sure.whole ? (c.apartConfirmed ? "But only one provider reported the total itself so far." : "But only one provider says that the auditor can read the payments that were left out.") : <>But two providers confirmed the payments only up to block {sure.to.toLocaleString("en-US")}. After that one provider reported them, and it could have left one out.</>} The data job asks a second one the next time it runs. Look again later.</p>
         {notes}
         {limit}
       </Notice>
@@ -228,7 +249,7 @@ function Verdict({ c, d, side, symbol }: { c: TotalCheck; d: Disclosure; side: s
       <ul>
         {c.missing.map((m) => (
           <li key={m.tx + m.amount}>
-            Missing: a payment {d.direction === "in" ? "from" : "to"} <Address a={d.direction === "in" ? m.from : m.to} copy={false} />, <When block={m.block} />, <Tx hash={m.tx} />
+            Missing: a payment {d.direction === "in" ? "from" : "to"} <Address a={d.direction === "in" ? m.from : m.to} copy={false} />, <When block={m.block} />, <Tx hash={m.tx} />{m.reason === "not in the disclosure" ? "" : `: ${m.reason}`}
           </li>
         ))}
         {c.extra.map((x) => (
@@ -261,7 +282,8 @@ function Reader({ d, symbol, decimals }: { d: Disclosure; symbol: string; decima
   );
 }
 
-function Inside({ d, view }: { d: Disclosure; view: View }) {
+/** `known`: how many of these payments the auditor can know some other way. null: not found out yet */
+function Inside({ d, view, known }: { d: Disclosure; view: View; known: number | null }) {
   const w = useCell(wallet);
   const [n, more] = useState(10);
   const included = new Set(d.amounts);
@@ -269,8 +291,8 @@ function Inside({ d, view }: { d: Disclosure; view: View }) {
   if (!inside.length) return null;
   return (
     <section class="part">
-      <h2>The payments in it stay encrypted</h2>
-      <p class="small">The total gives the auditor no access to any of them.{w && low(w.account) === d.auditor && " Try it: Zama's SDK, which runs in this page, looks you up in the chain's access list first, and then refuses."}</p>
+      <h2>{known ? "The payments in it" : "The payments in it stay encrypted"}</h2>
+      <p class="small">{d.total ? "The total gives the auditor no access to any of them." : "The auditor got no total, and no access to any of them from this."}{known === 0 && w && low(w.account) === d.auditor && " Try it: Zama's SDK, which runs in this page, looks you up in the chain's access list first, and then refuses."}</p>
       <ol class="payments">
         {inside.slice(0, n).map((p) => (
           <PaymentRow key={p.id} p={p} view={view} ready={w?.chainId === CHAIN.id} own />

@@ -16,6 +16,7 @@ export function weigh(values: readonly bigint[]): Weight {
   if (!above.length) return { refuse: `Every one of these ${plural(values.length)} is 0, so a total of 0 would show each of them.`, warn: null };
   if (above.length === 1) return { refuse: `Only 1 of these ${plural(values.length)} is above 0, so the total would be that payment. Anybody can send an empty payment to cause this. Choose a longer period.`, warn: null };
   const total = above.reduce((a, b) => a + b, 0n);
+  if (total >= 2n ** 64n) return { refuse: "These payments add up to more than an encrypted number of 64 bits can hold, so the auditor would read a wrong total. Choose a shorter period.", warn: null };
   const largest = above.reduce((a, b) => (a > b ? a : b));
   if (largest * 20n > total * 19n) return { refuse: null, warn: "One payment makes up more than 95% of this total, so the auditor learns that payment almost exactly." };
   if (above.length === values.length && above.every((v) => v === largest)) return { refuse: null, warn: `All ${plural(values.length)} are the same amount, so the total divided by ${values.length} is each of them.` };

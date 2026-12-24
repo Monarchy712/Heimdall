@@ -1,5 +1,6 @@
-import { TOPIC } from "../lib/abi.js";
+import { ACL_ABI, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
+import { multicall } from "../lib/multicall.js";
 import { patient } from "../lib/patient.js";
 import { pool } from "../lib/pool.js";
 import type { Hex, LogFilter } from "../lib/rpc.js";
@@ -92,16 +93,55 @@ export interface Known {
   logs: SlimLog[];
   from: string | null;
 }
+/** Where a check up to the block `last` begins: nothing happened before the access list existed, so nobody has to confirm that. */
+const begin = (last: number) => (last < Number(CHAIN.aclDeployBlock) ? 0 : Number(CHAIN.aclDeployBlock));
 const TRANSFERS = [TOPIC.TRANSFER_V1, TOPIC.TRANSFER_V2];
 /** Every payment of the holder in this token and period, from a provider that did not supply the newest events. */
 export async function confirmPayments(d: Period, k: Known, providers: Provider[]): Promise<Confirmation> {
-  const gaps = gapsIn(k.checked, d.firstBlock, d.lastBlock);
+  const gaps = gapsIn(k.checked, Math.max(d.firstBlock, begin(d.lastBlock)), d.lastBlock);
   if (!gaps.length) return { to: d.lastBlock, whole: true, by: null, differs: [] };
   const me = topic(low(d.holder));
   const mine = k.logs.filter((l) => l[4] === low(d.token) && (TRANSFERS as Hex[]).includes(l[5][0]!) && l[5][d.direction === "in" ? 2 : 1] === me);
   const r = await askSecond({ filter: { address: low(d.token), topics: d.direction === "in" ? [TRANSFERS, null, me] : [TRANSFERS, me] }, gaps, mine, from: k.from, known: knownIn(k.logs, gaps) }, providers);
   const to = !r ? gaps[0]![0] - 1 : r.differs.length ? Math.min(...r.differs.map((x) => x.block)) - 1 : d.lastBlock;
   return { to: Math.max(to, d.firstBlock - 1), whole: !!r && !r.differs.length, by: r?.by ?? null, differs: r?.differs ?? [] };
+}
+const DELEGATIONS = [TOPIC.DELEGATED, TOPIC.REVOKED];
+/**
+ * Who made this auditor its delegate, up to the block `last`. A permission that has ended is in no answer about the chain's
+ * present state, so one provider alone could leave it out, and the auditor would seem never to have read anything (P7-F).
+ */
+export async function confirmDelegations(auditor: Addr, last: number, k: Known, providers: Provider[]): Promise<Pick<Confirmation, "whole" | "differs">> {
+  const gaps = gapsIn(k.checked, begin(last), last);
+  if (!gaps.length) return { whole: true, differs: [] };
+  const me = topic(low(auditor));
+  const acl = low(CHAIN.acl);
+  const mine = k.logs.filter((l) => l[4] === acl && (DELEGATIONS as Hex[]).includes(l[5][0]!) && l[5][2]?.toLowerCase() === me);
+  const r = await askSecond({ filter: { address: acl, topics: [DELEGATIONS, null, me] }, gaps, mine, from: k.from, known: knownIn(k.logs, gaps) }, providers);
+  return { whole: !!r && !r.differs.length, differs: r?.differs ?? [] };
+}
+/**
+ * Can the auditor read each of these amounts, or can everybody? A payment may be left out of a total only then, so the
+ * provider that reported the access must not be the only one who says so (P7-F). Access is for good: a later block is fine.
+ */
+export async function confirmReadable(amounts: Hex[], auditor: Addr, block: number, others: Pick<Provider, "rpc">[]): Promise<boolean> {
+  if (!amounts.length) return true;
+  const views = amounts.flatMap((h) => [
+    { to: low(CHAIN.acl), abi: ACL_ABI, functionName: "persistAllowed", args: [h, auditor] },
+    { to: low(CHAIN.acl), abi: ACL_ABI, functionName: "isAllowedForDecryption", args: [h] },
+  ]);
+  for (const { rpc } of others) {
+    try {
+      const at = BigInt(Math.max(block, Number(await rpc.blockNumber("finalized"))));
+      const answers: unknown[] = [];
+      for (let i = 0; i < views.length; i += 150) answers.push(...(await multicall(rpc, views.slice(i, i + 150), at)));
+      if (answers.some((x) => typeof x !== "boolean")) continue;
+      return amounts.every((_, i) => answers[2 * i] === true || answers[2 * i + 1] === true);
+    } catch {
+      // the next one
+    }
+  }
+  return false;
 }
 /** The access list has events all the time. The first and the last one of each gap, or the last ones before it. */
 export function knownIn(logs: SlimLog[], gaps: Range[]): SlimLog[] {

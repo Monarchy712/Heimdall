@@ -123,11 +123,11 @@ export interface Payment {
   block: number;
   gas: bigint;
 }
-/** Confidential transfers, one transaction each. */
-export async function pay(from: string, token: Address, to: Address, values: bigint[]): Promise<Payment[]> {
-  const e = await encrypt(from, token, values);
-  const out: Payment[] = [];
-  for (const [k, amount] of values.entries()) {
+/** Confidential transfers, one transaction each. `out` holds what was paid, also if one of them fails: a second try goes on after it. */
+export async function pay(from: string, token: Address, to: Address, values: bigint[], out: Payment[] = []): Promise<Payment[]> {
+  const left = values.slice(out.length);
+  const e = await encrypt(from, token, left);
+  for (const [k, amount] of left.entries()) {
     const r = await send(from, token, encodeFunctionData({ abi: TRANSFER, functionName: "confidentialTransfer", args: [to, e.handles[k]!, e.proof] }));
     const [handle] = amountsIn(r, token);
     if (!handle) throw new Error(`no transfer event in ${r.transactionHash}`);

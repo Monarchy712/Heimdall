@@ -9,7 +9,7 @@ import { patient } from "../lib/patient.js";
 import { pool } from "../lib/pool.js";
 import { PUBLIC_RPCS } from "../lib/public-rpcs.js";
 import { makeRpc, type Hex, type Rpc } from "../lib/rpc.js";
-import type { Source } from "../lib/sources.js";
+import { sameProvider, type Source } from "../lib/sources.js";
 import type { SlimLog } from "../lib/windows.js";
 import { aclEvents, streamFrom, tokenStreams } from "./second.js";
 
@@ -52,7 +52,7 @@ async function startsOf(first: Map<Hex, number>, from: number, view: Rpc): Promi
 
 export async function confirmTape(tape: Tape, all: Source[], path = CONFIRMED_FILE): Promise<{ record: Record | null; different: string[] }> {
   const { fromBlock: from, pinned } = tape.manifest;
-  const second = all.find((s) => !builders(tape.manifest).includes(s.name));
+  const second = all.find((s) => !builders(tape.manifest).some((b) => sameProvider(b, s.name)));
   if (!second) throw new Error("no configured provider besides the one that built the history");
   if (low((await second.rpc.getBlockHeader(BigInt(pinned.block))).hash) !== low(pinned.hash)) throw new Error(`${second.name} has another last block`);
   const isAcl = (l: SlimLog) => l[4] === low(CHAIN.acl);

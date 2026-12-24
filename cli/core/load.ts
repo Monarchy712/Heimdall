@@ -1,6 +1,6 @@
 import { isAddress, parseAbi } from "viem";
 import { patient, type Patience } from "../lib/patient.js";
-import { OurWords, plainly } from "../lib/errors.js";
+import { isMissingHistory, isRateLimit, messageOf, OurWords, plainly } from "../lib/errors.js";
 import { addressesIn, readMeta } from "../lib/meta.js";
 import { multicall } from "../lib/multicall.js";
 import { pool } from "../lib/pool.js";
@@ -159,7 +159,7 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
   const to = Math.max(head, from);
   const header = to === from ? then : await ask(() => p.rpc.getBlockHeader(BigInt(to)));
   const behind = Math.round(clock() / 1000 - Number(header.timestamp));
-  if (behind > 600) throw new OurWords(`its newest block is ${Math.round(behind / 60)} minutes old`);
+  if (behind > 600) throw new OurWords(`its newest block is ${Math.round(behind / 60)} minutes old, or the clock of this computer is fast`);
   notFromTheFuture(header.timestamp, clock);
   if (to - from > MAX_GAP) throw new TooOld(`the saved history ends ${to - from} blocks ago`);
 
@@ -191,7 +191,22 @@ export async function loadFresh(s: Saved, p: Provider, clock: () => number = Dat
   const concerns = (l: SlimLog) => l[5][0] === TOPIC.OBSERVER_SET || l[5].slice(1, 3).some((t) => t.toLowerCase() === me);
   const filters: Hex[][] = p.contracts === null ? [[]] : chunks([...new Set([...Object.keys(s.tokens), ...callersIn(news)])] as Hex[], p.contracts);
   const about = (address: Hex[]): LogFilter => ({ ...(address.length ? { address } : {}), topics: [TOKEN_TOPICS] });
-  const tokens = to > from ? await read(ranges(from + 1).flatMap((range) => filters.map((f) => ({ range, filter: about(f) })))) : [];
+  // Anybody can fill a known token's list with events that name nobody. If a provider cannot give all of them, the three
+  // questions that name the holder still work (P7-F). A provider that is only too busy would refuse those as well.
+  const narrow = (address: Hex[]): LogFilter[] => {
+    const where = address.length ? { address } : {};
+    const others = TOKEN_TOPICS.filter((t) => t !== TOPIC.OBSERVER_SET);
+    return [{ ...where, topics: [others, me] }, { ...where, topics: [others, null, me] }, { ...where, topics: [TOPIC.OBSERVER_SET] }];
+  };
+  const ofTokens = async (range: readonly [number, number], f: Hex[]) => {
+    try {
+      return await read([{ range, filter: about(f) }]);
+    } catch (e) {
+      if (isRateLimit(messageOf(e)) || isMissingHistory(messageOf(e))) throw e;
+      return read(narrow(f).map((filter) => ({ range, filter })));
+    }
+  };
+  const tokens = to > from ? (await pool(ranges(from + 1).flatMap((range) => filters.map((f) => [range, f] as const)), p.lanes, ([range, f]) => ofTokens(range, f))).flat() : [];
   const logs = mergeLogs(news, tokens.filter(concerns));
 
   // Is a value that is new to the holder new at all? (P5-A2)
@@ -301,7 +316,8 @@ export interface View extends Result {
   phase: "saved" | "current" | "stale";
   fresh: Fresh | null;
   own: Own | null;
-  stale: { text: string; failed: { provider: string; why: string }[] } | null;
+  /** `old`: the saved history that this page has is too old, and the site may have a newer one */
+  stale: { text: string; failed: { provider: string; why: string }[]; old?: true } | null;
   check: Check | null;
   /** providers that failed on the way to a result, also when another one worked */
   failed: { provider: string; for: string; why: string }[];
@@ -331,7 +347,8 @@ export const covers = (v: View, block: number) => Math.max(v.asOf.block, v.own?.
 /** Read the new events with the first provider that can. */
 export async function refresh(v: View, providers: { events: Provider[] }, clock?: () => number, onProgress?: (done: number, of: number) => void): Promise<View> {
   const failed: { provider: string; why: string }[] = [];
-  let old = false;
+  let old: true | undefined;
+  // One provider alone can name a block that does not exist yet, so the others are asked too: it costs them two questions.
   for (const p of providers.events) {
     try {
       const fresh = await loadFresh(v.saved, p, clock, onProgress, p === providers.events.at(-1));
@@ -339,11 +356,10 @@ export async function refresh(v: View, providers: { events: Provider[] }, clock?
     } catch (e) {
       if (e instanceof TooOld) old = true;
       failed.push({ provider: p.name, why: plainly(e) });
-      if (old) break;
     }
   }
   const text = old ? "The saved history is more than a day old, so newer changes are missing." : "No provider could supply the newest events, so changes after the saved history are missing.";
-  return { ...v, ...result(v.saved, null), fresh: null, check: null, phase: "stale", stale: { text, failed }, failed: failed.map((f) => ({ ...f, for: "new events" })) };
+  return { ...v, ...result(v.saved, null), fresh: null, check: null, phase: "stale", stale: { text, failed, ...(old ? { old } : {}) }, failed: failed.map((f) => ({ ...f, for: "new events" })) };
 }
 
 const DECIMALS = parseAbi(["function decimals() view returns (uint8)"]);

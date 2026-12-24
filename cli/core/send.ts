@@ -1,6 +1,6 @@
 import { CHAIN } from "../lib/chains.js";
 import { OurWords, plainly } from "../lib/errors.js";
-import type { Followed, Hex, Rpc } from "../lib/rpc.js";
+import type { Followed, Hex, RawLog, Rpc } from "../lib/rpc.js";
 import { slim, type SlimLog } from "../lib/slim.js";
 import { confirmEnded, knownChange, lookNow, type Ask, type Confirmation } from "./ask.js";
 import type { Call, Scope } from "./calls.js";
@@ -41,7 +41,8 @@ export type Step =
   | { step: "checking" }
   | { step: "refused"; because: "chain" | "account" | "other"; why: string }
   | { step: "asking the wallet" }
-  | { step: "rejected"; why: string }
+  /** `unsure`: the wallet gave an error of its own, and some wallets do that after they have sent */
+  | { step: "rejected"; why: string; unsure?: true }
   | { step: "waiting"; tx: Hex; slow: boolean }
   /** its number was used by another transaction: sped up, or cancelled, in the wallet. Only the chain knows which */
   | { step: "replaced"; tx: Hex; since?: number }
@@ -99,6 +100,8 @@ export async function twoAgree<T extends string | number>(sources: Source[], f: 
   }
 }
 
+/** The person said no, another request is still open, or the site may not use the account (EIP-1193, EIP-1474): only then is it sure. */
+const NOT_SENT = new Set<number | null>([4001, 4100, -32002]);
 const because = (n: Pick<Now, "chainId" | "signer">, holder: Addr) => (n.chainId !== CHAIN.id ? "chain" : low(n.signer) !== low(holder) ? "account" : "other");
 
 /**
@@ -129,8 +132,10 @@ export async function send(call: Call, holder: Addr, t: Tools, refuse: (rpc: Rpc
   try {
     tx = await t.signer.send({ from: low(holder), to: call.to, data: call.data });
   } catch (e) {
-    return end({ step: "rejected", why: t.problem(e).text });
+    const { code, text } = t.problem(e);
+    return end({ step: "rejected", why: text, ...(NOT_SENT.has(code) ? {} : { unsure: true }) });
   }
+  if (!/^0x[0-9a-f]{64}$/i.test(tx)) return end({ step: "rejected", why: "Your wallet gave no transaction number.", unsure: true });
   const pending: Pending = { holder: low(holder), tx, nonce, at: (t.now ?? Date.now)(), call, ...note, ...(since === undefined ? {} : { since }) };
   t.keep(pending);
   return follow(pending, t, on);
@@ -160,6 +165,8 @@ async function find(read: Source[], tx: Hex): Promise<{ f: Followed; rpc: Rpc; n
 /** "Replaced" is no answer yet: the chain still has to say what the other transaction did. Until then nobody knows. */
 export const undecided = (on: (s: Step) => void) => (s: Step) => on(s.step === "replaced" ? { step: "waiting", tx: s.tx, slow: true } : s);
 
+/** Only the events of this transaction: one with another block could push a confirmed event out of the history (ADR-023, 1). */
+const ofThis = (logs: RawLog[], tx: Hex, block: number) => logs.filter((l) => Number(l.blockNumber) === block && low(l.transactionHash) === low(tx));
 const SLOW = 30_000;
 /** A transaction that no provider has seen for this long was dropped. */
 const LOST = 120_000;
@@ -183,9 +190,18 @@ export async function follow(p: Pending, t: Omit<Tools, "signer" | "problem">, o
         const { ok, block, logs } = f.receipt;
         t.used?.set(p.holder, Math.max(nonce + 1, t.used.get(p.holder) ?? 0));
         if (!ok) return end({ step: "reverted", tx: p.tx, block });
-        const header = await firstAnswer(t.read, (rpc) => rpc.getBlockHeader(BigInt(block)));
+        // This time decides which permissions are over. One provider could name a much later one, and hide those that are
+        // not, so the earliest of all answers counts. An earlier time than the page's own changes nothing (P7-F).
+        // A slow provider is not waited for: two seconds after the first answer are enough.
+        const seconds = Math.max(0, (now() - p.at) / 1000);
+        const times: number[] = [];
+        let first = () => {};
+        const one = new Promise<void>((r) => (first = r));
+        const all = t.read.map((s) => s.rpc.getBlockHeader(BigInt(block)).then((h) => (times.push(Number(h.timestamp)), first()), () => {}));
+        await Promise.race([Promise.all(all), one.then(() => sleep(2_000))]);
+        if (!times.length) throw new Error("no provider knows this block yet");
         if (!p.ask) t.keep(null); // a fix is over only after somebody independent says so
-        const s: Step = { step: "in a block", tx: p.tx, block, timestamp: Number(header.timestamp), logs: logs.map(slim), seconds: Math.max(0, (now() - p.at) / 1000), from: name };
+        const s: Step = { step: "in a block", tx: p.tx, block, timestamp: Math.min(...times), logs: ofThis(logs, p.tx, block).map(slim), seconds, from: name };
         on(s);
         return s;
       }

@@ -44,7 +44,9 @@ function sdkFor(w: Wallet, anyway: boolean) {
   let s = made.get(key);
   if (!s) {
     s = (async () => {
-      const [{ ZamaSDK }, { createConfig }, { web }, { bscTestnet }] = await Promise.all([import("@zama-fhe/sdk"), import("@zama-fhe/sdk/viem"), import("@zama-fhe/sdk/web"), import("@zama-fhe/sdk/chains")]);
+      const [{ ZamaSDK }, { createConfig }, { web }, { bscTestnet }] = await Promise.all([import("@zama-fhe/sdk"), import("@zama-fhe/sdk/viem"), import("@zama-fhe/sdk/web"), import("@zama-fhe/sdk/chains")]).catch(() => {
+        throw Object.assign(new Error("the page was updated"), { name: "PageUpdated" });
+      });
       // The SDK reads the access list itself, from one node: take the first that answers now.
       let network: string | null = null;
       for (const p of PROVIDERS.views) {

@@ -68,6 +68,8 @@ export async function update(): Promise<void> {
   const put = (t: Partial<Treasury>) => void (mine === run && treasury.set({ ...treasury.value, ...t }));
   put({ busy: true });
   let next = await refresh(view, PROVIDERS, undefined, (done, of) => put({ progress: { done, of } }));
+  // The site has a new history several times a day. A tab that is open since yesterday has to load it (P7-F).
+  if (next.stale?.old && mine === run) return open(view.map.holder, true);
   put({ view: next, progress: null });
   if (next.phase === "current") next = await recheck(next, PROVIDERS.views);
   put({ view: next, busy: false });

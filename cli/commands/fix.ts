@@ -7,9 +7,9 @@ import { builders, readTape } from "../core/tape.js";
 import { CHAIN } from "../lib/chains.js";
 import { UsageError } from "../lib/env.js";
 import * as live from "../lib/live.js";
-import { log } from "../lib/log.js";
+import { errorMessage, log } from "../lib/log.js";
 import type { Hex } from "../lib/rpc.js";
-import { publicSources, type Source } from "../lib/sources.js";
+import { publicSources, sameProvider, type Source } from "../lib/sources.js";
 import { VERSION } from "../version.js";
 import { history, type History } from "./disclosure.js";
 import { requireAddress } from "./scan.js";
@@ -43,7 +43,7 @@ export interface ApplyReport {
   /** from sending to the receipt, and to the independent answer */
   seconds: { receipt: number; confirmed: number };
   confirmation: Confirmation;
-  /** from a new scan that includes the fix; null when it was not confirmed */
+  /** from a new scan that includes the fix; null when it was not confirmed, or when no provider answered */
   after: { block: number; still: string[] } | null;
   conclusion: string;
 }
@@ -69,20 +69,28 @@ export async function apply(address: string, id: string, as: string, all: Source
   onReceipt?.(since);
   log("fix.sent", { tx: r.transactionHash, block: String(r.blockNumber) });
   const block = Number(r.blockNumber);
-  const confirmation = await confirmEnded(f!.ask[0]!, [...publicSources(), ...all], [...builders(readTape().manifest), h.source.name], block);
+  const [others, told] = [[...publicSources(), ...all], [...builders(readTape().manifest), h.source.name]];
+  const confirmation = await confirmEnded(f!.ask[0]!, others.filter((s) => !told.some((x) => sameProvider(x, s.name))), told, block);
   const report = { tool: `heimdall-fhe ${VERSION}`, holder, finding: f!, tx: r.transactionHash, block, gas: r.gasUsed, seconds: { receipt, confirmed: since() }, confirmation };
   if (confirmation.ended === false) throw new Error(`${confirmation.by} says at block ${confirmation.block} that the permission is still there, although ${r.transactionHash} was accepted`);
   if (!confirmation.by) return { ...report, result: "NOT CONFIRMED", after: null, conclusion: `NOT CONFIRMED: the transaction is in block ${block}, but no provider other than the one that built the history answered. Run the scan again later.` };
 
-  // What the account can still do comes from a new scan that includes the fix, not from a prediction.
-  let now = await history(all);
-  for (let i = 0; now.block < block && i < 20; i++) {
-    await live.sleep(1_000);
-    now = await history(all);
-  }
-  if (now.block < block) throw new Error(`block ${block} is not final after 20 s`);
+  // What the account can still do comes from a new scan that includes the fix, not from a prediction. If no provider answers
+  // now, the permission is still over, and the report has to say so (P7-F).
+  const read = async () => {
+    let now = await history(all);
+    for (let i = 0; now.block < block && i < 20; i++) {
+      await live.sleep(1_000);
+      now = await history(all);
+    }
+    if (now.block < block) throw new Error(`block ${block} is not final after 20 s`);
+    return now;
+  };
+  const now = await read().catch((e: unknown) => void log("fix.noNewReading", { reason: errorMessage(e).slice(0, 200) }));
+  const ended = `Ended in block ${block}. Confirmed by ${confirmation.by}, which did not build the history.`;
+  if (!now) return { ...report, result: "ENDED", after: null, conclusion: `${ended} The new reading failed, so what the account can still do is not known. Run the scan again later.` };
   const e = exposure(now.state, address, now.timestamp, now.meta);
   if (fixPlan(e).findings.some((x) => x.id === id)) throw new Error("the new scan still has this finding, although the chain says that the permission is over");
   const { still, text } = afterText(f!, e);
-  return { ...report, result: "ENDED", after: { block: now.block, still }, conclusion: `Ended in block ${block}. Confirmed by ${confirmation.by}, which did not build the history. ${text}` };
+  return { ...report, result: "ENDED", after: { block: now.block, still }, conclusion: `${ended} ${text}` };
 }

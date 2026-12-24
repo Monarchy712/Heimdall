@@ -1,13 +1,13 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { Scope } from "../../../cli/core/calls.js";
 import { blocksAt, choose, disclosuresIn, hasTotal, MOVABLE, PAID_ON, usedFor, type Choice, type Wanted } from "../../../cli/core/choose.js";
 import { confirmPayments, type Confirmation } from "../../../cli/core/confirm.js";
-import { expiriesToDate, labelProblem, tokenDoubt } from "../../../cli/core/disclosure.js";
+import { expiriesToDate, labelProblem, MINTS, sharedWith, toItself, tokenDoubt } from "../../../cli/core/disclosure.js";
 import { low, type Addr } from "../../../cli/core/events.js";
 import { KEEP_EXPOSED } from "../../../cli/core/fix.js";
 import { parseAddress, type View } from "../../../cli/core/load.js";
 import { paymentsOf } from "../../../cli/core/payments.js";
-import { knownFrom, listedIn, MAX_PAYMENTS } from "../../../cli/core/total.js";
+import { confirmNewest, knownFrom, listedIn, MAX_PAYMENTS } from "../../../cli/core/total.js";
 import { weigh, type Weight } from "../../../cli/core/weigh.js";
 import { CHAIN } from "../../../cli/lib/chains.js";
 import { OurWords, plainly } from "../../../cli/lib/errors.js";
@@ -39,6 +39,10 @@ interface Preview {
   choice: Choice;
   /** did two providers report the same payments (P6-A2)? */
   confirmed: Confirmation;
+  /** and the same delegations to this auditor (P7-F)? */
+  permissions: Pick<Confirmation, "whole" | "differs">;
+  /** the history that it was made from */
+  of: View["state"];
 }
 
 /** Nothing that matters here happened before the access list existed. */
@@ -73,19 +77,29 @@ export function Disclose({ view }: { view: View }) {
     if (first) void timeOf(first).then((t) => set((f) => (f.from ? f : { ...f, from: day(t) })), () => {});
   }, [first]);
 
-  const change = (x: Partial<Form>) => (set({ ...form, ...x }), show({ busy: false, error: null, preview: null }));
+  // A token that is only in the newest events gets into the list after the form was made.
+  useEffect(() => void (!form.token && tokens[0] && set((f) => ({ ...f, token: tokens[0]! }))), [tokens[0]]);
+
+  // Each change of the form makes every check that is still running worthless: its answer is about something else (P7-F).
+  const turn = useRef(0);
+  const change = (x: Partial<Form>) => (turn.current++, set({ ...form, ...x }), show({ busy: false, error: null, preview: null }));
   const symbolOf = (t: string) => view.meta.tokens[t as Addr]?.symbol || t;
   const all = list.list ? disclosuresIn(list.list.logs) : [];
   const own = all.filter((d) => d.holder === holder).reverse();
 
-  const pick = async (from: number, last: number, auditor: Addr) => {
+  const pick = async (from: number, last: number, auditor: Addr, mine = ++turn.current) => {
     const wanted: Wanted = { holder, auditor, token: form.token as Addr, direction: form.direction, from, to: last };
-    const over = await blocksAt(expiriesToDate(view.state, { auditor }, view.asOf.timestamp), timeOf, firstBlock(view), view.asOf.block, 15);
-    const confirmed = await confirmPayments({ ...wanted, firstBlock: from, lastBlock: last }, knownFrom(view), SECOND);
-    show({ busy: false, error: null, preview: { wanted, confirmed, choice: choose(view.state, wanted, view.asOf.timestamp, view.meta, usedFor(all, holder, auditor), over) } });
+    const [over, confirmed, permissions] = await Promise.all([
+      blocksAt(expiriesToDate(view.state, { holder, auditor }, view.asOf.timestamp), timeOf, firstBlock(view), view.asOf.block, 15),
+      confirmPayments({ ...wanted, firstBlock: from, lastBlock: last }, knownFrom(view), SECOND),
+      confirmNewest(auditor, view, SECOND),
+    ]);
+    if (mine !== turn.current) return;
+    show({ busy: false, error: null, preview: { of: view.state, wanted, confirmed, permissions, choice: choose(view.state, wanted, view.asOf.timestamp, view.meta, usedFor(all, holder, auditor), over) } });
   };
   const check = async (e: Event) => {
     e.preventDefault();
+    const mine = ++turn.current;
     show({ busy: true, error: null, preview: null });
     try {
       const auditor = parseAddress(form.auditor);
@@ -93,9 +107,9 @@ export function Disclose({ view }: { view: View }) {
       const wrong = labelProblem(form.label);
       if (wrong) throw new OurWords(wrong);
       const [from, last] = await blocksOf(form, view);
-      await pick(from, last, auditor);
+      if (mine === turn.current) await pick(from, last, auditor, mine);
     } catch (x) {
-      show({ busy: false, preview: null, error: x instanceof OurWords ? x.message : `The check did not finish: ${plainly(x)}. Try again.` });
+      if (mine === turn.current) show({ busy: false, preview: null, error: x instanceof OurWords ? x.message : `The check did not finish: ${plainly(x)}. Try again.` });
     }
   };
 
@@ -103,11 +117,14 @@ export function Disclose({ view }: { view: View }) {
     return (
       <main id="main">
         <h1>Nothing to disclose yet</h1>
-        <p class="lead">A total adds up payments, and this address has none.</p>
+        <p class="lead">A total adds up payments, and this address has none{view.phase === "current" ? "" : " in the saved history"}.</p>
         <Status view={view} />
       </main>
     );
-  const p = look.preview;
+  // What was checked is worth something only for the events it was checked with. A done total needs no button any more.
+  const old = !!look.preview && (look.preview.of !== view.state || view.phase !== "current");
+  const done = mine?.step.part === "done" && look.preview?.wanted.auditor === low(mine.scope.auditor) && look.preview.wanted.from === mine.scope.from && look.preview.wanted.to === mine.scope.to;
+  const p = old || done ? null : look.preview;
   return (
     <main id="main">
       <h1>Show an auditor the total, and none of the payments</h1>
@@ -158,6 +175,7 @@ export function Disclose({ view }: { view: View }) {
               {look.busy ? "Checking…" : "Check this period"}
             </button>
             {view.phase === "stale" && <p class="small">This needs the newest events, and they are missing right now.</p>}
+            {old && !done && view.phase === "current" && <p class="small">This page has read newer events since your last check. Check the period again.</p>}
           </div>
           {(look.error || list.error) && (
             <p class="error full" role="alert">
@@ -166,7 +184,7 @@ export function Disclose({ view }: { view: View }) {
           )}
         </form>
       )}
-      {p && !(mine && busy) && <PreviewPart p={p} view={view} label={form.label} current={!!list.list?.current} again={hasTotal(all, holder, p.wanted.auditor)} blocked={busy || running(other)} onSince={(from) => pick(from, p.wanted.to, p.wanted.auditor)} />}
+      {p && !(mine && busy) && <PreviewPart p={p} view={view} label={form.label} current={!!list.list?.current} shared={sharedWith(all, { holder, auditor: p.wanted.auditor, amounts: p.choice.amounts })} again={hasTotal(all, holder, p.wanted.auditor)} blocked={busy || running(other)} onSince={(from) => pick(from, p.wanted.to, p.wanted.auditor)} />}
       {own.length > 0 && (
         <section class="group">
           <header>
@@ -186,8 +204,12 @@ export function Disclose({ view }: { view: View }) {
   );
 }
 
-function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: Preview; view: View; label: string; current: boolean; again: boolean; blocked: boolean; onSince: (from: number) => void }) {
-  const { choice: c, wanted: w, confirmed } = p;
+function PreviewPart({ p, view, label, current, shared, again, blocked, onSince }: { p: Preview; view: View; label: string; current: boolean; shared: string | null; again: boolean; blocked: boolean; onSince: (from: number) => void }) {
+  const { choice: c, wanted: w } = p;
+  // Payments and permissions: what two providers do not agree on stops a total, whatever it is.
+  const { confirmed } = p;
+  const differs = [...confirmed.differs, ...p.permissions.differs];
+  const self = toItself(c.payments);
   const doubt = tokenDoubt(w.token, listedIn(view, w.token));
   const n = c.amounts.length;
   const symbol = view.meta.tokens[w.token]?.symbol || w.token;
@@ -211,7 +233,7 @@ function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: 
             </button>
           </>
         ) : (
-          MOVABLE.includes(c.problem.code) && <p>Fewer than 2 other payments are left in this period, so there is no smaller one to offer.</p>
+          MOVABLE.includes(c.problem.code) && <p>There is no smaller period with 2 payments that ends on this day. Choose an earlier last day.</p>
         )}
       </Notice>
     );
@@ -239,7 +261,9 @@ function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: 
       </dl>
       <ul class="small">
         <li>The auditor cannot read any of the {n} payments. It can see who paid, and when, like everyone.</li>
-        {c.mintsAndBurns > 0 && <li>{plural(c.mintsAndBurns, "mint or burn", "mints and burns")} in this period {c.mintsAndBurns === 1 ? "is" : "are"} left out: they are not payments.</li>}
+        {c.mintsAndBurns > 0 && <li>{plural(c.mintsAndBurns, "mint or burn", "mints and burns")} in this period {c.mintsAndBurns === 1 ? "is" : "are"} left out. {MINTS}</li>}
+        {self && <li>{self}</li>}
+        {!p.permissions.whole && !differs.length && <li>Only one provider reported the newest permissions of this auditor.</li>}
         {c.apart.length > 0 && <li>{plural(c.apart.length, "payment")} in this period {c.apart.length === 1 ? "is" : "are"} left out, because the auditor can read {c.apart.length === 1 ? "it" : "them"} already. The auditor's page says so.</li>}
         <li>Whoever knows all of these payments but one can work out that one. The more payments, the safer.</li>
         {c.knows.elsewhere.map((t) => (
@@ -247,6 +271,11 @@ function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: 
         ))}
         <li>Once it is sent, nobody can take the total back.</li>
       </ul>
+      {shared && (
+        <Notice kind="warn" title="The other side gave this auditor a total too">
+          <p>{shared}</p>
+        </Notice>
+      )}
       {again && (
         <Notice kind="info">
           <p>{PAID_ON}</p>
@@ -260,14 +289,14 @@ function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: 
       {!confirmed.whole && !confirmed.differs.length && (
         <Notice kind="warn" title="Only one provider reported your newest payments">
           <p>
-            Two providers confirmed your payments up to block {confirmed.to.toLocaleString("en-US")}. If the one that we asked for the time after that left a payment out, the total would be wrong, and nobody could take it back. To be safe, wait about an hour, or choose an earlier last day.
+            {confirmed.to < w.from ? "No second provider has confirmed the payments of this period yet. If the one that we asked left a payment out," : `Two providers confirmed your payments up to block ${confirmed.to.toLocaleString("en-US")}. If the one that we asked for the time after that left a payment out,`} the total would be wrong, and nobody could take it back. To be safe, wait a few hours, or choose an earlier last day.
           </p>
         </Notice>
       )}
-      {confirmed.differs.length ? (
-        <Notice kind="bad" title="The providers disagree about your payments" live>
+      {differs.length ? (
+        <Notice kind="bad" title={`The providers disagree about ${confirmed.differs.length ? "your payments" : "the permissions of this auditor"}`} live>
           <p>
-            {nameOf(confirmed.differs[0]!.only)} returned a payment in block {confirmed.differs[0]!.block.toLocaleString("en-US")} that {nameOf(confirmed.differs[0]!.not)} did not return, or not the same: <Tx hash={confirmed.differs[0]!.tx} />. Until they agree, a total could be wrong, so nothing is sent.
+            {nameOf(differs[0]!.only)} returned {confirmed.differs.length ? "a payment" : "a permission"} in block {differs[0]!.block.toLocaleString("en-US")} that {nameOf(differs[0]!.not)} did not return, or not the same: <Tx hash={differs[0]!.tx} />. Until they agree, a total could be wrong, so nothing is sent.
           </p>
         </Notice>
       ) : n > MAX_PAYMENTS ? (
@@ -286,7 +315,7 @@ function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: 
         <p class="none">Another transaction is on its way. Wait for it first.</p>
       ) : (
         <NeedWallet holder={w.holder}>
-          <Send key={c.amounts.join()} amounts={c.amounts} token={w.token} onSend={() => startDisclosure(w.holder, scope, c.amounts)} />
+          <Send key={`${w.auditor} ${label} ${c.amounts.join()}`} amounts={c.amounts} token={w.token} onSend={() => startDisclosure(w.holder, scope, c.amounts)} />
         </NeedWallet>
       )}
     </section>
@@ -296,9 +325,14 @@ function PreviewPart({ p, view, label, current, again, blocked, onSince }: { p: 
 /** The button, after one look at the amounts that only the holder can take (P6-C1). The amounts stay in this function. */
 function Send({ amounts, token, onSend }: { amounts: Hex[]; token: string; onSend: () => void }) {
   const [s, set] = useState<{ step: "start" | "reading" } | { step: "weighed"; weight: Weight } | { step: "not read"; text: string }>({ step: "start" });
+  // The person can change the form while the wallet reads. Then this total is not the one on screen any more, and a total
+  // for the wrong auditor cannot be taken back (P7-F).
+  const here = useRef(true);
+  useEffect(() => () => void (here.current = false), []);
   const go = async () => {
     set({ step: "reading" });
     const r = await readTogether(amounts, token);
+    if (!here.current) return;
     if (!Array.isArray(r)) return set({ step: "not read", text: r.text });
     const weight = weigh(r);
     set({ step: "weighed", weight });
@@ -379,7 +413,7 @@ function Sending({ j, reloaded }: { j: Job; reloaded: boolean }) {
         {s.part === 1 && s.of === 2 ? "let the contract use these payments" : "make the total"}
       </h2>
       <p class="small">{s.part === 1 && s.of === 2 ? "This access is permanent. The contract has no way to pass it on. But never make anyone your delegate for this contract: a delegate could read all of these payments." : `The total goes to ${j.scope.auditor}, and to you.`}</p>
-      <Outcome s={s.step} what="Nothing was disclosed." />
+      <Outcome s={s.step} what="Nothing was disclosed." {...(s.part === 2 ? { done: "Part 1 is done and stays: the contract may use these payments for good. Never make anyone your delegate for it. If you try again, one confirmation is left." } : {})} />
     </section>
   );
 }

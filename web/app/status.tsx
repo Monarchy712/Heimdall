@@ -5,13 +5,14 @@ import { nameOf, to } from "./site.js";
 import { treasury, update, useCell } from "./store.js";
 
 /** One line about how fresh the result is, and a clear warning whenever it is not. Never the word PASS (ADR-010). */
-export function Status({ view }: { view: View }) {
+export function Status({ view, also }: { view: View; also?: () => unknown }) {
   const { progress, busy } = useCell(treasury);
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 20_000);
     return () => clearInterval(t);
   }, []);
+  const again = () => (also?.(), void update());
   const saved = view.saved.index.asOf;
   const more = <a href={to.data(view.map.holder)}>About this data</a>;
   if (view.phase === "saved" || (busy && view.phase === "stale"))
@@ -29,7 +30,7 @@ export function Status({ view }: { view: View }) {
         <p>
           {view.stale!.failed.map((f) => `${nameOf(f.provider)}: ${f.why}.`).join(" ")} {more}
         </p>
-        <button type="button" onClick={update}>
+        <button type="button" onClick={again}>
           Try again
         </button>
       </Notice>
@@ -39,15 +40,17 @@ export function Status({ view }: { view: View }) {
   const silent = c ? Object.values(c.findings).filter((x) => x === null).length : 0;
   const missing = c ? c.balances.filter((b) => b.same === false) : [];
   const n = view.plan.findings.length;
+  // The page's own transaction is on screen before the check knows about it.
+  const later = c ? view.plan.findings.filter((f) => !(f.id in c.findings)).length : 0;
   return (
     <>
       <div class="status">
         <p>
           Up to block {view.asOf.block.toLocaleString("en-US")}, {ago(view.asOf.timestamp)}{view.own && view.own.block > view.asOf.block ? `, and your own transaction in block ${view.own.block.toLocaleString("en-US")}` : ""}.{" "}
-          {c ? (n === 0 ? "There was no finding to confirm." : doubts + silent === 0 ? `${nameOf(c.by)} confirms ${n === 1 ? "the 1 finding" : `all ${n} findings`}.` : "") : busy ? "Asking another provider about each finding…" : "No other provider could check the findings."}{" "}
+          {c ? (n === 0 ? "There was no finding to confirm." : later ? `${nameOf(c.by)} was not asked yet about ${plural(later, "finding")}.` : doubts + silent === 0 ? `${nameOf(c.by)} confirms ${n === 1 ? "the 1 finding" : `all ${n} findings`}.` : "") : busy ? "Asking another provider about each finding…" : "No other provider could check the findings."}{" "}
           {view.fresh && view.fresh.block > saved.block ? `Events since block ${saved.block.toLocaleString("en-US")} come from ${nameOf(view.fresh.by)} alone.` : ""} {more}
         </p>
-        <button type="button" class="quiet" onClick={update} disabled={busy}>
+        <button type="button" class="quiet" onClick={again} disabled={busy}>
           {busy ? "Checking…" : "Check again"}
         </button>
       </div>

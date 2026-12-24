@@ -63,7 +63,7 @@ describe("finding a total from a link (P5-E4)", () => {
     expect(usedFor(disclosuresIn(logs), holder, A("other")).size).toBe(0);
   });
 
-  const view = (over: Partial<View> = {}) => ({ phase: "current", state: reduce(world().events), meta: meta(["T"]), asOf: { block: 1_020, timestamp: timeOf(1_020) }, fresh: { by: "events", logs: [] }, saved: { file: null, index: { builtFrom: ["builder"], anchor: [], checked: [{ from: 0, to: 1_020 }] } }, ...over }) as unknown as View;
+  const view = (over: Partial<View> = {}) => ({ phase: "current", state: reduce(world().events), meta: meta(["T"]), asOf: { block: 1_020, timestamp: timeOf(1_020) }, fresh: { by: "events", logs: [] }, saved: { file: null, index: { asOf: { block: 1_020 }, builtFrom: ["builder"], anchor: [], checked: [{ from: 0, to: 1_020 }] } }, ...over }) as unknown as View;
   const says = (name: string, o: { code?: Hex; total?: Hex } = {}) => ({
     ...node(name, new World(), 1_020),
     rpc: { ...node(name, new World(), 1_020).rpc, getCode: async () => o.code ?? "0x6001", call: async () => t2([true, encodeFunctionResult({ abi: DISCLOSURE_ABI, functionName: "disclosures", result: [getAddress(holder), 3n, true, false, getAddress(A("auditor")), getAddress(A("T")), o.total ?? H("total")] } as never)]) } as Rpc,
@@ -234,7 +234,7 @@ describe("making a total from a wallet (P5-E3)", () => {
           if (o.reject === sent.length + 1) throw Object.assign(new Error("no"), { code: 4001 });
           const hash: Hex = `0x${String(sent.length + 1).padStart(64, "0")}`;
           sent.push(hash);
-          const logs = x.to === DISCLOSE_WITH ? disclosureLogs({ block: 1_990, amounts: three, from: 1_001, to: 1_003 }).map(raw) : [];
+          const logs = x.to === DISCLOSE_WITH ? disclosureLogs({ block: 1_990, amounts: three, from: 1_001, to: 1_003 }).map(raw).map((l) => ({ ...l, transactionHash: hash })) : [];
           mined.set(hash, { seen: true, receipt: { ok: true, block: 1_990, from: holder, to: x.to, logs } });
           return hash;
         },

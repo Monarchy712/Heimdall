@@ -39,7 +39,7 @@ function logs(amounts: Hex[][], o: { direction?: 0 | 1; from?: number; to?: numb
     ...(o.closed === false || o.cancelled ? [] : [at(9, topics("Closed"), t(["bytes32", "uint256"], [H("total"), BigInt(amounts.flat().length)]))]),
   ];
 }
-const sure: Sure = { payments: { to: 9_999, whole: true, by: "second", differs: [] }, total: { whole: true, differs: [] }, listed: true };
+const sure: Sure = { payments: { to: 9_999, whole: true, by: "second", differs: [] }, total: { whole: true, differs: [] }, listed: true, apart: true };
 const check = (amounts: Hex[][], o: Parameters<typeof logs>[1] = {}, w = base()) => {
   const d = readDisclosure(logs(amounts, o), SD, 7n)!;
   const last = w.block;
@@ -62,10 +62,11 @@ describe("disclosure check", () => {
     expect(r.conclusion).toContain("This cannot show whether the holder has other wallets.");
   });
 
-  it("lists mints and burns apart, whether they are in the total or not", () => {
+  it("lists mints and burns apart, and a total that holds one is not complete: the holder can make them itself (P7-F)", () => {
     expect(check(all).mintsAndBurns).toEqual([expect.objectContaining({ amount: H("mint"), included: false })]);
     const r = check([...all, [H("mint")]]);
-    expect(r.result).toBe("COMPLETE");
+    expect(r.result).toBe("NOT COMPLETE");
+    expect(r.extra).toEqual([{ amount: H("mint"), reason: expect.stringMatching(/not a payment/) }]);
     expect(r.mintsAndBurns).toEqual([expect.objectContaining({ amount: H("mint"), included: true })]);
     expect(r.conclusion).toContain("1 mint or burn in the period, listed separately (1 in the total).");
   });
@@ -96,8 +97,8 @@ describe("disclosure check", () => {
     ["out", "a payment in the other direction (out)"],
     ["strangers", "a payment between other accounts"],
     ["holder:p1", "a balance, not a payment"],
-    ["otherToken", "not the amount of any T transfer"],
-    ["copiedTotal", "not the amount of any T transfer"],
+    ["otherToken", "not the amount of any T transfer of this holder"],
+    ["copiedTotal", "not the amount of any T transfer of this holder"],
   ])("names an amount that should not be there: %s", (name, reason) => {
     const r = check([...all, [H(name)]]);
     expect(r.result).toBe("NOT COMPLETE");

@@ -60,15 +60,19 @@ async function use(f: Found, accounts: unknown): Promise<void> {
   if (!account) return disconnect();
   const chainId = Number(await f.provider.request({ method: "eth_chainId" }));
   stop();
-  const accountsChanged = (a: Hex[]) => (a[0] ? wallet.set({ ...wallet.value!, account: a[0] }) : disconnect());
-  const chainChanged = (c: Hex) => wallet.set({ ...wallet.value!, chainId: Number(c) });
+  // Not every wallet can take its listeners away. After "Disconnect" they must not change anything any more.
+  let on = true;
+  const accountsChanged = (a: Hex[]) => void (on && (a[0] ? wallet.set({ ...wallet.value!, account: a[0] }) : disconnect()));
+  const chainChanged = (c: Hex) => void (on && wallet.set({ ...wallet.value!, chainId: Number(c) }));
+  const gone = () => void (on && disconnect());
   f.provider.on?.("accountsChanged", accountsChanged as never);
   f.provider.on?.("chainChanged", chainChanged as never);
-  f.provider.on?.("disconnect", disconnect as never);
+  f.provider.on?.("disconnect", gone as never);
   stop = () => {
+    on = false;
     f.provider.removeListener?.("accountsChanged", accountsChanged as never);
     f.provider.removeListener?.("chainChanged", chainChanged as never);
-    f.provider.removeListener?.("disconnect", disconnect as never);
+    f.provider.removeListener?.("disconnect", gone as never);
   };
   try {
     sessionStorage.setItem(KEY, f.rdns);

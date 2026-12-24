@@ -42,6 +42,7 @@ export function notRead(e: unknown): NotRead {
   if (is("SigningRejectedError") || /user rejected|user denied/i.test(text)) return { by: "your wallet", title: "Nothing was read", text: "You rejected the signature in your wallet." };
   if (is("DelegationNotPropagatedError")) return { by: null, title: "Not readable yet", text: "Zama's network did not accept the request. A new permission can take a minute to arrive there. Nobody refused for good. Try again in a moment." };
   if (is("WalletAccountChangedError", "WalletNotConnectedError", "WalletAccountNotReadyError", "ChainMismatchError")) return { by: null, title: "Nothing was read", text: "The wallet changed its account or network. Check it and try again." };
+  if (is("PageUpdated")) return { by: null, title: "Nothing was read", text: "A part of this page could not be loaded. The page may have been updated since you opened it. Reload it and try again." };
   if (is("TooLate")) return { by: null, title: "No answer", text: "Zama's network did not answer in time. It may be busy, and this is not a refusal. Try again in a moment." };
   if (chain.some((x) => x.statusCode === 429) || is("RpcRateLimitError") || /\b429\b|rate limit|too many requests/i.test(text)) return { by: null, title: "Nothing was read", text: "The service is busy right now. This is not a refusal. Try again in a moment." };
   return { by: null, title: "Nothing was read", text: `This is not a refusal: something did not work. The error says: "${printable(text)}"` };

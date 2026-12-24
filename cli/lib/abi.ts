@@ -72,6 +72,8 @@ export const TOKEN_ABI = parseAbi([
 export const REGISTRY_ABI = parseAbi(["struct Pair { address tokenAddress; address confidentialTokenAddress; bool isValid; }", "function getTokenConfidentialTokenPairs() view returns (Pair[])"]);
 
 /** src/ScopedDisclosure.sol. `cli/test/disclosure.test.ts` compares this with the compiled contract. */
+/** Version 1 of the contract had no way to cancel, so its answer has one field less (commit bbb2c21, src/ScopedDisclosure.sol:21). */
+export const DISCLOSURE_V1_ABI = parseAbi(["function disclosures(uint256 id) view returns (address holder, uint64 count, bool closed, address auditor, address token, bytes32 total)"]);
 export const DISCLOSURE_ABI = parseAbi([
   "event Opened(uint256 indexed id, address indexed holder, address indexed auditor, address token, uint8 direction, uint256 firstBlock, uint256 lastBlock, bytes32 label)",
   "event Added(uint256 indexed id, bytes32[] amounts)",

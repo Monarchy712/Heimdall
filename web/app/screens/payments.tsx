@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
-import { low } from "../../../cli/core/events.js";
+import { low, type Addr } from "../../../cli/core/events.js";
 import type { View } from "../../../cli/core/load.js";
-import { mayRead, paymentsOf, wayToRead, type Payment } from "../../../cli/core/payments.js";
+import { delegatorFor, mayRead, paymentsOf, wayToRead, type Payment } from "../../../cli/core/payments.js";
 import type { Hex } from "../../../cli/lib/rpc.js";
 import { ConnectButtons } from "../connect.js";
 import { NeedNetwork } from "../fix-panel.js";
@@ -88,7 +88,7 @@ export function PaymentRow({ p, view, ready, own = false }: { p: Payment; view: 
           <Token address={p.token} symbol={symbol} view={view} />
         </p>
       </div>
-      <Amount amount={p.amount} contract={p.token} delegator={way === "as a delegate" && !own ? holder : null} unit={symbol.startsWith("0x") ? "" : symbol} decimals={token?.decimals ?? null} ready={ready} />
+      <Amount amount={p.amount} contract={p.token} delegator={way === "as a delegate" && !own ? delegatorFor(view.state, holder, w!.account, p, view.now) : null} unit={symbol.startsWith("0x") ? "" : symbol} decimals={token?.decimals ?? null} ready={ready} />
     </li>
   );
 }
@@ -99,10 +99,11 @@ export function Payments({ view }: { view: View }) {
   const [n, more] = useState(PAGE);
   const all = paymentsOf(view.state, view.map.holder);
   const mine = !!w && low(w.account) === low(view.map.holder);
+  const open = all.filter((p) => view.state.public.has(p.amount)).length;
   const readable = w ? all.filter((p) => mayRead(view.state, w.account, p, view.now)).length : 0;
   return (
     <main id="main">
-      <h1>{all.length ? plural(all.length, "payment") : "No payments yet"}</h1>
+      <h1>{all.length ? plural(all.length, "payment") : view.phase === "current" ? "No payments yet" : "No payments in the saved history"}</h1>
       <p class="lead">Everyone can see who paid whom, and when. The amounts are encrypted.</p>
       <Status view={view} />
       {all.length > 0 && (
@@ -116,13 +117,14 @@ export function Payments({ view }: { view: View }) {
             <NeedNetwork>
               <p>
                 {mine ? (
-                  "Your wallet is this treasury, so it can read these amounts."
+                  readable === all.length || all.every((p) => view.state.grants.get(p.amount)?.has(low(w.account) as Addr)) ? "Your wallet is this treasury, so it can read these amounts." : "Your wallet is this treasury. The token did not open every one of these amounts to it, so it can read only some of them."
                 ) : (
                   <>
                     By the access list in this history, your wallet <Address a={w.account} copy={false} /> may read {readable === 0 ? "none" : readable} of {all.length === 1 ? "this 1 payment" : `these ${all.length.toLocaleString("en-US")} payments`}.{readable < all.length && ` You can still try${readable ? " the others" : ""}: the answer comes from Zama's SDK and network, which look at the access list themselves.`}
                   </>
                 )}
               </p>
+              {open > 0 && <p class="small">{plural(open, "amount")} of these {open === 1 ? "is" : "are"} public: anybody can ask Zama's network for {open === 1 ? "it" : "them"}, but not on this page.</p>}
               <p class="small">The first time, your wallet asks for a signature. It is free and sends no transaction. Amounts stay in this tab and are gone when you close it.</p>
             </NeedNetwork>
           )}

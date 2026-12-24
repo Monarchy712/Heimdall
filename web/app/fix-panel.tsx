@@ -6,7 +6,7 @@ import type { Call } from "../../cli/core/calls.js";
 import { CHAIN } from "../../cli/lib/chains.js";
 import { ConnectButtons } from "./connect.js";
 import { afterReload, job, sending } from "./disclose.js";
-import { askAgain, fix, readUpTo, running, startFix, stillText, type Fix } from "./fix.js";
+import { askAgain, fix, gaveUp, readUpTo, running, startFix, stillText, type Fix } from "./fix.js";
 import { Address, Copy, Notice, Tx } from "./parts.js";
 import { nameOf, to } from "./site.js";
 import { useCell } from "./store.js";
@@ -28,21 +28,23 @@ function Progress({ step, steps }: { step: FixStep["step"]; steps: number }) {
   );
 }
 
-/** Every way in which sending can go, for a fix and for a disclosure. `what`: what did not change if it failed. */
-export function Outcome({ s, what }: { s: FixStep; what: string }) {
+/** Every way in which sending can go, for a fix and for a disclosure. `what`: what did not change if it failed. `done`: what an earlier transaction already did. */
+export function Outcome({ s, what, done }: { s: FixStep; what: string; done?: string }) {
   switch (s.step) {
     case "refused":
     case "rejected":
       return (
-        <Notice kind="warn" title="Nothing was sent" live>
+        <Notice kind="warn" title={s.step === "rejected" && s.unsure ? "We cannot tell whether it was sent" : done ? "The second transaction was not sent" : "Nothing was sent"} live>
           <p>{s.why}</p>
+          {s.step === "rejected" && s.unsure && <p>Look at the list of transactions in your wallet before you try again.</p>}
+          {done && <p>{done}</p>}
         </Notice>
       );
     case "dropped":
       return (
         <Notice kind="warn" title="The transaction was dropped" live>
           <p>
-            No provider has seen <Tx hash={s.tx} /> for two minutes. {what} You can try again.
+            No provider has seen <Tx hash={s.tx} /> for two minutes, so {what[0]!.toLowerCase() + what.slice(1)} It can still get into a block later. Look at the list of transactions in your wallet before you try again.
           </p>
         </Notice>
       );
@@ -123,7 +125,7 @@ function Ended({ x, view }: { x: Fix; view: View }) {
       {readUpTo(view, s.block) ? (
         <p data-testid="still">{stillText(x, view)}</p>
       ) : (
-        <p role="status">{view.phase === "stale" ? "The newest events are missing right now, so we cannot say yet what else this account can do." : "Reading the newest events, to see what else this account can do…"}</p>
+        <p role="status">{view.phase === "stale" ? "The newest events are missing right now, so we cannot say yet what else this account can do." : gaveUp(view, s) ? "The newest events do not reach this block yet, so we cannot say what else this account can do. Press \"Check again\" in a minute." : "Reading the newest events, to see what else this account can do…"}</p>
       )}
       <a class="button" href={to.overview(view.map.holder)}>
         Back to the overview

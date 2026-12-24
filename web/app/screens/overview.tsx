@@ -11,7 +11,7 @@ export function Checked({ f, view }: { f: Finding; view: View }) {
   if (!view.check) return null;
   const agrees = view.check.findings[f.id];
   if (agrees === true) return null; // said once for all of them, in the status line
-  return <span class="tag strong">{agrees === false ? `${nameOf(view.check.by)} does not confirm this` : "the contract did not answer"}</span>;
+  return <span class="tag strong">{agrees === false ? `${nameOf(view.check.by)} does not confirm this` : agrees === null ? "the contract did not answer" : "not checked yet"}</span>;
 }
 
 /** The token that a permission is about, with its address: another contract can call itself the same. */

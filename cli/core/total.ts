@@ -1,5 +1,5 @@
 import { decodeErrorResult, decodeFunctionData, keccak256, type Address } from "viem";
-import { ACL_ABI, DISCLOSURE_ABI, TOPIC } from "../lib/abi.js";
+import { ACL_ABI, DISCLOSURE_ABI, DISCLOSURE_V1_ABI, TOPIC } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
 import { plainly } from "../lib/errors.js";
 import { multicall } from "../lib/multicall.js";
@@ -8,9 +8,9 @@ import { pool } from "../lib/pool.js";
 import type { Hex, Rpc } from "../lib/rpc.js";
 import { onlyAsked, slim, type SlimLog } from "../lib/slim.js";
 import { allowAll, discloseCall, type Call, type Scope } from "./calls.js";
-import { blocksAt } from "./choose.js";
-import { askSecond, confirmPayments, gapsIn, knownIn, type Confirmation, type Known } from "./confirm.js";
-import { checkDisclosure, expiriesToDate, readDisclosure, type Disclosure, type DisclosureCheck } from "./disclosure.js";
+import { blocksAt, disclosuresIn } from "./choose.js";
+import { askSecond, confirmDelegations, confirmPayments, confirmReadable, gapsIn, knownIn, type Confirmation, type Known } from "./confirm.js";
+import { checkDisclosure, expiriesToDate, leftOut, readDisclosure, type Disclosure, type DisclosureCheck } from "./disclosure.js";
 import { low, type Addr } from "./events.js";
 import { LoadError, patience, type GetJson, type Provider, type View } from "./load.js";
 import { firstAnswer, follow, send, twoAgree, undecided, type Pending, type Step, type Tools } from "./send.js";
@@ -78,6 +78,10 @@ export const knownFrom = (view: View): Known => ({
 /** Is this token in Zama's own list? null: the list could not be read. */
 export const listedIn = (view: View, token: string): boolean | null => view.check?.registry?.includes(low(token) as Addr) ?? null;
 
+/** The delegations to this auditor since the saved history, which two providers have confirmed. The page has all of them since then. */
+export const confirmNewest = (auditor: Addr, view: View, second: Provider[]) =>
+  confirmDelegations(auditor, view.asOf.block, { checked: [{ from: 0, to: view.saved.index.asOf.block }], logs: mergeLogs(view.saved.index.anchor, view.fresh?.logs ?? []), from: view.fresh?.by ?? null }, second);
+
 /** The events of one total: the period, the payments in it and the token are in there, and nowhere else. */
 export async function confirmTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by" | "saved">, k: Pick<Known, "checked" | "logs">, second: Provider[]): Promise<Pick<Confirmation, "whole" | "differs">> {
   const at = [d.opened, ...d.batches, ...(d.closed ? [d.closed] : []), ...(d.cancelled ? [d.cancelled] : [])].map((x) => x.block);
@@ -110,18 +114,24 @@ export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | 
   if (view.asOf.block < d.lastBlock) return null;
   if (view.check?.balances.some((b) => b.token === d.token && b.same === false)) return null;
   const time = (b: number) => twoAgree(views, async (rpc) => Number((await rpc.getBlockHeader(BigInt(b))).timestamp));
-  const [over, payments, total] = await Promise.all([
+  // Whoever reported the newest events, or built the saved history, does not confirm them.
+  const others = views.filter((x) => x.name !== view.fresh?.by && !view.saved.index.builtFrom.includes(x.name));
+  const [over, payments, total, delegations, apart] = await Promise.all([
     blocksAt(expiriesToDate(view.state, d, view.asOf.timestamp), time, Number(CHAIN.aclDeployBlock), view.asOf.block, 15),
     confirmPayments(d, knownFrom(view), second),
     confirmTotal(d, all, knownFrom(view), second),
+    confirmNewest(d.auditor, view, second),
+    confirmReadable(leftOut(view.state, d).map((t) => t.amount), d.auditor, view.asOf.block, others),
   ]);
-  const check = checkDisclosure(view.state, d, view.asOf.timestamp, view.meta, { payments, total, listed: listedIn(view, d.token) }, over);
+  const check = checkDisclosure(view.state, d, view.asOf.timestamp, view.meta, { payments, total, delegations, apart, listed: listedIn(view, d.token) }, over, disclosuresIn(all.logs));
   let contract: TotalCheck["contract"] = null;
-  for (const p of views.filter((x) => x.name !== view.fresh?.by && !view.saved.index.builtFrom.includes(x.name))) {
+  const first = d.contract !== low(DISCLOSE_WITH);
+  for (const p of others) {
     try {
       const block = Math.max(view.asOf.block, Number(await p.rpc.blockNumber("finalized")));
-      const [code, [r]] = await Promise.all([p.rpc.getCode(d.contract, BigInt(block)), multicall(p.rpc, [{ to: d.contract, abi: DISCLOSURE_ABI, functionName: "disclosures", args: [BigInt(d.id)] }], BigInt(block))]);
-      const [holder, count, closed, cancelled, auditor, token, total] = r as [Hex, bigint, boolean, boolean, Hex, Hex, Hex];
+      const [code, [r]] = await Promise.all([p.rpc.getCode(d.contract, BigInt(block)), multicall(p.rpc, [{ to: d.contract, abi: first ? DISCLOSURE_V1_ABI : DISCLOSURE_ABI, functionName: "disclosures", args: [BigInt(d.id)] }], BigInt(block))]);
+      const facts = r as unknown[];
+      const [holder, count, closed, cancelled, auditor, token, total] = (first ? [...facts.slice(0, 3), false, ...facts.slice(3)] : facts) as [Hex, bigint, boolean, boolean, Hex, Hex, Hex];
       const same = low(holder) === d.holder && low(auditor) === d.auditor && low(token) === d.token && Number(count) === d.amounts.length && closed === !!d.closed && cancelled === !!d.cancelled && (!closed || low(total) === d.total);
       contract = { by: p.name, block, genuine: keccak256(code) === CHAIN.disclosureCode[d.contract as keyof typeof CHAIN.disclosureCode], same };
       break;

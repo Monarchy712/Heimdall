@@ -1,3 +1,7 @@
+import { decodeFunctionData, isAddress } from "viem";
+import { discloseCall } from "../../cli/core/calls.js";
+import { DISCLOSE_WITH } from "../../cli/core/total.js";
+import { ACL_ABI, DISCLOSURE_ABI } from "../../cli/lib/abi.js";
 import { accountOfAsk, afterText, idOfAsk, type Finding } from "../../cli/core/fix.js";
 import { low } from "../../cli/core/events.js";
 import { covers, type View } from "../../cli/core/load.js";
@@ -52,6 +56,8 @@ export const tools = (): Tools => ({ signer, read: [PROVIDERS.events[0]!, ...PRO
 const same = (a: string, b: string) => low(a) === low(b);
 /** Has the page read everything up to this block? Only then may it say what an account can still do. */
 export const readUpTo = (view: View, block: number): boolean => view.phase === "current" && view.asOf.block >= block;
+/** Did it stop reading? Then the person has to ask again. */
+export const gaveUp = (view: View, s: { tx: string; block: number }): boolean => reads.tx === s.tx && reads.n >= READS && !treasury.value.busy && !readUpTo(view, s.block);
 /** How often the newest events were read for one fix. The first time the block may not be final yet. */
 const reads = { tx: "", n: 0 };
 const READS = 4;
@@ -84,12 +90,26 @@ export async function askAgain(): Promise<void> {
   fix.set(null);
   await update();
 }
+/** Every page of the same address shares the storage, so what it says about a total must fit the call that was sent (ADR-022, 5). */
+function isTotal(p: Pending): boolean {
+  try {
+    const call = decodeFunctionData({ abi: [...DISCLOSURE_ABI, ...ACL_ABI], data: p.call.data });
+    const s = p.total!;
+    if (!isAddress(s.auditor) && !isAddress(s.auditor, { strict: false })) return false;
+    if (!isAddress(s.token, { strict: false }) || !Number.isInteger(s.from) || !Number.isInteger(s.to) || (s.direction !== "in" && s.direction !== "out") || typeof s.label !== "string") return false;
+    if (call.functionName === "multicall") return low(p.call.to) === low(CHAIN.acl);
+    if (call.functionName !== "disclose" || low(p.call.to) !== low(DISCLOSE_WITH)) return false;
+    return p.call.data === discloseCall(DISCLOSE_WITH, s, [...call.args[6]]).data;
+  } catch {
+    return false;
+  }
+}
 /** What a waiting fix says about itself. It is made from its question to the chain, and not from a text in the browser's storage. */
 const TEXT = { operator: "move your tokens", delegation: "decrypt what you can read", observer: "read your new payments" } as Record<string, string>;
 /** After a reload: go on with the transaction that was waiting. */
 export function resume(): void {
   const p = kept();
-  if (p?.total) return void resumeDisclosure(p);
+  if (p?.total) return isTotal(p) ? void resumeDisclosure(p) : keep(null);
   if (p && !p.finding) return resumePractice(p);
   if (!p?.finding) return;
   // Every page of the same address shares this storage. The question must be about the finding that it is kept for, or

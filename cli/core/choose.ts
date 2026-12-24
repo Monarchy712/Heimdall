@@ -63,13 +63,9 @@ export function choose(s: State, w: Wanted, timestamp: number, meta: Meta, used:
   };
   const all = look(w.from);
   // Delegations that the contract itself refuses, whether there are payments or not.
-  const active = [
-    [w.holder, w.token],
-    ...CHAIN.disclosureContracts.map((c) => [w.holder, c]),
-    [w.holder, WILDCARD],
-    ...CHAIN.disclosureContracts.map((c) => [w.token, c]),
-    [w.token, WILDCARD],
-  ].some(([delegator, contract]) => (s.delegationPeriods.get(w.auditor) ?? []).some((p) => now(p) && p.delegator === low(delegator!) && p.contract === low(contract!)));
+  const reader = (delegator: string, contracts: string[]) => (s.delegationPeriods.get(w.auditor) ?? []).some((p) => now(p) && p.delegator === low(delegator) && contracts.some((c) => low(c) === p.contract));
+  const active = reader(w.holder, [w.token, ...CHAIN.disclosureContracts, WILDCARD]);
+  const byToken = reader(w.token, [...CHAIN.disclosureContracts, WILDCARD]);
 
   // Once the contract may use a payment, whoever is the holder's delegate for the contract can read it, although the
   // contract itself passes nothing on. Somebody who is a delegate for the token reads the payments anyway.
@@ -81,12 +77,13 @@ export function choose(s: State, w: Wanted, timestamp: number, meta: Meta, used:
   if (/^0x0+$/.test(w.auditor)) problem = { code: "nobody", text: "This is the empty address. Nobody has a key for it, so nobody could read the total." };
   else if (w.auditor === w.holder) problem = { code: "yourself", text: "The auditor is the holder. You can read your own payments already." };
   else if (active) problem = { code: "delegate", text: "This auditor is a delegate right now and can read every payment. End that permission first, then disclose the payments that come after it." };
+  else if (byToken) problem = { code: "delegate", text: "The contract of this token made this auditor its reader, so it can read every payment in this token already. You cannot end that: only the contract can." };
   else if (others.length) problem = { code: "another delegate", text: `${others.map(show).join(" and ")} ${others.length === 1 ? "is your delegate" : "are your delegates"} for Heimdall's own contract, and could read every payment that this contract may use. End ${others.length === 1 ? "that permission" : "those permissions"} first.` };
   else if (all.amounts.length < 2) problem = { code: "too few", text: `${all.amounts.length ? "There is only 1 payment" : "There is no payment"} in this period${all.apart.length ? " that the auditor cannot read already" : ""}. A total needs at least 2, or it would show the payment itself.` };
   else if (all.unreadable.length) problem = { code: "not readable", text: `The token never let the holder read ${count(all.unreadable.length, "payment")} in this period, so ${all.unreadable.length === 1 ? "it" : "they"} cannot be in a total.` };
   else if (all.foreign.length) problem = { code: "foreign", text: `Another contract, and not this token, let the holder read ${count(all.foreign.length, "payment")} in this period. A token can name an amount that belongs to something else, so Heimdall adds up only what the token itself opened.` };
   else if (all.again.length) problem = { code: "used", text: `${count(all.again.length, "payment")} in this period ${all.again.length === 1 ? "is" : "are"} already in an earlier total for this auditor (disclosure ${[...new Set(all.again.map((a) => used.get(a)))].join(", ")}). Two totals that share a payment can be subtracted from each other.` };
-  else if (all.repeated.length) problem = { code: "repeated", text: "The same encrypted amount was paid more than once in this period. A total can hold it only once, so it would be wrong." };
+  else if (all.repeated.length) problem = { code: "repeated", text: "The same encrypted amount was paid more than once in this period. A total can hold it only once, so it would be wrong. A stranger can cause this with empty payments; docs/THREAT_MODEL.md says how to leave them out." };
   // Last, because only this one can be let through on purpose (--allow-known-payments). It must not hide another one.
   else if (all.knows.known.length) problem = { code: "known", text: `${all.knows.warnings.join(" ")} Whoever knows some of the payments can subtract them from the total.` };
   else if (all.soon.length) problem = { code: "known", text: `The other side of ${count(all.soon.length, "payment")} made this auditor its delegate for Heimdall's own contract. The auditor could read ${all.soon.length === 1 ? "it" : "them"} as soon as this contract may use ${all.soon.length === 1 ? "it" : "them"}, and subtract ${all.soon.length === 1 ? "it" : "them"} from the total.` };

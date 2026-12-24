@@ -48,7 +48,7 @@ export class MockChain {
   /** test BNB of every wallet, in wei */
   balance = 10n ** 16n;
   failures = new Map<PublicRpc, Failure>();
-  private txs = new Map<Hex, { ok: boolean; block: number | null; from: Hex; to: Hex }>();
+  txs = new Map<Hex, { ok: boolean; block: number | null; from: Hex; to: Hex }>();
   private used = 7;
   private nodes = new Map<string, ReturnType<typeof node>>();
   asked = new Map<string, number>();

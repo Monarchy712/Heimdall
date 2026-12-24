@@ -233,7 +233,7 @@ describe("payments and totals", () => {
     const chain = chainWith({ amounts: ["p1", "p2", "p5"] }); // the holder left out p4
     chain.hidden = { by: "publicnode", block: chain.world.events.find((e) => e.kind === "transfer" && e.amount === E("p4"))!.block };
     await visit({ chain, route: total }, async (v) => {
-      await v.sees("NOT CONFIRMED: the providers disagree about this total or its payments", 15_000);
+      await v.sees("NOT CONFIRMED: the providers disagree about this total, its payments or the auditor's permissions", 15_000);
       const t = await v.text();
       expect(t).toMatch(/thirdweb returned an event in block [\d,]+ that PublicNode did not return/);
       expect(t).not.toMatch(/COMPLETE/);

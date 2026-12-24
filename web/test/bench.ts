@@ -26,6 +26,8 @@ export interface Visit {
   wallet: TestWallet | null;
   /** console errors and hosts that the page tried to reach without permission */
   problems: string[];
+  /** everything the page sent to a provider or the relayer, in both browsers */
+  posts: string[];
   hosts: Set<string>;
   text(): Promise<string>;
   /** wait until the page shows this text */
@@ -141,6 +143,7 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
     files.set(context, o.chain);
     const page = await context.newPage();
     const problems: string[] = [];
+    const posts: string[] = [];
     const hosts = new Set<string>();
     page.on("pageerror", (e) => problems.push(`error: ${(e as Error).message}`));
     page.on("console", (m) => m.type() === "error" && !/Failed to load resource|Cross-Origin Request Blocked|NetworkError/.test(m.text()) && problems.push(`console: ${m.text().slice(0, 300)}`));
@@ -185,6 +188,7 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
     );
     /** One provider's HTTP answer. null: the connection fails. */
     const provide = async (host: string, post: string): Promise<{ status: number; body: string } | null> => {
+      posts.push(`post ${host} ${post}`);
       const name = providerAt(host);
       hosts.add(host);
       if (host === RELAYER && o.chain.relayer !== "down")
@@ -248,6 +252,7 @@ export async function openBench(kind = (process.env.BROWSER ?? "chrome") as Kind
       chain: o.chain,
       wallet: w,
       problems,
+      posts,
       hosts,
       ...hand,
       emit: (event, value) => page.evaluate((e: string, x: string) => (window as any).__emit(e, JSON.parse(x)), event, JSON.stringify(value)),
