@@ -37,17 +37,17 @@ For `DEMO.md`, `X_THREAD.md` and `HACKQUEST.md`. A claim without a source here d
 | 31 | Waiting times, pop-ups and account changes of the video | video | `reports/p7-rehearsal.json` |
 | 32 | We found no wallet or explorer that shows the full list | form | `docs/research/DECISION.MD`, "verified as far as the searches reached". It is about what we found, not a proof |
 | 33 | One person, with an AI coding assistant | form | the commit messages |
-| 34 | A few contracts appear in many of the wallets | form | `reports/stats.json`, `conclusion` (the same 4 accounts) |
+| 34 | One contract is behind 44 of the 240 wallets, nobody else behind more than 10 | form | `reports/stats-readers.json`, made by `cli/spikes/stats-readers.ts` |
 | 35 | A bookkeeper who can read every new payment in one token | post 3 | `reports/seed-showcase.json`, "delegate for cUSDCMock"; `docs/submission/images/permission.png` |
 | 36 | Who sees a lookup; the key servers can decrypt together | form | `docs/THREAT_MODEL.md`, "What the page tells others" and "Who has to be trusted" |
 | 37 | Wrapped and unwrapped amounts are public | form | `ERC7984ERC20Wrapper.sol` of OpenZeppelin 0.5.3: `wrap` takes a plain amount, `_unwrap` calls `makePubliclyDecryptable` (lines 82, 218) |
 | 38 | The page also refuses a total with fewer than 2 payments above 0 | form | `web/test/pay.web.ts`; `reports/p6-live.json`, "a total of one real and one empty payment is refused" |
 | 39 | What mainnet would need | form | `docs/THREAT_MODEL.md`, last list |
-| 40 | What worked with real MetaMask, and that some steps are not confirmed | form | `docs/MANUAL_TEST.md`, "Result, 23 Dec 2026" |
+| 40 | What worked with real MetaMask, and what is not confirmed | form | `docs/MANUAL_TEST.md`, "Result, 23 Dec 2026" |
 
 ## Left out on purpose
 
 - **960,975 pairs:** 835,486 of them come from one address (`reports/verify-0x143be82d.json`). "8 addresses, 0 mismatches" is the honest form.
-- **"Updated every hour":** only one scheduled run has started so far, and it failed (ADR-025).
-- **"MetaMask works" without a limit:** one person tried it on one treasury, and step 7 is not confirmed.
+- **"Updated every hour":** 4 of the planned runs had started up to 24 Dec 2026, 00:26 UTC, and planned are two an hour. The first failed, the last three worked.
+- **"MetaMask works" without a limit:** one person tried it on one treasury, and steps 7 and 9 are not reported.
 - **Any comparison with Zama's SDK about wildcard delegations:** the SDK checks them for a known pair.

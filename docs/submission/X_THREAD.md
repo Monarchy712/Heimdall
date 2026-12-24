@@ -2,7 +2,7 @@
 
 Draft, 23 Dec 2026. Eight posts, each at most 280 characters: `node docs/submission/count.mjs`. X counts every link as 23 characters.
 
-**The public page is the one that the posts describe:** since 23 Dec 2026, 07:59 UTC it has the line "This is a demo treasury" and "Ask Zama's network anyway".
+**The public page is the one that the posts describe:** since 23 Dec 2026 it has the line "This is a demo treasury" and "Ask Zama's network anyway".
 
 The three tags are placeholders. I did not guess any handle. Put the real ones in and run the count again: a handle can be longer than its placeholder.
 
@@ -37,7 +37,7 @@ https://monarchy712.github.io/Heimdall/
 No picture.
 
 ```text
-I looked at the testnet wallets that hold confidential tokens. in 15.3% of them (240 of 1,573), an account that deserves a second look can read a transfer or a balance. that is excluding likely payers.
+I looked at the testnet wallets that have used confidential tokens. in 15.3% of them (240 of 1,573), an account that deserves a second look can read a transfer or a balance. that is excluding likely payers.
 
 it's testnet, so no real money.
 ```

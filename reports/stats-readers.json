@@ -1,0 +1,51 @@
+{
+  "block": 150032891,
+  "wallets": {
+    "all": 1573,
+    "withReader": 545,
+    "withoutLikelyPayers": 240
+  },
+  "differentReaders": 170,
+  "behindMostWallets": [
+    {
+      "account": "0x5952Fb7140c92929fF38714c792E51f5efCea54f",
+      "wallets": 44
+    },
+    {
+      "account": "0x3147d666a3A0c8D012FF313fb2Ae29F1b4c77406",
+      "wallets": 10
+    },
+    {
+      "account": "0x438Ba2210f6aBd658e4E02aF04272a07535E85d8",
+      "wallets": 10
+    },
+    {
+      "account": "0x155E65C24dEe172B95C11876688f6D6360c19309",
+      "wallets": 9
+    },
+    {
+      "account": "0xfF2AF9cece22cb658d1B626c9024588DF2E301C8",
+      "wallets": 9
+    },
+    {
+      "account": "0x5b187b4d46a0dF183c62a2bB911d02CdAd16377d",
+      "wallets": 8
+    },
+    {
+      "account": "0x2222222222222222222222222222222222222222",
+      "wallets": 7
+    },
+    {
+      "account": "0x3471f4dcB352C50450c4044638f9547A1e16D6B8",
+      "wallets": 7
+    },
+    {
+      "account": "0xB3e07e71F7801bb3Eeef8105895AD4D26FAAAD40",
+      "wallets": 7
+    },
+    {
+      "account": "0xEAE0855E622B6f155aDe9e57294d3b06cd8399fC",
+      "wallets": 7
+    }
+  ]
+}

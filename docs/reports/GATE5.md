@@ -214,3 +214,4 @@ The report above is unchanged. The review of phase 5 and the audit of phase 6 fo
 4. **"It asks two other providers for the same events. One difference, and it stops."** Since ADR-021, an event that only the published copy lost comes back from the repository, one provider may be missing, and one that is a few blocks behind is not a contradiction. An invented event still stops the job.
 5. **"The relayer's own refusal comes from a recorded answer in the browser tests."** It was seen live in the page in phase 6, in Chrome and Firefox (`reports/p6-live.json`).
 6. **The statistics.** "235 (15.6%) is the number to publish" is out of date. It is 240 of 1,573 wallets, 15.3% (testnet, excluding likely payers), at block 150,032,891.
+7. **"The job runs every hour"** and "Every hour, GitHub starts a computer". It is planned twice an hour, but GitHub started 3 of the first 45 planned runs (`docs/reports/P7_SITE.md`).

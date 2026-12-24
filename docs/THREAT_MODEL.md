@@ -40,7 +40,7 @@ On testnet, the access list and cUSDCMock have the same owner, the contract `0xE
 
 **A page or link that wants a signature.** Before a fix, the page checks the network, the account and the permission again. The call can be copied and compared. The page sends only calls built by `cli/core/fix.ts` and `cli/core/total.ts`, on chain 97 only. A link can choose an address or a total, and nothing else. Only our own disclosure contracts are accepted, by address.
 
-**A bad run of the hourly job.** It refuses to publish if a hash is wrong, if an event is missing or added, or if providers disagree. The old site then stays. It uses no key and no secret, and pull requests cannot publish.
+**A bad run of the data job.** It refuses to publish if a hash is wrong, if an event is missing or added, or if providers disagree. The old site then stays. It uses no key and no secret, and pull requests cannot publish.
 
 ## What Heimdall cannot protect
 
@@ -53,7 +53,7 @@ On testnet, the access list and cUSDCMock have the same owner, the contract `0xE
 7. **Whoever calls the contract without Heimdall** has only the contract's own rules.
 8. **It sees who may read, not what a contract computes.** A contract with access to an amount can make a new value from it and give that to somebody. Heimdall lists the contract, not the new value's origin.
 9. **An address can be flooded.** About 15,000 cheap events make one address too large for the page. The command line still reads it.
-10. **Two providers that lie together** can deceive the page for the time since the last hourly job.
+10. **Two providers that lie together** can deceive the page for the time since the last run of the data job.
 11. **A reorganisation of the chain after a receipt** is not looked for again. The independent answer comes from a later block, which makes this unlikely.
 12. **It is not a watchman.** It shows the state when you look. It sends no alarm and ends nothing by itself.
 
@@ -72,7 +72,7 @@ Heimdall refuses every chain but 97, on purpose. Before anybody uses it with rea
 5. **The size of the history.** The limits were tested with a simulated history for 31 January 2027 (`reports/p6-size.json`). Mainnet traffic is unknown. Above that, the files need a real host instead of GitHub Pages.
 6. **Security headers.** GitHub Pages does not let us send any. A page for real money needs its own host, to forbid frames and to pin the policy.
 7. **Reproducible releases,** so that a treasurer can check that the page is built from the published code.
-8. **Real wallets and multisigs tested one by one.** So far only a stand-in wallet was tested, and MetaMask is on the list for the owner's own test.
+8. **Real wallets and multisigs tested one by one.** So far one person has tried MetaMask on one treasury (`docs/MANUAL_TEST.md`). No other wallet and no multisig was tested.
 9. **A list of trusted tokens for that chain,** and a rule for tokens that are not in it.
 
 ## Reporting a problem

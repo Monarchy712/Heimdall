@@ -2,7 +2,7 @@
 
 Draft, 23 Dec 2026. **2:45 planned, 2:50 at most.** Simple words, spoken calmly. `node docs/submission/count.mjs` counts the words.
 
-**What was rehearsed:** the steps from 0:00 to 2:24, on 23 Dec 2026 at 02:06 UTC, in one tab, on the real testnet with Zama's real relayer, on another treasury with the same planted problems (RECORDING_8). The page ran on this computer. The wallet was a stand-in that answers at once: **MetaMask itself was not rehearsed,** and neither was the last screen. Times and transactions: `reports/p7-rehearsal.json`. On RECORDING_2 itself, the same screens were opened up to the preview of the total, with a wallet that signs and sends nothing.
+**What was rehearsed:** the steps from 0:00 to 2:24, on 23 Dec 2026 at 02:06 UTC, in one tab, on the real testnet with Zama's real relayer, on another treasury with the same planted problems (RECORDING_8). The page ran on this computer. The wallet was a stand-in that answers at once: **MetaMask itself was not rehearsed,** and neither was the last screen. Times and transactions: `reports/p7-rehearsal.json`. On RECORDING_2 itself, the same screens were opened up to the preview of the total, with a wallet that signs and sends nothing. No file records that look.
 
 ## Script
 
@@ -84,10 +84,10 @@ On the day, before recording:
 6. Open tab 1: the start page. Open tab 3: `https://github.com/Monarchy712/Heimdall#three-results`.
 7. Copy the auditor's address to the clipboard.
 8. Browser zoom 125%, window 1280 × 720 or larger, bookmarks bar hidden, notifications off.
-9. Wait one minute after opening the tabs. PublicNode takes about 100 questions in 10 seconds, and three open pages use them up.
+9. Wait one minute after opening the tabs. PublicNode takes about 300 to 400 questions in a minute. A page asks 45 of them for each 10,000 blocks (75 minutes) since the saved history, so several open pages can use them up.
 10. **Never open MetaMask's "Show private key" or `.env` while recording.**
 
-RECORDING_2 works once: after the permission has ended, the scene at 0:44 cannot be recorded again on it. If the take fails after 1:08, make another treasury (`npm run heimdall -- seed make recording`; the last one cost our two wallets 0.0048 tBNB together), commit `data/seed.json` and `data/labels.json`, push, wait until the workflow is green, and use that one.
+RECORDING_2 works once: after the permission has ended, the scene at 0:44 cannot be recorded again on it. If the take fails after 1:08, make another treasury (`npm run heimdall -- seed make recording`), commit `data/seed.json` and `data/labels.json`, push, wait until the workflow is green, and use that one.
 
 ## If something is slow or fails
 

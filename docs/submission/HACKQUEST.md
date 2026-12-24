@@ -4,7 +4,7 @@ Draft, 23 Dec 2026.
 
 > **We have not seen the form.** Its field names, their order and their length limits are unknown, because the form needs a sign-in. The texts below are cut to common lengths. Check each limit before you paste.
 >
-> **Push first.** The app link shows today's version only after `git push origin main` and a green workflow run.
+> **The app link** shows a change only after `git push origin main` and a green workflow run.
 
 ## The four links
 
@@ -45,7 +45,7 @@ The demo treasury in the app is ours. We planted every problem in it.
 
 "Encrypted" does not mean "only I can read it". On ERC-7984 tokens, others can get access as an operator, a delegate, an observer, or through a permanent grant. We found no place where a holder can see the full list.
 
-This happens in practice. Of 1,573 testnet wallets with confidential tokens, 240 (15.3%) have a transfer or balance that an account needing review can read, **excluding likely payers**. This is testnet activity, not real money, and a few contracts appear in many of these wallets.
+This happens in practice. Of 1,573 testnet wallets with confidential tokens, 240 (15.3%) have a transfer or balance that an account needing review can read, **excluding likely payers**. This is testnet activity, not real money. One contract is behind 44 of the 240, and no other account is behind more than 10.
 
 ## Solution
 
@@ -129,7 +129,7 @@ npm run heimdall -- scan 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
 - It depends on free public providers. If they do not answer, the page says that it is not up to date and switches the fixes off. The same happens if GitHub starts no data run for about a day.
 - Looking has witnesses: GitHub sees which file is loaded, the providers see which address is asked about, and Zama's relayer sees who asks for which encrypted value.
 - An address with more than about 15,000 events is too large for the page. The command line reads it.
-- Real MetaMask was tried by hand, by one person on one treasury. Connecting, the relayer's refusal, making a total and reading it as its auditor worked. One step is not confirmed: reading a payment as the delegate. [Change this after the video, which does that step.]
+- Real MetaMask was tried by hand, by one person on one treasury. Connecting, the relayer's refusal, making a total and reading it as its auditor worked. Not confirmed yet with MetaMask: reading a payment as the delegate, and what the page shows right after a permission has ended. The chain shows that it ended. [Change this after the video, which does both.]
 
 ## What mainnet would need
 
@@ -142,6 +142,6 @@ An outside audit of the contract and of the code that builds calls for a wallet.
 - **Zama's fhevm-foundry-template:** the Foundry configuration.
 - **Zama's SDK** in the web page (BSD-3-Clause-Clear, no patent rights).
 
-Apart from the npm packages in `package.json`, everything else was written for this hackathon.
+Apart from this list, the npm packages in `package.json` and the Solidity libraries in `foundry.toml`, everything was written for this hackathon.
 
 > For you: the commits name the AI assistant as co-author, so the line under the links says it too. Check whether the rules ask for more.

@@ -104,7 +104,7 @@ export interface Askable {
 /**
  * No verdict without a whole history: null if it ends before the period does, or if the token has a newer balance of the
  * holder than the history knows. A balance that fits proves only that the newest payment is known, so the payments that
- * the hourly job has not confirmed are compared with a second provider (P6-A2).
+ * the data job has not confirmed are compared with a second provider (P6-A2).
  */
 export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by" | "saved">, view: View, { views, second }: Askable): Promise<TotalCheck | null> {
   if (view.asOf.block < d.lastBlock) return null;

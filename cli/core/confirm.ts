@@ -11,7 +11,7 @@ import { compareLists } from "./verify.js";
 
 /**
  * Did two providers report the same payments (P6-A2)? A balance that fits proves only that the newest payment is known:
- * with p1, p2 and p3, a provider that leaves out p2 still gives the right balance. The hourly job compares the saved
+ * with p1, p2 and p3, a provider that leaves out p2 still gives the right balance. The data job compares the saved
  * history with a second provider, and this does the same for the time after it, for one holder and one token. Pure but
  * for the providers it is given.
  */
@@ -20,7 +20,7 @@ export interface Confirmation {
   to: number;
   /** the whole period is confirmed */
   whole: boolean;
-  /** who confirmed the blocks that the hourly job had not. null: nobody, or nobody had to */
+  /** who confirmed the blocks that the data job had not. null: nobody, or nobody had to */
   by: string | null;
   /** events that one provider returned and the other did not, or not the same */
   differs: { block: number; tx: Hex; only: string; not: string }[];
@@ -40,7 +40,7 @@ export function gapsIn(checked: Pick<Checked, "from" | "to">[], from: number, to
   return out;
 }
 
-/** More questions than this would take a page too long. The next hourly job confirms such a period. */
+/** More questions than this would take a page too long. The next run of the data job confirms such a period. */
 const MOST_CALLS = 400;
 const topic = (a: Addr): Hex => `0x${a.slice(2).padStart(64, "0")}`;
 const windows = ([a, b]: Range, size: number): Range[] => Array.from({ length: Math.ceil((b - a + 1) / size) }, (_, i) => [a + i * size, Math.min(b, a + (i + 1) * size - 1)] as const);

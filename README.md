@@ -11,8 +11,8 @@ Built for the BNB Privacy Hackathon, Zama track. Testnet only. Nothing here has 
 ## Three results
 
 1. **The problem is real.** Of 1,573 testnet wallets with confidential tokens, 240 (15.3%) have a transfer or balance that an account needing review can read, **excluding likely payers**. In 416 (26.4%), a contract can move tokens as an operator, and in 119 (7.6%) with no end date. These are testnet numbers ([statistics](reports/stats.json)).
-2. **The list matches the chain.** For 8 holders (5 real ones and 3 of our demo treasuries), `verify` asked the chain about 960,975 pairs of encrypted value and account. In 951,362 of them, the account never had access. **0 mismatches.** A second provider returned the same 207,525 access events ([reports](reports)).
-3. **It can be fixed, and Zama's network agrees.** In a live test, a bookkeeper read a payment. The holder ended the access with one click, and an independent provider confirmed it 5 seconds later. Another payment was then refused by the SDK and by Zama's own relayer. An auditor then read the total of 9 payments, exactly right, and was refused on a single payment ([live run with transactions](reports/p6-live.json)).
+2. **The list matches the chain.** For 8 holders (5 real ones and 3 of our demo treasuries), `verify` asked the chain about 960,975 pairs of encrypted value and account, 835,486 of them for one holder. In 951,362 of them, the account never had access. **0 mismatches.** A second provider returned the same 207,525 access events ([reports](reports)).
+3. **It can be fixed, and Zama's network agrees.** In a live test on a treasury that we had seeded, with a stand-in wallet, a bookkeeper read a payment. The holder ended the access with one transaction, and an independent provider confirmed it 5 seconds later. Another payment was then refused by the SDK and by Zama's own relayer. An auditor then read the total of 9 payments, exactly right, and was refused on a single payment ([live run with transactions](reports/p6-live.json)).
 
 ## Quick start, 2 minutes
 
@@ -48,14 +48,14 @@ It prints the address to open. If this history is more than a day old, the page 
 
 ## How it works
 
-1. **Read everything.** Heimdall reads every event of Zama's access list since its first block, and every event of every confidential token. Filtering by known callers misses real access.
+1. **Read everything.** Heimdall reads every event of Zama's access list since its first block, and every transfer, operator and observer event of the confidential tokens. Filtering by known callers misses real access.
 2. **Rebuild.** Pure code turns the ordered events into a state: who may read which value, and who may move which token. The page and the command line run the same code.
 3. **Explain.** Each account is expected or needs review, with the reason and the transaction that proves it.
 4. **Check.** `verify` asks the chain's own view functions, also about accounts that never had access, and compares the event list with a second provider. One difference is a FAIL.
 5. **Fix.** The holder ends a permission. It counts as ended only after a provider that did not supply the history says so.
 6. **Disclose.** [`ScopedDisclosure`](src/ScopedDisclosure.sol) gives an auditor the encrypted total of some payments, and none of the payments.
 
-What Heimdall does **not** do: hide addresses or times, undo a permanent grant, or make anybody forget an amount. [The specification](docs/SPEC.md) lists every limit.
+What Heimdall does **not** do: hide addresses or times, undo a permanent grant, or make anybody forget an amount. [The specification](docs/SPEC.md) and the [threat model](docs/THREAT_MODEL.md) list the limits that we know.
 
 ## Commands
 
@@ -95,9 +95,9 @@ npm run heimdall -- verify 0xb00C0F7a9CeeF24c0BaCE8F1c13b472daB59aCe9
 npm run heimdall -- disclosure check 10
 ```
 
-`disclosure check` compares a disclosed total with the chain. It says COMPLETE only if two providers name the same payments. Otherwise it says up to which block the payments are confirmed. If the token is not in Zama's list, the verdict says so and shows the address. Exit codes: 0 only for COMPLETE with a listed token, 3 if no second provider could answer, otherwise 2.
+`disclosure check` compares a disclosed total with the chain. It says COMPLETE only if two providers name the same payments. Otherwise it says up to which block the payments are confirmed. If the token is not in Zama's list, the verdict says so and shows the address. Exit codes: 0 only for COMPLETE with a listed token, 3 if no second provider could answer or Zama's token list could not be read, otherwise 2.
 
-`npm run heimdall -- tape update` brings the saved history up to date, and `npm run heimdall -- tape confirm` compares all of it with a provider that did not build it. That took 3 to 13 minutes, depending on the provider.
+`npm run heimdall -- tape update` brings the saved history up to date, and `npm run heimdall -- tape confirm` compares all of it with a provider that did not build it. That takes several minutes, depending on the provider.
 
 ### With test wallets
 
@@ -161,7 +161,7 @@ npm run test:web
 
 | | |
 |---|---|
-| [`docs/SPEC.md`](docs/SPEC.md) | what it does, every limit, and the acceptance criteria with their evidence |
+| [`docs/SPEC.md`](docs/SPEC.md) | what it does, its limits, and the acceptance criteria with their evidence |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | what is protected, what is not, who has to be trusted, and what mainnet would need |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | why it is built this way |
 | [`docs/reports`](docs/reports) | the report of each phase, with corrections |

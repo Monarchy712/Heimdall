@@ -158,7 +158,7 @@ export function appendSegment(old: Tape | null, add: SlimLog[], pinned: Manifest
 
 /**
  * Write a whole tape into an empty folder, in the small form of the published site. Neighbouring segments become one as
- * long as it stays under `SEGMENT` events, so that hourly updates leave neither thousands of files nor one that no longer
+ * long as it stays under `SEGMENT` events, so that frequent updates leave neither thousands of files nor one that no longer
  * fits into a string. A full segment never changes again, so it is copied if the folder `from` has it. The hash covers the
  * lines only, so it stays the same.
  */

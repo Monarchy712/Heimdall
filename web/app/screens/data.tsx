@@ -26,7 +26,7 @@ export function DataScreen({ view }: { view: View }) {
         <dl class="table">
           <dt>Saved history</dt>
           <dd>
-            All {asOf.events.toLocaleString("en-US")} events of the access list and of every confidential token, up to block {asOf.block.toLocaleString("en-US")} ({utc(asOf.timestamp)}, {ago(asOf.timestamp)}). A job on GitHub extends it, planned twice an hour. Fewer runs start than planned.
+            All {asOf.events.toLocaleString("en-US")} events of the access list, and every transfer, operator and observer event of the confidential tokens, up to block {asOf.block.toLocaleString("en-US")} ({utc(asOf.timestamp)}, {ago(asOf.timestamp)}). A job on GitHub extends it, planned twice an hour. Fewer runs start than planned.
           </dd>
           <dt>That block's hash</dt>
           <dd class="mono wrap">{asOf.blockHash}</dd>

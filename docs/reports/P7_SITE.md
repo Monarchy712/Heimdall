@@ -10,7 +10,7 @@ Tested from this computer between 08:01 and 08:51 UTC, and again after the next 
 | Same scan hashes as the command line? | **Yes, 8 of 8 in Chrome and in Firefox,** since the push of `89f7619`. Before it, 0 of 8: one mistake in the data job, found and fixed (below) |
 | Full live flow on the public site? | **Yes,** 12 of 12 steps in Chrome (125 s) and in Firefox (174 s), on RECORDING_8, with a stand-in wallet |
 | A judge's first visit | **5 of 5 up to date,** after 3.9, 5.5, 4.5 (Chrome: visits 1, 3, 5) and 5.5, 6.0 s (Firefox: visits 2, 4) |
-| Three scheduled runs in a row? | **Two so far.** Both runs that GitHub started after the push worked: [12:24 UTC](https://github.com/Monarchy712/Heimdall/actions/runs/51331462468) and [19:20 UTC](https://github.com/Monarchy712/Heimdall/actions/runs/51417424853). Up to 22:18 UTC, it had started 3 of 45 planned ones. P6-B2 stays open |
+| Three scheduled runs in a row? | **Yes.** The three runs that GitHub started by plan after the push all worked: [12:24 UTC](https://github.com/Monarchy712/Heimdall/actions/runs/51331462468), [19:20 UTC](https://github.com/Monarchy712/Heimdall/actions/runs/51417424853) and [23:51 UTC](https://github.com/Monarchy712/Heimdall/actions/runs/51467469347). But it starts few of them: 3 of 45 planned ones up to 22:18 UTC |
 
 ## After the push of `89f7619`
 
@@ -23,7 +23,7 @@ Tested from this computer between 08:01 and 08:51 UTC, and again after the next 
 
 At 22:18 UTC the saved history was 3 hours old, because GitHub had started no run since 19:20. The live page needed 37 to 39 s, or showed the red box (3 of 6 visits), also after pauses of 2 minutes. **Cause: PROVEN.** One visit asked PublicNode more than 300 questions, PublicNode refused, and thirdweb had no free requests left for this computer. A visitor with free requests at thirdweb would have waited, but not seen the red box. That is LIKELY, not tested.
 
-**Fixed in `cli/core/load.ts`:** one question for all token events of ten contracts, not three that name the holder. Same events, a third of the questions. With the live data and the real providers: 4.1 s in Chrome, 5.7 s in Firefox. **It is not on the live site before the next push.** With a history older than about 7 to 14 hours, the page still depends on thirdweb.
+**Fixed in `cli/core/load.ts`:** one question for all token events of ten contracts, not three that name the holder. Same events, a third of the questions. With the live data and the real providers: 4.1 s in Chrome, 5.7 s in Firefox. **Live since 23 Dec, 23:04 UTC** (commit `5f4b595`, [run 51458028296](https://github.com/Monarchy712/Heimdall/actions/runs/51458028296), 9 minutes): up to date after 3.9 s in Chrome and 4.1 s in Firefox, with 43 questions for one visit. With a history older than about 7 to 14 hours, the page still depends on thirdweb.
 
 ## Mistakes found and fixed
 
@@ -58,7 +58,7 @@ Results and open points are in `docs/MANUAL_TEST.md`. Total number 21, which he 
 
 ## New transactions, all from RECORDING_8, its payer and the demo accounts
 
-- Firefox: [access ended](https://testnet.bscscan.com/tx/0xbb7c8de84e68a17d0102aa4c8ead4ae7bdf6bb1e327fde8a021cbef700c8b909), [total 19](https://testnet.bscscan.com/tx/0x7e83e6fe5cca5de4b741ad4f934b9de969d1fe23d9843a91540818ebc97497cc)
+- Firefox: [access for the contract](https://testnet.bscscan.com/tx/0x9c527e27401177e6dabf72d38454189127988ba3020718c81fcc36d8a812e8e7), [access ended](https://testnet.bscscan.com/tx/0xbb7c8de84e68a17d0102aa4c8ead4ae7bdf6bb1e327fde8a021cbef700c8b909), [total 19](https://testnet.bscscan.com/tx/0x7e83e6fe5cca5de4b741ad4f934b9de969d1fe23d9843a91540818ebc97497cc)
 - Chrome: [the bookkeeper's permission given back](https://testnet.bscscan.com/tx/0xd417755d7117517a96be06d4bd7965e69b3edeb639aa63f9635e7dac2d4cb9a5), so that this browser had one to end too, [ended](https://testnet.bscscan.com/tx/0xe8738d2dd6fac7428c92f03303f3e20206c79527309f2eda541c40787490d31b), [total 20](https://testnet.bscscan.com/tx/0x3b9fa71d0b7a42752e2fbd620b4d80ada714d795d07ac634bf3a2e711c685b60)
 - No new treasury. SHOWCASE and RECORDING_2 sent nothing. RECORDING_5 was used by Samyaak only.
 

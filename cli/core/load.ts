@@ -83,7 +83,7 @@ export async function loadSaved(holder: Addr, get: GetJson): Promise<Saved> {
       throw new LoadError("no data", NO_DATA);
     }
   };
-  // The site changes every hour. Files of two versions must not be mixed, so load all of them once more if they differ.
+  // The site changes several times a day. Files of two versions must not be mixed, so load all of them once more if they differ.
   for (const again of [false, true]) {
     const [index, bucket, shared, tokens] = (await Promise.all(["index.json", bucketOf(holder), DELEGATIONS, TOKENS].map((p) => read(p, again)))) as [SiteIndex | null, Bucket | null, Cut | null, Tokens | null];
     if (!index || !bucket || !shared || !tokens) throw new LoadError("no data", NO_DATA);
