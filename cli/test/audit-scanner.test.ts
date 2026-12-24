@@ -116,6 +116,7 @@ describe("scanner audit", () => {
     }
     for (let h = 0; h < 90; h++, block++) for (let i = 0; i < 300; i++) add({ kind: "allow", caller: A("evil"), account: nth(h * 300 + i, "f"), handle: H(`evil${h}`) });
     for (const [path, f] of siteFiles(index(events.map(encode), meta(["T", "evil"])), asOf(block), {})) if (path === bucketOf(holder)) { expect((f as Bucket).holders[holder]).toBe(420); return; }
+    expect.unreachable("the holder has no file");
   });
 
   /** ERC7984Freezable.confidentialAvailable(account) is public: it opens one more value of the token to the account. */

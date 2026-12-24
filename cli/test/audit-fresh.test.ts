@@ -89,5 +89,6 @@ describe("saved history plus newer events, against the whole history", () => {
       }
     }
     expect(bad.sort((p, q) => p.length - q.length).slice(0, 5)).toEqual([]);
+    expect(unsure / compared).toBeLessThan(0.12); // 2,058 of 24,000: "may be older" must not become the answer to everything
   });
 });

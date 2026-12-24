@@ -290,3 +290,7 @@ The report says that GitHub had started no scheduled run. That was true when it 
 - It was the only one of 7 planned runs (19:17 to 01:17 UTC) that started, 31 minutes late.
 - "Runs every hour" was therefore wrong as a fact. The page and the README now say "planned".
 - What changed: ADR-025. It is not proven that this would have saved that run.
+
+## Correction, 24 Dec 2026
+
+"What we looked for and did not find" names "a fake token that makes a reader look expected". The second audit found one: a contract could call a balance a payment or a limit, and the account that reads it left the review list. No account in the saved history was hidden this way: all 2,458 reports are the same before and after the correction (ADR-026, point 1).

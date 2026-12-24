@@ -215,3 +215,4 @@ The report above is unchanged. The review of phase 5 and the audit of phase 6 fo
 5. **"The relayer's own refusal comes from a recorded answer in the browser tests."** It was seen live in the page in phase 6, in Chrome and Firefox (`reports/p6-live.json`).
 6. **The statistics.** "235 (15.6%) is the number to publish" is out of date. It is 240 of 1,573 wallets, 15.3% (testnet, excluding likely payers), at block 150,032,891.
 7. **"The job runs every hour"** and "Every hour, GitHub starts a computer". It is planned twice an hour, but GitHub started 3 of the first 45 planned runs (`docs/reports/P7_SITE.md`).
+8. **The pictures of that time** show older sentences, for example "the chain agrees". The page now names the provider that confirmed.

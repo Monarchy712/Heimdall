@@ -263,7 +263,7 @@ An auditor wrote 29 failing tests about a bad provider, a bad published copy, ch
 2. **What comes after the repository's last block** is known from the published site alone. Each run asks other providers for 40,000 of these blocks again, in turn. A difference stops the job with a message that says how to repair it. The workflow can also be started by hand from the repository's history (`from_repository`).
 3. **One contract cannot stop the job.** A contract that answers every provider differently gets no name. Which of many addresses are contracts is one question for 1,000 addresses (`src/verify/HasCode.sol`, compared with 3,816 known addresses on two providers: no difference). A token event keeps at most eight words of data.
 4. **Providers.** The time of the last block is compared as well as its hash. Two providers more than 2,000 blocks apart mean that one stands still. One that is a few blocks behind is not a contradiction. A question ends after 20 seconds. Any one of the three providers can be missing.
-5. **The tests run in every workflow run**, not only after a push. Before, a commit with failing tests was published by the next hourly run.
+5. **The TypeScript tests run in every workflow run**, not only after a push. (The Solidity tests do not run there, and 6 tests that need Foundry's output are skipped. Both run before each push, on our computer.) Before, a commit with failing tests was published by the next hourly run.
 6. **Many small addresses with the same first digits** go into further parts of their bucket, not into a file each.
 
 Accepted: if thirdweb has no free requests left and Sentio leaves out the first event ever of a contract that gave nobody access, no provider notices it in that hour. The next turn of point 2 with thirdweb or Sentio as the open source stops the job, and the repository repairs the history. Token names and contract flags that were first seen after the repository's last block come from the published copy; two providers agreed on them at the time.
@@ -330,3 +330,19 @@ Accepted: 84% of the code that the page may load is Zama's library for encryptin
 4. **The run is planned twice an hour,** at minutes 17 and 47. GitHub started 1 of the first 7 planned runs, 31 minutes late. A run asks nearly the same number of questions for 1,273 new blocks as for 35,436, because most of them check old blocks again (ledger, P). So a second run costs as much as the first, and each provider's limit allows it.
 
 **Accepted.** The job still needs Sentio **or** thirdweb: nobody else serves token events from any contract over a long range without a key. If thirdweb has no requests left and Sentio does not answer, the job stops and the old site stays.
+
+## ADR-026: What the second audit changed (2026-12-24)
+
+Nine auditors that had not written the code looked at one part each and proved most findings with failing tests. Details and what stays open: `docs/reports/P7_AUDIT.md`. No contract changed.
+
+1. **A contract's word about a value counts only in the block in which the holder first got it.** Later, a contract can call the same value a payment or a limit, and an account with access disappeared from the review list. ADR-020 point 2 is corrected.
+2. **`verify` gives a verdict in spite of strange contracts and silent providers.** One that does not answer is left out. If nobody is left, the result is INCOMPLETE, exit 3, and not a crash.
+3. **A total that holds new or destroyed tokens is NOT COMPLETE.** A holder can make tokens for itself in some tokens, and such a total got a green COMPLETE. The verdict now names mints, payments to itself, and a total of another holder that shares payments.
+4. **A payment may be left out only if a second provider confirms that the auditor can read it.** The auditor's newest delegations need two providers as well. One provider alone could hide or invent both.
+5. **The form belongs to what is on screen.** A result for an older form is dropped, nothing is sent if the form changed while the wallet read the amounts, and a preview ends when newer events arrive. Before, a total could go to an auditor that had been corrected in the meantime.
+6. **"Nothing was sent" is said only if the wallet says so** (codes 4001, 4100, -32002). After any other error, the page tells the person to look into the wallet.
+7. **The time of a block with a fix is the earliest that a provider gives.** A later one could make other permissions look expired. A receipt counts only for its own transaction.
+8. **An endpoint under two names is one provider.** It cannot confirm itself.
+9. **The data job:** a short first range no longer makes every later question short, the parts that are asked again take turns by chance and not by the clock, and one failure of GitHub Pages no longer ends a run.
+
+Accepted: a value in a rare number type (16 values in the history) counts as a balance in the report. A download that times out is repeated and not made smaller. After about 2.5 days without a finished run, a run may no longer fit into its 2 hours (an estimate, not tested). Then `tape update` and a push repair it.

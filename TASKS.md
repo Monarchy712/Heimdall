@@ -53,7 +53,7 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P3-B8 limits documented in SPEC.md
 - [x] P3-C1 `seed make showcase` and `seed make recording`: SHOWCASE and two RECORDING treasuries on chain 97, `data/seed.json` (ADR-013)
 - [x] P3-C2 11 planted exposures each, operator limit live with OpenZeppelin `bc5919b` (built on the first attempt); `test/demo/Demo.t.sol`; readers tested live, 14 of 14 (`reports/p3-seed-readers.json`)
-- [x] P3-C3 6 payments in each RECORDING treasury that nobody has decrypted, listed in `data/seed.json`
+- [x] P3-C3 6 payments in each RECORDING treasury that no Heimdall wallet has decrypted. `data/seed.json` lists them with their plain amounts
 - [x] P3-C4 `data/labels.json`, "seeded demo"; `scan` prints it, `stats` leaves them out
 - [x] P3-C5 tape to block 149,964,007; `seed check` 11 of 11, 0 unexplained, on all three; `verify` PASS on SHOWCASE and RECORDING_1, 12 of 12 independent; 4 of 4 live tamper runs FAIL and name the event
 
@@ -161,4 +161,5 @@ Format: `- [ ] ID task (evidence)`. Phases and gates are in `docs/PLAN.md`.
 - [x] P7-D7 A visit asks a third of the questions, so the page no longer turns slow or red when the saved history is 3 to 7 hours old: `cli/core/load.ts`, `cli/test/load.test.ts`; 4.1 s and 5.7 s with the real providers. Live since 23 Dec, 23:04 UTC
 - [x] P7-D The real site: `docs/reports/P7_SITE.md`
 - [x] P7-E1 Samyaak's MetaMask test recorded, the guide corrected: `docs/MANUAL_TEST.md`. Open: steps 7 and 9, and the text of MetaMask's red sign
+- [x] P7-F The second audit: nine agents, the findings corrected with tests, what stays open: `docs/reports/P7_AUDIT.md`, ADR-026
 - [ ] P7-E The open steps of the MetaMask test, video, X post, form: Samyaak
