@@ -60,6 +60,45 @@ describe("sending", () => {
     });
   });
 
+  it("the end of a check of the findings does not end a preview: no new event was read", async () => {
+    const chain = busy();
+    const real = chain.rpc.bind(chain);
+    let gate = Promise.resolve();
+    chain.rpc = async (...x) => (x[1] === "eth_call" && (await gate), real(...x));
+    await visit({ chain, route: `${overview}/disclose`, wallet: wallet(TREASURY) }, async (v) => {
+      await ready(v);
+      let go = () => {};
+      gate = new Promise<void>((ok) => (go = ok));
+      await v.click("Check again");
+      await pause(1_500);
+      await set(v, "#auditor", AUDITOR);
+      await v.click("Check this period");
+      await v.sees("What the auditor gets");
+      go();
+      await pause(2_500);
+      const text = await v.text();
+      expect(text).toContain("What the auditor gets");
+      expect(text).not.toContain("newer events since your last check");
+    });
+  });
+
+  it("after a finished total, a check of the payments sent in the same days shows its result", async () => {
+    await visit({ chain: busy(), route: `${overview}/disclose`, wallet: wallet(TREASURY) }, async (v) => {
+      await v.click(/^Connect (Test Wallet|wallet)$/);
+      await ready(v);
+      await set(v, "#auditor", AUDITOR);
+      await v.click("Check this period");
+      await v.sees("What the auditor gets");
+      await v.click("Disclose this total");
+      await v.sees("We could not look at the amounts first", 40_000);
+      await v.click("Disclose without this check");
+      await v.sees("The auditor can read the total now", 15_000);
+      await v.page.$$eval("input[name=direction]", (all) => (all[1] as HTMLInputElement).click());
+      await v.click("Check this period");
+      await v.sees(/This total would give too much away, or be wrong|payments sent/, 15_000);
+    });
+  });
+
   it("B2 a form that was changed while the wallet read the amounts sends nothing", async () => {
     const chain = busy();
     const sent: string[] = [];

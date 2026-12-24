@@ -58,7 +58,7 @@ export function sameProvider(a: string, b: string): boolean {
 /** The first source that holds full history, and serves open log queries if `openLogs` is asked for. */
 export function healthy(checked: Checked[], openLogs = false): Source {
   const c = checked.find((x) => x.history.ok && (x.source.openLogs || !openLogs));
-  if (!c) throw new HistoryError(`no configured RPC holds chain history back to block ${CHAIN.aclDeployBlock}${openLogs ? " and serves open log queries" : ""}: ${checked.map((x) => `${x.source.name}: ${x.history.checks.find((k) => !k.ok)?.detail ?? "no open log queries"}`).join("; ")}`);
+  if (!c) throw new HistoryError(`no configured RPC holds chain history back to block ${CHAIN.aclDeployBlock}${openLogs ? " and serves open log queries" : ""}: ${checked.map((x) => `${x.source.name}: ${x.history.checks.find((k) => !k.ok)?.detail ?? "answers only log questions that name a contract. One that answers the others belongs in RPC_BSC_TESTNET_2"}`).join("; ") || "none is set"}`);
   return c.source;
 }
 

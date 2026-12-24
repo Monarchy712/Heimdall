@@ -57,10 +57,10 @@ export interface History {
   /** who can give a second opinion on the newest events */
   second: Provider[];
 }
-/** They return events, and none of them built the tape. The first one that can answer for the whole gap is enough. */
+/** They return events, and none of them built the tape. The first one that can answer for the whole gap is enough, so whoever answers for more blocks at once comes first. */
 function secondOpinions(all: Source[], not: Source): Provider[] {
   const [plan] = jobSources(".cache");
-  return [...all, ...plan!.acl, plan!.builder].filter((s) => !sameProvider(s.name, not.name)).map((s) => ({ name: s.name, rpc: s.rpc, window: Number(s.window), contracts: s.openLogs ? null : 10, lanes: s.concurrency }));
+  return [...all, ...plan!.acl, plan!.builder].filter((s) => !sameProvider(s.name, not.name)).map((s) => ({ name: s.name, rpc: s.rpc, window: Number(s.window), contracts: s.openLogs ? null : 10, lanes: s.concurrency })).sort((a, b) => b.window - a.window);
 }
 export async function history(all: Source[]): Promise<History> {
   const source = healthy(await checkSources(all), true);

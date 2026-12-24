@@ -14,6 +14,7 @@ import type { Hex, Rpc } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/slim.js";
 import { clock, node, siteOf, timeOf } from "./mocksite.js";
 import { A, encode, FOREVER, H, meta, World } from "./world.js";
+const NOW = 1_800_000_000;
 
 const m = meta(["T", "U"], ["T", "U"]);
 const t = (types: string[], v: unknown[]) => encodeAbiParameters(types.map((type) => ({ type })), v as never);
@@ -79,7 +80,7 @@ describe("strangers and the auditor's delegations", () => {
   it("does not tell the holder to end a delegation that only the token can end", () => {
     const x = new World().transfer("T", "payer", "holder", "p1").transfer("T", "shop", "holder", "p2").tx((y) => y.delegate("T", "auditor", "*", FOREVER));
     const r = choose(reduce(x.events), { holder, auditor: A("auditor"), token: A("T"), direction: "in", from: 1_001, to: 1_100 }, timeOf(1_100), m);
-    expect(r.problem!.code).toBe("delegate");
+    expect(r.problem!.code).toBe("reader of the token");
     expect(r.problem!.text).not.toMatch(/End that permission first/);
   });
 });
@@ -218,4 +219,18 @@ describe("one provider hides that the auditor was a delegate", () => {
     expect(newest).toMatchObject({ whole: false, differs: [{ only: "thirdweb", not: "publicnode" }, {}] });
     expect((await go(real())).newest).toEqual({ whole: true, differs: [] });
   });
+});
+
+it("a payment the holder cannot read, open to an ended delegate of the payer: says 'not readable'", () => {
+  // This token opens the new balance to the holder, but the amount to the payer only.
+  const hidden = (w: World, p: string) => w.tx((x) => x.allow("T", "T", `holder:${p}`).allow("T", "holder", `holder:${p}`).allow("T", "payer", p).allow("T", "T", p).transferEvent("T", "payer", "holder", p));
+  const w = new World().tx((x) => x.delegate("payer", "auditor", "T", BigInt(NOW - 1000)));
+  hidden(w, "p1"); hidden(w, "p2");
+  w.transfer("T", "shop", "holder", "p3").transfer("T", "shop", "holder", "p4");
+  const s = reduce(w.events);
+  const ids = { holder: A("holder"), auditor: A("auditor") };
+  const dates = expiriesToDate(s, ids, NOW);
+  const r = choose(s, { ...ids, token: A("T"), direction: "in", from: 1_001, to: 1_100 }, NOW, meta(["T"], ["T"]), new Map(), new Map(dates.map((d) => [d, 1_050])));
+  expect(r.problem).toMatchObject({ code: "not readable" });
+  expect(r.since).toMatchObject({ payments: 2 });
 });

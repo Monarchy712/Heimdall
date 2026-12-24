@@ -34,6 +34,8 @@ interface Form {
   to: string;
   label: string;
 }
+/** Which events does the page have? Asking the chain about the findings makes a new view, but reads no new event. */
+const eventsOf = (v: View) => [v.map.holder, v.asOf.block, v.fresh?.logs.length, v.own?.block, v.own?.logs.length].join();
 interface Preview {
   wanted: Wanted;
   choice: Choice;
@@ -42,7 +44,8 @@ interface Preview {
   /** and the same delegations to this auditor (P7-F)? */
   permissions: Pick<Confirmation, "whole" | "differs">;
   /** the history that it was made from */
-  of: View["state"];
+  /** the events that were there when it was made, see `eventsOf` */
+  of: string;
 }
 
 /** Nothing that matters here happened before the access list existed. */
@@ -95,7 +98,7 @@ export function Disclose({ view }: { view: View }) {
       confirmNewest(auditor, view, SECOND),
     ]);
     if (mine !== turn.current) return;
-    show({ busy: false, error: null, preview: { of: view.state, wanted, confirmed, permissions, choice: choose(view.state, wanted, view.asOf.timestamp, view.meta, usedFor(all, holder, auditor), over) } });
+    show({ busy: false, error: null, preview: { of: eventsOf(view), wanted, confirmed, permissions, choice: choose(view.state, wanted, view.asOf.timestamp, view.meta, usedFor(all, holder, auditor), over) } });
   };
   const check = async (e: Event) => {
     e.preventDefault();
@@ -122,8 +125,8 @@ export function Disclose({ view }: { view: View }) {
       </main>
     );
   // What was checked is worth something only for the events it was checked with. A done total needs no button any more.
-  const old = !!look.preview && (look.preview.of !== view.state || view.phase !== "current");
-  const done = mine?.step.part === "done" && look.preview?.wanted.auditor === low(mine.scope.auditor) && look.preview.wanted.from === mine.scope.from && look.preview.wanted.to === mine.scope.to;
+  const old = !!look.preview && (look.preview.of !== eventsOf(view) || view.phase !== "current");
+  const done = mine?.step.part === "done" && look.preview?.wanted.auditor === low(mine.scope.auditor) && look.preview.wanted.from === mine.scope.from && look.preview.wanted.to === mine.scope.to && look.preview.wanted.token === low(mine.scope.token) && look.preview.wanted.direction === mine.scope.direction;
   const p = old || done ? null : look.preview;
   return (
     <main id="main">

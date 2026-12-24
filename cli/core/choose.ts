@@ -30,7 +30,7 @@ export interface Choice {
   /** amounts that this auditor already got in an earlier total */
   used: { amount: Hex; id: string }[];
   /** why this period cannot be disclosed. null: it can */
-  problem: { code: "nobody" | "yourself" | "delegate" | "another delegate" | "too few" | "known" | "used" | "not readable" | "foreign" | "repeated"; text: string } | null;
+  problem: { code: "nobody" | "yourself" | "delegate" | "reader of the token" | "another delegate" | "too few" | "known" | "used" | "not readable" | "foreign" | "repeated"; text: string } | null;
   /** the end of the same period, from the first payment that the auditor cannot know */
   since: { from: number; to: number; payments: number } | null;
 }
@@ -77,7 +77,7 @@ export function choose(s: State, w: Wanted, timestamp: number, meta: Meta, used:
   if (/^0x0+$/.test(w.auditor)) problem = { code: "nobody", text: "This is the empty address. Nobody has a key for it, so nobody could read the total." };
   else if (w.auditor === w.holder) problem = { code: "yourself", text: "The auditor is the holder. You can read your own payments already." };
   else if (active) problem = { code: "delegate", text: "This auditor is a delegate right now and can read every payment. End that permission first, then disclose the payments that come after it." };
-  else if (byToken) problem = { code: "delegate", text: "The contract of this token made this auditor its reader, so it can read every payment in this token already. You cannot end that: only the contract can." };
+  else if (byToken) problem = { code: "reader of the token", text: "The contract of this token made this auditor its reader, so it can read every payment in this token already. You cannot end that: only the contract can." };
   else if (others.length) problem = { code: "another delegate", text: `${others.map(show).join(" and ")} ${others.length === 1 ? "is your delegate" : "are your delegates"} for Heimdall's own contract, and could read every payment that this contract may use. End ${others.length === 1 ? "that permission" : "those permissions"} first.` };
   else if (all.amounts.length < 2) problem = { code: "too few", text: `${all.amounts.length ? "There is only 1 payment" : "There is no payment"} in this period${all.apart.length ? " that the auditor cannot read already" : ""}. A total needs at least 2, or it would show the payment itself.` };
   else if (all.unreadable.length) problem = { code: "not readable", text: `The token never let the holder read ${count(all.unreadable.length, "payment")} in this period, so ${all.unreadable.length === 1 ? "it" : "they"} cannot be in a total.` };

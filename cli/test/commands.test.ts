@@ -19,7 +19,8 @@ const KEY = "INVENTED0123456789abcdef";
 function run(cmd: string, args: string[], env: Record<string, string> = {}) {
   const { RPC_BSC_TESTNET: _a, RPC_BSC_TESTNET_2: _b, ...clean } = process.env;
   return new Promise<{ code: number | null; out: string; err: string }>((done) => {
-    const p = spawn(cmd, args, { env: { ...clean, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+    // Empty values keep the .env of this folder out: the tests must not ask a real provider.
+    const p = spawn(cmd, args, { env: { ...clean, RPC_BSC_TESTNET: "", RPC_BSC_TESTNET_2: "", ...env }, stdio: ["ignore", "pipe", "pipe"] });
     let [out, err] = ["", ""];
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));

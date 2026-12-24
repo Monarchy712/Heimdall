@@ -57,9 +57,9 @@ const same = (a: string, b: string) => low(a) === low(b);
 /** Has the page read everything up to this block? Only then may it say what an account can still do. */
 export const readUpTo = (view: View, block: number): boolean => view.phase === "current" && view.asOf.block >= block;
 /** Did it stop reading? Then the person has to ask again. */
-export const gaveUp = (view: View, s: { tx: string; block: number }): boolean => reads.tx === s.tx && reads.n >= READS && !treasury.value.busy && !readUpTo(view, s.block);
+export const gaveUp = (view: View, s: { tx: string; block: number }): boolean => reads.tx === s.tx && reads.n >= READS && !reads.planned && !treasury.value.busy && !readUpTo(view, s.block);
 /** How often the newest events were read for one fix. The first time the block may not be final yet. */
-const reads = { tx: "", n: 0 };
+const reads = { tx: "", n: 0, planned: false };
 const READS = 4;
 /**
  * A fix that is over: add its own events, so that every screen changes at once. Then read the chain again, because the
@@ -71,10 +71,15 @@ function apply(): void {
   const s = f.step;
   if (s.logs.length && !covers(t.view, s.block)) return addEvents({ logs: s.logs, block: s.block, timestamp: s.timestamp });
   if (t.busy || readUpTo(t.view, s.block)) return;
-  if (reads.tx !== s.tx) Object.assign(reads, { tx: s.tx, n: 0 });
-  if (reads.n >= READS) return;
+  if (reads.tx !== s.tx) Object.assign(reads, { tx: s.tx, n: 0, planned: false });
+  if (reads.planned || reads.n >= READS) return;
   // At once, and then after 3, 6 and 9 seconds. Each of them asks about a hundred questions, so not for ever.
-  setTimeout(() => void update(), reads.n++ * 3_000);
+  reads.planned = true;
+  setTimeout(() => {
+    if (reads.tx !== s.tx) return;
+    Object.assign(reads, { n: reads.n + 1, planned: false });
+    void update();
+  }, reads.n * 3_000);
 }
 treasury.watch(apply);
 fix.watch(apply);

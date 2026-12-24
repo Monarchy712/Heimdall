@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, getAddress, stringToHex } from "viem";
+import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, getAddress, stringToHex, keccak256 } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DISCLOSURE_ABI, REGISTRY_ABI } from "../lib/abi.js";
 import { CHAIN } from "../lib/chains.js";
@@ -25,14 +24,16 @@ vi.mock("../commands/site.js", async (real) => ({ ...(await real<object>()), sav
 // The invented chain is only 1,100 blocks long, and the real contract is younger.
 vi.mock("../lib/deployments.js", async (real) => {
   const { deployments } = await real<typeof import("../lib/deployments.js")>();
-  return { deployments: () => Object.fromEntries(Object.entries(deployments()).map(([k, d]) => [k, { ...d, block: 1 }])) };
+  return { deployments: () => Object.fromEntries(Object.entries(deployments()).map(([k, d]) => [k, { ...d, block: 1, codeHash: keccak256("0x6001") }])) };
 });
 const SD = CHAIN.disclosureContracts[1] as Hex;
 const t = (types: string[], v: unknown[]) => encodeAbiParameters(types.map((type) => ({ type })), v as never);
 const topics = (eventName: "Opened" | "Added" | "Closed", id: bigint) => encodeEventTopics({ abi: DISCLOSURE_ABI, eventName, args: { id, holder: A("holder"), auditor: A("auditor") } } as never) as Hex[];
 const closed = (id: bigint) => ({ address: SD, topics: topics("Closed", id), data: t(["bytes32", "uint256"], [H("total"), 3n]) });
 const { check, create } = await import("../commands/disclosure.js");
-const CODE = (JSON.parse(readFileSync("out/ScopedDisclosure.sol/ScopedDisclosure.json", "utf8")) as { deployedBytecode: { object: Hex } }).deployedBytecode.object;
+// Any code will do, if its hash is the known one: Foundry's output is not in a fresh clone.
+const CODE = "0x6001";
+(CHAIN.disclosureCode as Record<string, string>)[SD] = keccak256(CODE);
 /** what Multicall3 returns for Zama's list, if a node says that these are the tokens in it */
 const listOf = (tokens: string[]) => encodeAbiParameters([{ type: "tuple[]", components: [{ type: "bool" }, { type: "bytes" }] }], [[[true, encodeFunctionResult({ abi: REGISTRY_ABI, functionName: "getTokenConfidentialTokenPairs", result: tokens.map((x) => ({ tokenAddress: getAddress(A("USD")), confidentialTokenAddress: getAddress(A(x)), isValid: true })) } as never)]]] as never);
 

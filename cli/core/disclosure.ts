@@ -265,10 +265,11 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
 export type ExpiryBlocks = ReadonlyMap<bigint, number>;
 
 /**
- * Can this delegation open any value of the holder at all? Its delegator, and the contract that it names, must have access
+ * Can this delegation open any value of the holder at all, or the amount of one of its payments? A token may open that to the
+ * other side only. Its delegator, and the contract that it names, must have access
  * to one. Anybody can make the auditor its delegate, and an auditor has other clients: those do not matter here (P7-F).
  */
-const opensSome = (s: State, holder: Addr, p: DelegationPeriod): boolean => (s.handlesOf.get(holder) ?? []).some((h) => reads(s, h, p));
+const opensSome = (s: State, holder: Addr, p: DelegationPeriod): boolean => [...(s.handlesOf.get(holder) ?? []), ...(s.transfers.get(holder) ?? []).map((t) => t.amount)].some((h) => reads(s, h, p));
 const reads = (s: State, h: Hex, p: DelegationPeriod): boolean => !!s.grants.get(h)?.has(p.delegator) && (p.contract === ANY || s.grants.get(h)!.has(p.contract));
 /** The expiries for which the exact block matters: those that ended a delegation which could open a value of the holder. */
 export function expiriesToDate(s: State, d: Pick<Disclosure, "holder" | "auditor">, timestamp: number): bigint[] {
