@@ -59,10 +59,10 @@ export interface Ask {
 /** Ask the providers one after the other, until one of them can answer for all of these blocks. */
 export async function askSecond(q: Ask, providers: Provider[]): Promise<Pick<Confirmation, "by" | "differs"> | null> {
   const last = Math.max(...q.gaps.map((g) => g[1]));
-  for (const p of providers) {
-    const ranges = q.gaps.flatMap((g) => windows(g, p.window));
-    if (p.name === q.from || ranges.length > MOST_CALLS) continue;
-    const ask = <T>(f: () => Promise<T>) => patient(f, p.rest ? patience(false, p) : { waitMs: 400, tries: 3 });
+  const able = providers.map((p) => ({ p, ranges: q.gaps.flatMap((g) => windows(g, p.window)) })).filter(({ p, ranges }) => p.name !== q.from && ranges.length <= MOST_CALLS);
+  for (const { p, ranges } of able) {
+    // While somebody else is left, one that is too busy gets one more chance. A person waits for this.
+    const ask = <T>(f: () => Promise<T>) => patient(f, p.rest ? patience(false, p) : { waitMs: 400, tries: p === able.at(-1)!.p ? 3 : 1 });
     try {
       if (Number(await ask(() => p.rpc.blockNumber("finalized"))) < last) continue;
       const same = (a: SlimLog, b: SlimLog) => JSON.stringify(a).toLowerCase() === JSON.stringify(b).toLowerCase();

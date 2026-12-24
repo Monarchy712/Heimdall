@@ -71,8 +71,9 @@ function Found({ d, all }: { d: Disclosure; all: Disclosures }) {
   useEffect(() => {
     if (!view || view.phase === "saved" || t.busy) return;
     let gone = false;
-    checkTotal(d, all, view, { views: PROVIDERS.views, second: SECOND }).then(
-      (result) => !gone && set({ of: view, result }),
+    const show = (result: TotalCheck | null) => void (!gone && set({ of: view, result }));
+    checkTotal(d, all, view, { views: PROVIDERS.views, second: SECOND }, show).then(
+      show,
       () => !gone && set({ of: view, result: "failed" }),
     );
     return () => void (gone = true);

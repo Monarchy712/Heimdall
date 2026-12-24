@@ -36,7 +36,8 @@ describe("amounts, requests and the word 'ended'", () => {
     const given: string[] = [];
     const w = as("treasury", { answer: (m: string, p: any[]) => void given.push(`${m} ${JSON.stringify(p)}`) });
     await visit({ chain, route: `${overview}/payments`, wallet: w }, async (v) => {
-      v.page.on("request", (r) => seen.push(`request ${r.url()} ${r.postData() ?? ""}`));
+      // Firefox's automation throws when it is asked for what was posted. `v.posts` has that in both browsers.
+      v.page.on("request", (r) => seen.push(`request ${r.url()} ${process.env.BROWSER === "chrome" ? (r.postData() ?? "") : ""}`));
       v.page.on("console", (m) => seen.push(`console ${m.text()}`));
       await v.page.evaluateOnNewDocument(() => {
         const set = Map.prototype.set;
@@ -77,6 +78,7 @@ describe("amounts, requests and the word 'ended'", () => {
       const bad = [...seen, ...v.posts, ...given, `kept ${kept}`].filter((x) => amount.test(x) || hex.some((h) => x.toLowerCase().includes(h.padStart(16, "0"))));
       expect(bad.map((x) => x.slice(0, 300))).toEqual([]);
       expect(v.posts.length).toBeGreaterThan(20);
+      expect(seen.length).toBeGreaterThan(5);
       expect(await v.page.evaluate(() => (window as any).__used)).toBe(true);
       // every request to send names the right account, chain, contract and no money
       const sends = given.filter((x) => x.startsWith("eth_sendTransaction")).map((x) => JSON.parse(x.slice(20))[0]);

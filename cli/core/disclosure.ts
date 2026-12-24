@@ -78,7 +78,7 @@ export interface Sure {
   /** did a second provider say that the auditor can read every payment that was left out? Not said: nobody was asked (P7-F) */
   apart?: boolean;
   /** did two providers report the same delegations to this auditor? One alone could leave out a permission that has ended */
-  delegations?: Pick<Confirmation, "whole" | "differs">;
+  delegations?: Pick<Confirmation, "whole" | "differs"> & { /** the second one has not answered yet */ asking?: boolean };
 }
 export interface DisclosureCheck {
   /** COMPLETE needs two providers that report the same payments. NOT CONFIRMED: nothing is known to be wrong, but nobody can say that it is complete */
@@ -231,7 +231,7 @@ export function checkDisclosure(s: State, d: Disclosure, timestamp: number, meta
   const warnings = [...knows.warnings, toItself(payments.filter((t) => included.has(t.amount))), sharedWith(others, d)].filter((x) => x !== null);
   const differs = [...sure.payments.differs, ...sure.total.differs, ...(sure.delegations?.differs ?? [])];
   const apartConfirmed = !apart.length || !!sure.apart;
-  const unsure = sure.delegations && !sure.delegations.whole && !differs.length ? ["Only one provider reported the newest permissions of this auditor."] : [];
+  const unsure = sure.delegations && !sure.delegations.whole && !differs.length ? [sure.delegations.asking ? "Asking another provider about the newest permissions of this auditor…" : "Only one provider reported the newest permissions of this auditor."] : [];
   const wrong = missing.length || extra.length;
   const result = d.cancelled ? "CANCELLED" : !d.closed ? "NOT CLOSED" : differs.length ? "NOT CONFIRMED" : wrong ? "NOT COMPLETE" : !sure.payments.whole || !sure.total.whole || !apartConfirmed ? "NOT CONFIRMED" : "COMPLETE";
   const named = token ? `a token that calls itself ${JSON.stringify(symbol)} (${show(d.token)})` : symbol;

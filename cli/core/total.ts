@@ -10,7 +10,7 @@ import { onlyAsked, slim, type SlimLog } from "../lib/slim.js";
 import { allowAll, discloseCall, type Call, type Scope } from "./calls.js";
 import { blocksAt, disclosuresIn } from "./choose.js";
 import { askSecond, confirmDelegations, confirmPayments, confirmReadable, gapsIn, knownIn, type Confirmation, type Known } from "./confirm.js";
-import { checkDisclosure, expiriesToDate, leftOut, readDisclosure, type Disclosure, type DisclosureCheck } from "./disclosure.js";
+import { checkDisclosure, expiriesToDate, leftOut, readDisclosure, type Disclosure, type DisclosureCheck, type Sure } from "./disclosure.js";
 import { low, type Addr } from "./events.js";
 import { LoadError, patience, type GetJson, type Provider, type View } from "./load.js";
 import { firstAnswer, follow, send, twoAgree, undecided, type Pending, type Step, type Tools } from "./send.js";
@@ -109,22 +109,29 @@ export interface Askable {
  * No verdict without a whole history: null if it ends before the period does, or if the token has a newer balance of the
  * holder than the history knows. A balance that fits proves only that the newest payment is known, so the payments that
  * the data job has not confirmed are compared with a second provider (P6-A2).
+ * `early` gets the verdict if the question about the newest permissions takes long. Only a contradiction changes it afterwards.
  */
-export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by" | "saved">, view: View, { views, second }: Askable): Promise<TotalCheck | null> {
+export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | "by" | "saved">, view: View, { views, second }: Askable, early?: (c: TotalCheck) => void, ms = 3_000): Promise<TotalCheck | null> {
   if (view.asOf.block < d.lastBlock) return null;
   if (view.check?.balances.some((b) => b.token === d.token && b.same === false)) return null;
   const time = (b: number) => twoAgree(views, async (rpc) => Number((await rpc.getBlockHeader(BigInt(b))).timestamp));
   // Whoever reported the newest events, or built the saved history, does not confirm them.
   const others = views.filter((x) => x.name !== view.fresh?.by && !view.saved.index.builtFrom.includes(x.name));
-  const [over, payments, total, delegations, apart] = await Promise.all([
+  const late = new Promise<"late">((r) => setTimeout(() => r("late"), ms));
+  const newest = confirmNewest(d.auditor, view, second);
+  const [over, payments, total, apart, contract] = await Promise.all([
     blocksAt(expiriesToDate(view.state, d, view.asOf.timestamp), time, Number(CHAIN.aclDeployBlock), view.asOf.block, 15),
     confirmPayments(d, knownFrom(view), second),
     confirmTotal(d, all, knownFrom(view), second),
-    confirmNewest(d.auditor, view, second),
     confirmReadable(leftOut(view.state, d).map((t) => t.amount), d.auditor, view.asOf.block, others),
+    contractSays(d, view, others),
   ]);
-  const check = checkDisclosure(view.state, d, view.asOf.timestamp, view.meta, { payments, total, delegations, apart, listed: listedIn(view, d.token) }, over, disclosuresIn(all.logs));
-  let contract: TotalCheck["contract"] = null;
+  const verdict = (delegations: Sure["delegations"]): TotalCheck => ({ ...checkDisclosure(view.state, d, view.asOf.timestamp, view.meta, { payments, total, delegations, apart, listed: listedIn(view, d.token) }, over, disclosuresIn(all.logs)), contract });
+  if (early && (await Promise.race([newest, late])) === "late") early(verdict({ whole: false, differs: [], asking: true }));
+  return verdict(await newest);
+}
+/** What the contract itself says, from a provider that did not supply the events. */
+async function contractSays(d: Disclosure, view: View, others: Provider[]): Promise<TotalCheck["contract"]> {
   const first = d.contract !== low(DISCLOSE_WITH);
   for (const p of others) {
     try {
@@ -133,13 +140,12 @@ export async function checkTotal(d: Disclosure, all: Pick<Disclosures, "logs" | 
       const facts = r as unknown[];
       const [holder, count, closed, cancelled, auditor, token, total] = (first ? [...facts.slice(0, 3), false, ...facts.slice(3)] : facts) as [Hex, bigint, boolean, boolean, Hex, Hex, Hex];
       const same = low(holder) === d.holder && low(auditor) === d.auditor && low(token) === d.token && Number(count) === d.amounts.length && closed === !!d.closed && cancelled === !!d.cancelled && (!closed || low(total) === d.total);
-      contract = { by: p.name, block, genuine: keccak256(code) === CHAIN.disclosureCode[d.contract as keyof typeof CHAIN.disclosureCode], same };
-      break;
+      return { by: p.name, block, genuine: keccak256(code) === CHAIN.disclosureCode[d.contract as keyof typeof CHAIN.disclosureCode], same };
     } catch {
       // the next one
     }
   }
-  return { ...check, contract };
+  return null;
 }
 
 const REFUSED: Record<string, string> = {

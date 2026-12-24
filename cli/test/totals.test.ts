@@ -1,9 +1,9 @@
 import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, getAddress, stringToHex } from "viem";
 import { describe, expect, it } from "vitest";
 import { blocksAt, choose, disclosuresIn } from "../core/choose.js";
-import { confirmPayments, gapsIn } from "../core/confirm.js";
+import { confirmDelegations, confirmPayments, gapsIn } from "../core/confirm.js";
 import { checkDisclosure, expiriesToDate, sharedWith, type Disclosure, type Sure } from "../core/disclosure.js";
-import { toEvent } from "../core/events.js";
+import { low, toEvent } from "../core/events.js";
 import { load, type View } from "../core/load.js";
 import { reduce } from "../core/reducer.js";
 import { checkTotal, confirmNewest, DISCLOSE_WITH } from "../core/total.js";
@@ -233,4 +233,31 @@ it("a payment the holder cannot read, open to an ended delegate of the payer: sa
   const r = choose(s, { ...ids, token: A("T"), direction: "in", from: 1_001, to: 1_100 }, NOW, meta(["T"], ["T"]), new Map(), new Map(dates.map((d) => [d, 1_050])));
   expect(r.problem).toMatchObject({ code: "not readable" });
   expect(r.since).toMatchObject({ payments: 2 });
+});
+it("a second provider that is too busy gets one more chance, and then the next one is asked: a person waits for this", async () => {
+  const w = new World().transfer("T", "payer", "holder", "p1").tx((x) => x.delegate("holder", "auditor", "T", FOREVER));
+  const logs = w.events.map((e) => encode(e));
+  let asked = 0;
+  const busy = node("busy", w, 1_020);
+  const none = { ...busy, rpc: { ...busy.rpc, getLogs: async () => { asked++; throw new Error("429 Too Many Requests"); } } as unknown as Rpc };
+  const t0 = Date.now();
+  const r = await confirmDelegations(A("auditor"), 1_020, { checked: [], logs, from: "first" }, [none, node("next", w, 1_020)]);
+  expect(r).toEqual({ whole: true, differs: [] });
+  expect(asked).toBeLessThanOrEqual(4); // two proofs at the same time, each asked twice
+  expect(Date.now() - t0).toBeLessThan(3_000);
+});
+it("the verdict does not wait for a slow answer about the newest permissions, and says that it is still open", async () => {
+  const w = new World().transfer("T", "payer", "holder", "p1").transfer("T", "shop", "holder", "p2");
+  const at = { block: 1_003, tx: H("tx") };
+  const d: Disclosure = { id: "7", contract: low(DISCLOSE_WITH), holder: A("holder"), auditor: A("auditor"), token: A("T"), direction: "in", firstBlock: 1_001, lastBlock: 1_002, label: "Q4", amounts: ["p1", "p2"].map(H), total: H("total"), opened: at, batches: [{ ...at, amounts: 2 }], closed: at, cancelled: null };
+  const slow = node("slow", w, 1_020);
+  let go = () => {};
+  const gate = new Promise<void>((ok) => (go = ok));
+  const second = [{ ...slow, rpc: { ...slow.rpc, getLogs: async (...x: Parameters<Rpc["getLogs"]>) => (await gate, slow.rpc.getLogs(...x)) } as Rpc }];
+  const logs = w.events.map((e) => encode(e));
+  const view = { phase: "current", state: reduce(w.events), meta: meta(["T"], ["T"]), asOf: { block: 1_020, timestamp: timeOf(1_020) }, fresh: { by: "first", logs: [] }, check: { balances: [], registry: [A("T")] }, saved: { file: { logs }, index: { asOf: { block: 1_010 }, builtFrom: [], anchor: logs.slice(-2), checked: [{ from: 0, to: 1_010 }] } } } as unknown as View;
+  const early: string[][] = [];
+  const all = checkTotal(d, { logs: [], by: "first", saved: 1_010 }, view, { views: [], second }, (c) => (early.push([c.result, ...c.unsure]), go()), 20);
+  expect((await all)!.unsure).toEqual([]);
+  expect(early).toEqual([["COMPLETE", "Asking another provider about the newest permissions of this auditor…"]]);
 });
