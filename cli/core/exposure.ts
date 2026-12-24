@@ -195,26 +195,44 @@ export function ownValues(s: State, holder: Addr, contracts: ReadonlySet<Addr>) 
   const inTx = new Map<string, Pos>();
   const claims = new Map<Hex, Map<Addr, Transfer[]>>();
   const newest = new Map<Addr, { h: Hex; pos: Pos; early: boolean }>();
+  const sent = new Map<Addr, Pos[]>();
   let unknown = 0;
   let unreadable = 0;
   for (const t of s.transfers.get(holder) ?? []) {
     // Some tokens open the new balance to the holder, but not the amount. Only the token's own values are looked up by
     // this key, so an event from any other contract changes nothing. Checked against 42 real balances (P5-A1).
     inTx.set(`${t.token}|${t.pos.hash}`, t.pos);
-    if (!givenBy(s.grants.get(t.amount)?.get(holder), t.token)) {
+    const mine = s.grants.get(t.amount)?.get(holder);
+    const given = givenBy(mine, t.token);
+    if (!given) {
       if (s.grants.has(t.amount)) unreadable++;
       else unknown++;
       continue;
     }
+    (sent.get(t.token) ?? sent.set(t.token, []).get(t.token)!).push(t.pos);
+    // A value is new in the block in which the holder first got it. Whoever opens it to the holder again later cannot say
+    // what it is: anybody with access can do that, and would make itself "the other side" of a payment. The same for an
+    // event that names an older value.
+    if (given.block !== mine!.pos.block || t.pos.block !== given.block) continue;
     const c = claims.get(t.amount) ?? new Map<Addr, Transfer[]>();
     claims.set(t.amount, c.set(t.token, [...(c.get(t.token) ?? []), t]));
   }
+  /** Contracts that opened this value to the holder as one opens a balance. */
+  const balanceOf = (h: Hex) => {
+    const grants = s.grants.get(h)!;
+    const mine = grants.get(holder)!;
+    return giversOf(mine).filter((c) => c !== holder && givenBy(mine, c)!.block === mine.pos.block && inTx.has(`${c}|${givenBy(mine, c)!.hash}`) && firstReader(grants, c, holder, contracts, true) === holder);
+  };
   for (const [h, c] of claims) {
+    if (balanceOf(h).some((t) => !c.has(t))) continue; // one contract calls it a payment, another one a balance
     const first = s.grants.get(h)!.get(holder)!.caller;
     const token = c.has(first) ? first : [...c.keys()][0]!;
     const sides = [...c.values()].map((ts) => new Set(ts.flatMap((t) => [t.from, t.to])));
     const also = [...c.keys()].filter((t) => t !== token);
-    own.set(h, { token, type: "amounts", parties: new Set([...sides[0]!].filter((a) => sides.every((x) => x.has(a)))), transfers: [...c.values()].flat(), ...(also.length ? { also } : {}) });
+    // If a contract that has nothing to do with this payment opened the value first, it was that contract's value before
+    // anybody called it a payment. Then nobody is excused (P7-F).
+    const known = c.has(first) || sides.every((x) => x.has(first));
+    own.set(h, { token, type: "amounts", parties: new Set(known ? [...sides[0]!].filter((a) => sides.every((x) => x.has(a))) : []), transfers: [...c.values()].flat(), ...(also.length ? { also } : {}) });
   }
   const shared = new Map<Addr, number>();
   for (const h of s.handlesOf.get(holder) ?? []) {
@@ -222,12 +240,17 @@ export function ownValues(s: State, holder: Addr, contracts: ReadonlySet<Addr>) 
     const grants = s.grants.get(h)!;
     const mine = grants.get(holder)!;
     // The same rule as for amounts: only a contract that gave the holder this value can say that it is a limit.
-    const limiter = giversOf(mine).find((c) => s.limits.has(`${h}|${c}|${holder}`));
-    if (limiter) {
-      own.set(h, { token: limiter, type: "appValues", parties: new Set(s.limits.get(`${h}|${limiter}|${holder}`)), limit: true });
+    // A new limit is opened right before the event that names it. A holder can also name its own balance as a limit.
+    const asLimit = (c: Addr) => [...(s.limits.get(`${h}|${c}|${holder}`) ?? [])].filter(([, p]) => {
+      const g = givenBy(mine, c)!;
+      return g.block === mine.pos.block && g.hash === p.hash && !(sent.get(c) ?? []).some((x) => before(g, x) < 0 && before(x, p) < 0);
+    });
+    const limiter = giversOf(mine).find((c) => asLimit(c).length);
+    if (limiter && !balanceOf(h).some((t) => t !== limiter)) {
+      own.set(h, { token: limiter, type: "appValues", parties: new Set(asLimit(limiter).map(([a]) => a)), limit: true });
       continue;
     }
-    const [token, ...also] = giversOf(mine).filter((c) => c !== holder && inTx.has(`${c}|${givenBy(mine, c)!.hash}`) && firstReader(grants, c, holder, contracts, true) === holder);
+    const [token, ...also] = balanceOf(h);
     if (!token) {
       const { caller } = mine;
       if (caller === holder || firstReader(grants, caller, holder, contracts, false) !== holder) shared.set(caller, (shared.get(caller) ?? 0) + 1);

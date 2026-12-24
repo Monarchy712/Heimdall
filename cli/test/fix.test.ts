@@ -68,7 +68,7 @@ describe("fix plan: permissions given before the first payment (P5-A1)", () => {
 
 describe("fix plan: what the holder cannot end (C2)", () => {
   it.each([
-    ["a token-level reader", "tokenwide", (w: World) => w.tx((x) => x.delegate("T", "tokenwide", "*", FOREVER)), "only someone else can", /Only the owner of T can end this/],
+    ["a token-level reader", "tokenwide", (w: World) => w.tx((x) => x.delegate("T", "tokenwide", "*", FOREVER)), "only someone else can", /Only the contract of T itself can end this, if its code has a function for it/],
     ["a delegate of another reader", "accountant", (w: World) => w.tx((x) => x.delegate("payer", "accountant", "T", FOREVER)), "only someone else can", new RegExp(`Only ${up("payer")} can end this`)],
     ["a direct grant", "friend", (w: World) => w.tx((x) => x.allow("holder", "friend", "a1")), "cannot be undone", /Do not give this account access to single payments again/],
     ["a re-share", "third", (w: World) => w.tx((x) => x.allow("payer", "third", "a1")), "cannot be undone", /can share everything else it can read/],

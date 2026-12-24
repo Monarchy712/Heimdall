@@ -5,7 +5,7 @@ import type { Hex } from "../lib/rpc.js";
 import type { SlimLog } from "../lib/windows.js";
 import type { Confirmation } from "./confirm.js";
 import { before, low, type Addr, type Pos } from "./events.js";
-import { ownValues, show, until } from "./exposure.js";
+import { ownValues, show, until, tokensOfValue } from "./exposure.js";
 import type { DelegationPeriod, State, Transfer } from "./reducer.js";
 import type { Meta } from "./tape.js";
 
@@ -257,8 +257,10 @@ const endOf = (p: DelegationPeriod, expired: boolean, end: number | undefined) =
 /** What the auditor knows beside the total: payments it can read, could have read, or can work out from two balances. */
 export function auditorKnows(s: State, d: Pick<Disclosure, "holder" | "auditor" | "token" | "amounts">, timestamp: number, meta: Meta, over: ExpiryBlocks) {
   const { own } = ownValues(s, d.holder, new Set(meta.contracts));
-  const mine = [...own].filter(([, o]) => o.token === d.token && o.type !== "appValues").map(([h]) => h);
   const included = new Set(d.amounts);
+  // The payments of this total always count, whatever else their value is. If several contracts claim a value, this token
+  // is one of them: what another one says must not hide that the auditor can read it (P7-F).
+  const mine = [...new Set([...d.amounts.filter((h) => s.grants.has(h)), ...[...own].filter(([, o]) => tokensOfValue(o).includes(d.token) && o.type !== "appValues").map(([h]) => h)])];
   const known = new Set<Hex>();
   const readable = new Set<Hex>();
   const warnings: string[] = [];
@@ -277,9 +279,9 @@ export function auditorKnows(s: State, d: Pick<Disclosure, "holder" | "auditor" 
   const inTx = (x: Pos, y: Pos) => x.block - y.block || x.tx - y.tx;
   const given = (h: Hex) => s.grants.get(h)!.get(d.holder)!.pos;
   const seen = (h: Hex) => readable.has(h) || s.public.has(h);
-  const balances = mine.filter((h) => own.get(h)!.type === "balances" && seen(h)).map(given).sort(before);
+  const balances = mine.filter((h) => own.get(h)?.type === "balances" && seen(h)).map(given).sort(before);
   // Payments that the auditor can read anyway change nothing: it can take them out of the difference by itself.
-  const payments = mine.filter((h) => own.get(h)!.type === "amounts" && (included.has(h) || !seen(h)));
+  const payments = mine.filter((h) => s.grants.get(h)!.has(d.holder) && (included.has(h) || (own.get(h)?.type === "amounts" && !seen(h))));
   const between = balances.slice(1).flatMap((to, k) => {
     // The balance made in a payment's own transaction already contains it.
     const all = payments.filter((h) => inTx(given(h), balances[k]!) > 0 && inTx(given(h), to) <= 0);

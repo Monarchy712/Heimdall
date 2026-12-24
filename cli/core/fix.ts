@@ -187,7 +187,7 @@ export function fixPlan(e: Exposure): Plan {
       add(delegationKey(d), {
         group: "only someone else can",
         ...delegation(d, `The token contract ${t.symbol}`),
-        helps: [`Only the owner of ${t.symbol} can end this. Until then it can read your new ${t.symbol} payments too.`, "Ask the token's owner, or use another token for payments that must stay private."],
+        helps: [`Only the contract of ${t.symbol} itself can end this, if its code has a function for it. Until then it can read your new ${t.symbol} payments too.`, "Ask the token's owner, or use another token for payments that must stay private."],
         call: null,
       });
   for (const d of e.delegatesOfOthers)

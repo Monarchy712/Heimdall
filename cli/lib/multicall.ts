@@ -14,10 +14,20 @@ export interface View {
 }
 export const encodeView = (v: View): Hex => encodeFunctionData({ abi: v.abi as Abi, functionName: v.functionName, args: v.args } as never);
 
-/** Many view calls in one request, all at the same block. Null where the contract reverts or has no such function. */
+/**
+ * Many view calls in one request, all at the same block. Null where the contract reverts, has no such function, or returns
+ * something else than the function says: any contract can do that, and it must not spoil the answers of the others (P7-F).
+ */
 export async function multicall(rpc: Rpc, views: View[], block: bigint): Promise<unknown[]> {
   if (!views.length) return [];
   const data = encodeFunctionData({ abi: MULTICALL_ABI, functionName: "aggregate3", args: [views.map((v) => ({ target: v.to as Address, allowFailure: true, callData: encodeView(v) }))] });
   const r = decodeFunctionResult({ abi: MULTICALL_ABI, functionName: "aggregate3", data: await rpc.call(MULTICALL3, data, block) });
-  return r.map((x, i) => (!x.success || x.returnData === "0x" ? null : (decodeFunctionResult({ abi: views[i]!.abi as Abi, functionName: views[i]!.functionName, data: x.returnData } as never) as unknown)));
+  return r.map((x, i) => {
+    if (!x.success || x.returnData === "0x") return null;
+    try {
+      return decodeFunctionResult({ abi: views[i]!.abi as Abi, functionName: views[i]!.functionName, data: x.returnData } as never) as unknown;
+    } catch {
+      return null;
+    }
+  });
 }

@@ -133,7 +133,10 @@ export async function connect(all: Source[], tape: Tape, extra: Source[] = publi
     return { name: s.name, independent: independent(s), since, view };
   };
   const states: StateSource[] = [];
-  if (second) states.push(state(second, Number(await second.rpc.blockNumber("latest")) - RECENT));
+  if (second) {
+    const latest = await second.rpc.blockNumber("latest").catch(() => null); // one provider that is down does not stop the others
+    if (latest !== null) states.push(state(second, Number(latest) - RECENT));
+  }
   // A gateway in front of mixed nodes can pass the guard once and refuse the next request, so it goes after the others.
   for (const s of [...full.filter((x) => extra.includes(x)), ...full.filter((x) => !extra.includes(x) && independent(x)), ...(builder ? [builder] : [])]) states.push(state(s));
   const order = [...full.filter((x) => extra.includes(x)), ...all.filter(independent), ...(builder ? [builder] : [])];
@@ -222,15 +225,15 @@ export async function verifyWith(address: string, tape: Tape, p: Providers, o: V
   const headers = async () => {
     const out: Mismatch[] = [];
     for (const b of live && to !== pinned.block ? [pinned, live] : [pinned]) {
-      const { hash } = await firstAnswer(p.states, b.block, (s) => s.view.header(b.block));
-      if (hash !== b.hash) out.push({ check: "history", block: b.block, subject: `block ${b.block}`, rebuilt: b.hash, chain: hash, event: null });
+      const hash = await firstAnswer(p.states, b.block, (s) => s.view.header(b.block)).then((h) => h.hash, (e: unknown) => skip(`the hash of block ${b.block}`, e));
+      if (hash && hash !== b.hash) out.push({ check: "history", block: b.block, subject: `block ${b.block}`, rebuilt: b.hash, chain: hash, event: null });
     }
     return out;
   };
 
   const [history, states, aclList, tokenList, receiptList, blockList] = await Promise.all([
     headers(),
-    verifyStates(events, holder, meta, from, to, p.states, { ...o, metaBlock: pinned.block }).then((r) => {
+    verifyStates(events, holder, meta, from, to, p.states, { ...o, metaBlock: pinned.block, metaThen: tape.meta.contracts }).then((r) => {
       log("verify.states", { checkpoints: r.checkpoints.length, mismatches: r.mismatches.length, answeredBy: Object.fromEntries(r.answeredBy), seconds: seconds() });
       return r;
     }),
@@ -259,7 +262,8 @@ export async function verifyWith(address: string, tape: Tape, p: Providers, o: V
   const independentCheckpoints = states.checkpoints.filter((c) => c.independent).length;
   if (!independentCheckpoints) notChecked.push("the chain's own answers, from any provider that did not build the tape");
   const silent = states.noAnswer.filter((x) => !x.held);
-  for (const x of states.noAnswer) if (x.held) notChecked.push(`operators and observers on ${x.token} (the token does not answer)`);
+  for (const x of states.unanswered) skip(`the chain's own answers at block ${x.block}`, x.error);
+  for (const x of states.noAnswer) if (x.held) notChecked.push(`the balance, operators and observers on ${x.token} (the token does not answer)`);
   const verdict = mismatches.length ? "FAIL" : notChecked.length ? "INCOMPLETE" : "PASS";
   const n = (x: number) => x.toLocaleString("en-US");
   const { distinct, granted } = states.pairs;

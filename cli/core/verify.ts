@@ -32,7 +32,8 @@ export interface ChainView {
   denied(block: number, accounts: Addr[]): Promise<boolean[]>;
   /** null where the contract does not answer: any contract can emit a token's events without being one */
   operator(block: number, q: OperatorQuestion[]): Promise<({ active: boolean; limit: Hex | null } | null)[]>;
-  balance(block: number, q: { token: Addr; holder: Addr }[]): Promise<Hex[]>;
+  /** null: the token does not answer */
+  balance(block: number, q: { token: Addr; holder: Addr }[]): Promise<(Hex | null)[]>;
   observer(block: number, q: { token: Addr; account: Addr }[]): Promise<(Addr | null)[]>;
   isContract(block: number, accounts: Addr[]): Promise<boolean[]>;
 }
@@ -146,6 +147,8 @@ export interface StateOptions {
   everyAccount?: boolean;
   /** the block at which `meta` was read, if that is not the last one */
   metaBlock?: number;
+  /** the contracts as the tape recorded them at `metaBlock`. The list given to `verifyStates` may be newer */
+  metaThen?: Addr[];
 }
 /** Each pair counts once in `distinct`, however many blocks it was compared at. */
 export interface Pairs {
@@ -199,12 +202,13 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
   const ops = new Map<string, OperatorQuestion>();
   const layoutOf = new Map<Addr, 1 | 2>();
   for (const l of [final.transfers.get(holder) ?? []].flat()) layoutOf.set(l.token, l.layout);
-  for (const op of final.operators.values()) if (op.holder === holder) ops.set(`${op.token}|${op.operator}`, { token: op.token, holder, operator: op.operator, layout: op.layout });
+  for (const op of final.operators.values()) if (op.holder === holder && op.operator !== holder) ops.set(`${op.token}|${op.operator}`, { token: op.token, holder, operator: op.operator, layout: op.layout });
   for (const t of tokens) for (const g of guesses) if (g !== holder && !ops.has(`${t}|${g}`)) ops.set(`${t}|${g}`, { token: t, holder, operator: g, layout: layoutOf.get(t) ?? 1 });
   const observed = [...new Set(events.filter((e) => e.kind === "observer").map((e) => e.token))].filter((t) => tokens.includes(t) || early.includes(t));
   const noAnswer = new Map<Addr, boolean>();
 
   const metaBlock = o.metaBlock ?? pinned;
+  const then = new Set(o.metaThen ?? meta.contracts);
   const metaAccounts = metaBlock === pinned ? final.accounts : reduce(events, metaBlock).accounts;
   // The tape's own range gets the usual checkpoints, and a block after it gets one more.
   const blocks = [...new Set([...pickCheckpoints(sc.blocks.filter((b) => b <= metaBlock), first, metaBlock, o.checkpoints ?? 12), pinned])].sort((a, b) => a - b);
@@ -260,7 +264,8 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
     const bal = await view.balance(block, held.map((token) => ({ token, holder })));
     held.forEach((t, i) => {
       const mine = now.latestBalance.get(t) ?? ZERO;
-      if (mine !== bal[i]) found.push({ check: "balance", block, subject: `current balance handle of ${holder} on ${t}`, rebuilt: mine, chain: bal[i]!, event: null });
+      if (!bal[i]) noAnswer.set(t, true);
+      else if (mine !== bal[i]) found.push({ check: "balance", block, subject: `current balance handle of ${holder} on ${t}`, rebuilt: mine, chain: bal[i]!, event: null });
     });
 
     const watch = observed.filter((t) => heldNow.has(t) || s.observers.get(holder)?.has(t));
@@ -291,25 +296,30 @@ export async function verifyStates(events: Ev[], holderInput: string, meta: Meta
       });
       other += unique.length + sc.accounts.length;
     }
-    // Whether an address is a contract can change later, so it is checked at the block where the tape recorded it.
-    const typed = sc.accounts.filter((a) => (block === metaBlock && metaAccounts.has(a)) || (last && !metaAccounts.has(a)));
+    // Whether an address is a contract can change later: a smart wallet can be paid before it is deployed. So the tape's
+    // own list is checked at its last block, and what is new or different since then at the recent block (P7-F).
+    const kinds = block === metaBlock ? then : contracts;
+    const typed = sc.accounts.filter((a) => (block === metaBlock && metaAccounts.has(a)) || (last && (!metaAccounts.has(a) || then.has(a) !== contracts.has(a))));
     const code = await view.isContract(block, typed);
     typed.forEach((a, i) => {
-      if (contracts.has(a) !== code[i]) found.push({ check: "contract", block, subject: `account ${a}`, rebuilt: contracts.has(a) ? "contract" : "wallet", chain: code[i] ? "contract" : "wallet", event: null });
+      if (kinds.has(a) !== code[i]) found.push({ check: "contract", block, subject: `account ${a}`, rebuilt: kinds.has(a) ? "contract" : "wallet", chain: code[i] ? "contract" : "wallet", event: null });
     });
     other += typed.length;
     answeredBy.set(block, name);
     const checkpoint: Checkpoint = { block, timestamp, independent, handles: sc.handles.length, accounts: accounts.length, pairs: sc.handles.length * accounts.length, neverGranted, delegations: keys.length, operators: qs.length, balances: held.length, other, mismatches: found.length };
     return { checkpoint, found };
   };
-  for (const r of await pool(blocks, 4, (b) => firstAnswer(sources, b, (src) => check(b, src)))) {
+  // A block that no provider answers for is named. It must not hide what the others found (P7-F).
+  const unanswered: { block: number; error: unknown }[] = [];
+  for (const r of await pool(blocks, 4, (block) => firstAnswer(sources, block, (src) => check(block, src)).catch((error: unknown) => void unanswered.push({ block, error })))) {
+    if (!r) continue;
     checkpoints.push(r.checkpoint);
     mismatches.push(...r.found);
   }
   const distinct = sc.handles.length * (o.everyAccount ? everyone : nearby).length;
   const granted = sc.handles.reduce((n, h) => n + final.grants.get(h)!.size, 0);
   const pairs: Pairs = { distinct, granted, neverGranted: distinct - granted, repeats: checkpoints.reduce((n, c) => n + c.pairs, 0) - distinct };
-  return { checkpoints, mismatches, pairs, answeredBy, noAnswer: [...noAnswer].map(([token, held]) => ({ token, held })).sort((a, b) => (a.token < b.token ? -1 : 1)), handles: sc.handles.length, accountsEver: final.accounts.size, problems: final.problems };
+  return { checkpoints, mismatches, unanswered, pairs, answeredBy, noAnswer: [...noAnswer].map(([token, held]) => ({ token, held })).sort((a, b) => (a.token < b.token ? -1 : 1)), handles: sc.handles.length, accountsEver: final.accounts.size, problems: final.problems };
 }
 
 /** Compare two event lists for the same blocks, position by position. Every difference is named. */

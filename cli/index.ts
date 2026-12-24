@@ -42,7 +42,8 @@ async function run(fn: () => Promise<number>): Promise<void> {
     if (onGithub()) process.stderr.write(annotation("error", "Heimdall stopped", message));
     // An RPC that refuses old blocks says nothing about the holder, so it must not look like a failed verification. Nor
     // must providers that do not answer look like providers that contradict each other.
-    process.exitCode = e instanceof UsageError ? ExitCode.USAGE : e instanceof HistoryError || e instanceof NoAnswer || isMissingHistory(message) ? ExitCode.RPC_CAPABILITY : ExitCode.FAILED;
+    const silent = e instanceof HistoryError || e instanceof NoAnswer || isMissingHistory(message) || /HTTP request failed|request took too long|fetch failed/i.test(message);
+    process.exitCode = e instanceof UsageError ? ExitCode.USAGE : silent ? ExitCode.RPC_CAPABILITY : ExitCode.FAILED;
   }
 }
 

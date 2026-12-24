@@ -87,7 +87,7 @@ export function chainView(rpc: Rpc, { concurrency = 8, maxPairs = MAX_PAIRS } = 
       const r = await many(block, qs.map((q) => ({ to: q.token, abi: q.layout === 1 ? TOKEN_ABI_V1 : TOKEN_ABI_V2, functionName: "isOperator", args: [q.holder, q.operator] })), true);
       return r.map((x) => (x === null ? null : Array.isArray(x) ? { active: x[0] as boolean, limit: x[0] && x[1] !== UNLIMITED ? low(x[1] as Hex) : null } : { active: x as boolean, limit: null }));
     },
-    balance: async (block, qs) => ((await many(block, qs.map((q) => ({ to: q.token, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [q.holder] })))) as Hex[]).map(low),
+    balance: async (block, qs) => ((await many(block, qs.map((q) => ({ to: q.token, abi: TOKEN_ABI, functionName: "confidentialBalanceOf", args: [q.holder] })), true)) as (Hex | null)[]).map((x) => x && low(x)),
     observer: async (block, qs) => ((await many(block, qs.map((q) => ({ to: q.token, abi: OBSERVER_ABI, functionName: "observer", args: [q.account] })), true)) as (Hex | null)[]).map((x) => x && low(x)),
     async isContract(block, accounts) {
       calls += accounts.length;

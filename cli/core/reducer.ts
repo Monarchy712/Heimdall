@@ -85,7 +85,7 @@ export interface State {
   /** key: token|holder|operator */
   operators: Map<string, Operator>;
   /** the operators who ever had this encrypted limit. The key is value|token|holder: any contract can name any value (P6-C2) */
-  limits: Map<string, Set<Addr>>;
+  limits: Map<string, Map<Addr, Pos>>;
   /** account -> its transfers, on either side */
   transfers: Map<Addr, Transfer[]>;
   /** account -> token -> its observers, oldest first. Only the last one can still be set */
@@ -212,7 +212,8 @@ function apply(s: State, e: Ev, open: Map<string, DelegationPeriod>): void {
       s.operators.set(key, { token: e.token, holder: e.holder, operator: e.operator, until: e.until, limit: e.limit, layout: e.layout, pos, first: old?.first ?? (e.until ? pos : null) });
       if (e.limit) {
         const limit = `${e.limit}|${e.token}|${e.holder}`;
-        s.limits.set(limit, (s.limits.get(limit) ?? new Set()).add(e.operator));
+        const who = s.limits.get(limit) ?? new Map<Addr, Pos>();
+        if (!who.has(e.operator)) s.limits.set(limit, who.set(e.operator, pos));
       }
       return;
     }

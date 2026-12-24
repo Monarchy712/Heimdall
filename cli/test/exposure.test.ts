@@ -105,16 +105,22 @@ describe("exposure map", () => {
   });
 
   it("is not fooled by a fake token that names a real amount in its own transfer event", () => {
-    const w = new World()
+    const later = new World()
       .transfer("T", "payer", "holder", "a1")
       .tx((w) => w.allow("payer", "thief", "a1"))
       .tx((w) => w.allow("fake", "fake", "a1").allow("fake", "holder", "a1").transferEvent("fake", "thief", "holder", "a1"));
-    // Two contracts say that this value was their transfer, and nobody can tell which one lies. So nobody is excused by
-    // only one of them: the thief is listed, and so is the payer, who gave the value away in the first place (P6-C2).
-    const r = reviewed(map(w));
+    // The holder got this value in an earlier block, so the second contract cannot say what it is (P7-F).
+    expect(reviewed(map(later)).map((x) => x.account).sort()).toEqual([up("fake"), up("thief")].sort());
+    expect(map(later).tokens.map((t) => [t.token, t.amounts])).toEqual([[up("T"), 1]]);
+    // In the same block, two contracts say that this value was their transfer, and nobody can tell which one lies. So nobody
+    // is excused by only one of them: the thief is listed, and so is the payer (P6-C2).
+    const together = new World().tx((w) =>
+      w.allow("T", "T", "b").allow("T", "holder", "b").allow("T", "payer", "a1").allow("T", "holder", "a1").allow("T", "T", "a1").transferEvent("T", "payer", "holder", "a1")
+        .allow("payer", "thief", "a1").allow("fake", "fake", "a1").allow("fake", "holder", "a1").transferEvent("fake", "thief", "holder", "a1"));
+    const r = reviewed(map(together));
     expect(r.map((x) => x.account).sort()).toEqual([up("fake"), up("payer"), up("thief")].sort());
     expect(r.every((x) => x.roles.length === 0)).toBe(true);
-    expect(map(w).tokens.map((t) => [t.token, t.amounts])).toEqual([[up("T"), 1], [up("fake"), 1]].sort());
+    expect(map(together).tokens.map((t) => [t.token, t.amounts])).toEqual([[up("T"), 1], [up("fake"), 1]].sort());
   });
 
   it("counts public amounts and transfers the ACL has never seen, without calling them readable", () => {
