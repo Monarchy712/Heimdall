@@ -40,6 +40,7 @@ export { UsageError };
 
 /** An RPC URL from the environment (RPC_BSC_TESTNET). Registered as a secret; never print it. */
 export function rpcUrlFromEnv(name = "RPC_BSC_TESTNET"): string {
+  if (name.includes(":")) throw new UsageError("give the name of a variable in .env, not the URL itself");
   const v = process.env[name];
   if (!v) throw new UsageError(`${name} is not set (put it in .env; see .env.example)`);
   registerSecret(v);

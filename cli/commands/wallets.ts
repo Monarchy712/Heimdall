@@ -16,8 +16,8 @@ export function initWallets(path = ".env", names: readonly string[] = ROLES): { 
   let add = "";
   for (const role of names) {
     if (!/^[A-Z][A-Z0-9_]*$/.test(role)) throw new UsageError(`${role} is not a wallet name`);
-    const m = text.match(new RegExp(`^${varOf(role)}=(0x[0-9a-fA-F]{64})\\s*$`, "m"));
-    if (!m && new RegExp(`^${varOf(role)}=`, "m").test(text)) throw new UsageError(`${varOf(role)} in ${path} is not a 32-byte key`);
+    const m = text.match(new RegExp(`^[ \\t]*(?:export[ \\t]+)?${varOf(role)}[ \\t]*=[ \\t]*["']?(0x[0-9a-fA-F]{64})["']?[ \\t]*(?:#.*)?$`, "m"));
+    if (!m && new RegExp(`^[ \\t]*(?:export[ \\t]+)?${varOf(role)}[ \\t]*=`, "m").test(text)) throw new UsageError(`${varOf(role)} in ${path} is not a 32-byte key`);
     const key = (m?.[1] ?? generatePrivateKey()) as Hex;
     registerSecret(key);
     process.env[varOf(role)] = key; // usable at once, without reading the file again

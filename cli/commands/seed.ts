@@ -116,7 +116,6 @@ async function contracts(): Promise<Record<Contract, Address>> {
       saveDeployment(name, d);
       out[name] = d.address;
       if (name === "DemoToken") await call("TREASURY", d.address, "addReader", [live.addressOf("SEED_SUPPORT")]);
-      if (name === "DemoToken" || name === "DemoLimitToken") await call("PAYER", d.address, "mint", [live.addressOf("PAYER"), 10_000_000n * M]);
     }
   }
   return out;
@@ -154,7 +153,10 @@ export async function seed(kind: string): Promise<{ name: string; treasury: Trea
     }
     return t.steps[step] as R;
   };
+  // Everybody shares our demo contracts. A reader that was planted when they were deployed is the first maker's wallet.
+  const [old, planted] = [deployments().DemoToken?.address, Object.values(file).flatMap((x) => x.planted).find((p) => p.what === "token-level reader")?.account];
   const c = await contracts();
+  const reader = (old === c.DemoToken && planted) || at("SEED_SUPPORT");
   addLabels({
     ...seeded(T, kind === "showcase" ? "Showcase treasury" : `Recording treasury ${name.split("_")[1]}`),
     ...Object.assign({}, ...Object.entries(PEOPLE).map(([k, v]) => seeded(at(k), v)), ...(Object.entries(CONTRACTS) as [Contract, string][]).map(([k, v]) => seeded(c[k], v))),
@@ -162,7 +164,11 @@ export async function seed(kind: string): Promise<{ name: string; treasury: Trea
 
   const payments = kind === "showcase" ? [48_200n, 12_750n, 9_990n, 31_400n, 27_315n] : [52_000n, 18_400n, 7_250n, 64_900n, 23_100n, 41_780n, 15_600n, 36_250n];
   const pay = (step: string, token: Address, amounts: bigint[]) =>
-    once(step, async () => (await steady(() => live.pay("PAYER", token, T, amounts))).map((p) => ({ handle: p.handle, amount: String(p.amount), tx: p.tx, block: p.block })));
+    once(step, async () => {
+      const paid: live.Payment[] = [];
+      await steady(() => live.pay("PAYER", token, T, amounts, paid));
+      return paid.map((p) => ({ handle: p.handle, amount: String(p.amount), tx: p.tx, block: p.block }));
+    });
   /** Pay the supplier through an app that is an operator for three minutes only. */
   const through = (step: string, app: Address, functionName: string, amount: bigint) =>
     once(step, async () => {
@@ -183,6 +189,10 @@ export async function seed(kind: string): Promise<{ name: string; treasury: Trea
       return true;
     }),
     once("payer", async () => {
+      // In a fresh clone only TREASURY has test BNB, and nobody has demo tokens (P7-F).
+      if ((await live.pub().getBalance({ address: at("PAYER") })) < parseEther("0.002")) await live.send("TREASURY", at("PAYER"), "0x", parseEther("0.004"));
+      await live.settled(async () => (await live.pub().getBalance({ address: at("PAYER") })) > 0n, true);
+      for (const token of [c.DemoToken, c.DemoLimitToken]) await call("PAYER", token, "mint", [at("PAYER"), 10_000n * M]);
       await call("PAYER", CHAIN.USDCMock as Address, "mint", [at("PAYER"), total], ERC20);
       await call("PAYER", CHAIN.USDCMock as Address, "approve", [USDC, total], ERC20);
       return call("PAYER", USDC, "wrap", [at("PAYER"), total], ERC20);
@@ -241,7 +251,7 @@ export async function seed(kind: string): Promise<{ name: string; treasury: Trea
     plant("operator with a limit", at("SEED_LIMITED"), "operator on demoGBP, with a limit", own.limited.tx),
     plant("delegate for one contract", at("SEED_BOOKKEEPER"), "delegate for cUSDCMock", own.delegates.tx),
     plant("wildcard delegate", at("SEED_ADVISER"), "delegate for every contract", own.delegates.tx),
-    plant("token-level reader", at("SEED_SUPPORT"), "token-level reader on demoEUR", deployments().DemoToken!.tx),
+    plant("token-level reader", reader, "token-level reader on demoEUR", deployments().DemoToken!.tx),
     plant("ex-observer", at("SEED_OBSERVER"), "permanent access, past-observer", own.watch.tx),
     plant("direct grant to an auditor", at("SEED_AUDITOR"), "permanent access, you-allowed", more.direct.tx),
     plant("re-share by the auditor", at("SEED_COLLEAGUE"), "permanent access, re-share", reshare.tx),

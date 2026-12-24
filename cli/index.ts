@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from "commander";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -40,6 +40,7 @@ async function run(fn: () => Promise<number>): Promise<void> {
     const message = errorMessage(e);
     log("error", { message });
     if (onGithub()) process.stderr.write(annotation("error", "Heimdall stopped", message));
+    conclude(`${NO} ${message}`);
     // An RPC that refuses old blocks says nothing about the holder, so it must not look like a failed verification. Nor
     // must providers that do not answer look like providers that contradict each other.
     const silent = e instanceof HistoryError || e instanceof NoAnswer || isMissingHistory(message) || /HTTP request failed|request took too long|fetch failed/i.test(message);
@@ -47,6 +48,10 @@ async function run(fn: () => Promise<number>): Promise<void> {
   }
 }
 
+const blockOf = (to?: string): number | undefined => {
+  if (to !== undefined && !/^\d{1,12}$/.test(to)) throw new UsageError("--to must be a block number");
+  return to === undefined ? undefined : Number(to);
+};
 const print = (v: unknown) =>
   process.stdout.write(redact(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x), 2)) + "\n");
 
@@ -62,13 +67,14 @@ export function buildProgram(): Command {
     .action((o: { env: string }) =>
       run(async () => {
         loadDotEnv();
-        const r = await probeRpc(makeRpc(rpcUrlFromEnv(o.env)));
+        // Only this one needs it: see .env.example.
+        const r = await probeRpc(makeRpc(rpcUrlFromEnv(o.env)), o.env === "RPC_BSC_TESTNET_2");
         print(r);
         const bad = r.history.checks.filter((c) => !c.ok).map((c) => c.name);
         conclude(
           r.ok
             ? `${OK} RPC is suitable: a full scan needs about ${r.fullScanCalls} log calls.`
-            : `${NO} RPC cannot support a scan${bad.length ? `: failed "${bad.join('", "')}"` : ""}. Set ${o.env} to an archive endpoint.`,
+            : `${NO} RPC cannot support a scan${bad.length ? `: failed "${bad.join('", "')}"` : r.openLogs === false ? ": it refuses log questions that name no contract, and this one needs them" : ""}. Set ${o.env} to an archive endpoint.`,
         );
         return r.ok ? ExitCode.OK : ExitCode.RPC_CAPABILITY;
       }),
@@ -98,7 +104,7 @@ export function buildProgram(): Command {
     .action((o: { to?: string }) =>
       run(async () => {
         loadDotEnv();
-        const r = await updateTape(sources(), o.to ? Number(o.to) : undefined);
+        const r = await updateTape(sources(), blockOf(o.to));
         const more = jobSources(".cache")[0]!;
         const totals = await updateDisclosures([...sources(), more.builder, more.tokens], r.tape.manifest.pinned.block);
         print({ added: r.added, disclosureEvents: totals.logs.length, ...r.tape.manifest });
@@ -150,7 +156,7 @@ export function buildProgram(): Command {
             const old = o.published ? await published(getFrom(o.published), from) : null;
             const start = startFrom(readTape(), old);
             const asked = process.uptime();
-            const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), o.to ? Number(o.to) : undefined) : start;
+            const now = o.update ? await extendWith(start, jobSources(join(work, "cache")), blockOf(o.to)) : start;
             const waited = process.uptime() - asked;
             const written = writeSite(now, dir, { commit: process.env.GITHUB_SHA ?? null, tapeFrom: from });
             const { pinned, events } = now.tape.manifest;
@@ -179,6 +185,7 @@ export function buildProgram(): Command {
     .action((dir: string) =>
       run(async () => {
         loadDotEnv();
+        if (!existsSync(dir)) throw new UsageError(`there is no folder ${dir}`);
         const r = checkBuild(dir, process.env, Object.keys(readLabels()));
         print(r);
         const wrong = r.leaks.length ? `${r.leaks.length} possible leaks. Do not publish.` : r.licences ? null : "The licence texts of the packages in the page are missing (licenses.md). Do not publish.";
@@ -283,7 +290,7 @@ export function buildProgram(): Command {
         if (o.direction !== "in" && o.direction !== "out") throw new UsageError("--direction must be in or out");
         const r = await (await load()).create({ ...o, from: Number(o.from), to: Number(o.to), batch }, sources());
         print(r);
-        conclude(`${OK} Disclosure ${r.id}, in ${r.transactions} transactions: the auditor can read the total of ${r.amounts} payments, and none of them. Next: npm run heimdall -- disclosure check ${r.id}`);
+        conclude(`${OK} Disclosure ${r.id}, in ${r.transactions} transactions: the auditor can read the total of ${r.amounts} payments${o.allowKnownPayments ? "" : ", and none of them"}. Next: npm run heimdall -- disclosure check ${r.id}`);
         return ExitCode.OK;
       }),
     );

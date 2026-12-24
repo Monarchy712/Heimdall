@@ -120,6 +120,6 @@ export function checkBuild(dir: string, env: Record<string, string | undefined>,
   const leaks = files.flatMap((f) => checkText(read(f), secrets, ours, tested).map((what) => ({ file: relative(dir, f), what })));
   // A page made of other people's packages has to carry the texts of their licences (P6-C6).
   const texts = files.find((f) => relative(dir, f) === "licenses.md");
-  const licences = !files.some((f) => relative(dir, f) === "index.html") || (!!texts && ["@zama-fhe/sdk", "@fhevm/sdk", "preact", "viem"].every((p) => readFileSync(texts, "utf8").includes(`## ${p} - `)));
+  const licences = !files.some((f) => relative(dir, f) === "index.html") || (!!texts && ["@zama-fhe/sdk", "@fhevm/sdk", "preact", "viem", "comlink"].every((p) => readFileSync(texts, "utf8").includes(`## ${p} - `)));
   return { files: files.length, leaks, licences };
 }

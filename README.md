@@ -69,13 +69,15 @@ What Heimdall does **not** do: hide addresses or times, undo a permanent grant, 
 | `npm run heimdall -- seed check showcase` | compares what we planted in the demo treasury with what `scan` finds |
 | `npm run heimdall -- tape check` | checks the saved history against its own hashes |
 
+Each command prints JSON. npm adds two lines of its own before it: write `npm run -s heimdall -- scan <address>` to give the JSON to another program.
+
 ### With two RPC endpoints
 
 ```bash
 cp .env.example .env
 ```
 
-Put two BSC testnet endpoints from different companies into `.env`. Both must serve events since block 139,783,775. Check them:
+Put two BSC testnet endpoints from different companies into `.env`. Both must serve events since block 139,783,775. The second one must also answer log questions that name no contract: `tape update`, `fix plan --live`, `fix apply` and `disclosure` use it for that. `verify`, `fix apply` and `disclosure` also ask public nodes (Sentio, thirdweb, PublicNode), so these see the address too. Check your two:
 
 ```bash
 npm run heimdall -- rpc probe
@@ -174,4 +176,4 @@ Parts of `cli/lib` (log fetcher, range ledger, canonical hashing, logging, RPC c
 
 ## License
 
-Our own code is MIT, see [`LICENSE`](LICENSE). The web page also contains Zama's SDK (`@zama-fhe/sdk`, `@fhevm/sdk`), which is BSD-3-Clause-Clear: that licence grants no patent rights. The page ships the licence text of every package in it as `licenses.md`.
+Our own code is MIT, see [`LICENSE`](LICENSE). The web page also contains Zama's SDK (`@zama-fhe/sdk`, `@fhevm/sdk`), which is BSD-3-Clause-Clear: that licence grants no patent rights. The page ships the licence texts of the packages in it as `licenses.md`.

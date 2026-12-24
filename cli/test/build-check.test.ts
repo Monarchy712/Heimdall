@@ -53,7 +53,7 @@ describe("no key and no private RPC URL in a published build (P4-D2)", () => {
     expect(run("The holder can end a permission, and the page says who may still read an amount after that.", "a.txt", {}).leaks).toEqual([]);
   });
   it("a page without the licence texts of its packages is not published (P6-C6)", () => {
-    const names = ["@fhevm/sdk", "@zama-fhe/sdk", "preact", "viem"];
+    const names = ["@fhevm/sdk", "@zama-fhe/sdk", "comlink", "preact", "viem"];
     const texts = (n: string[]) => n.map((p) => `## ${p} - 1.0.0 (MIT)\n\ntext\n`).join("\n");
     expect(run(texts(names), "licenses.md")).toMatchObject({ leaks: [], licences: true });
     expect(run(texts(names.slice(1)), "licenses.md").licences).toBe(false);

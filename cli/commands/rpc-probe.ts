@@ -2,6 +2,7 @@ import { CHAIN } from "../lib/chains.js";
 import { checkHistory, type HistoryCheck } from "../lib/history.js";
 import { errorMessage } from "../lib/log.js";
 import type { Rpc } from "../lib/rpc.js";
+import { TOKEN_STREAM } from "../lib/windows.js";
 
 export interface ProbeReport {
   chainId: number;
@@ -11,11 +12,13 @@ export interface ProbeReport {
   largestLogRange: number;
   fullScanCalls: number | null;
   history: HistoryCheck;
+  /** does it answer log questions that name no contract? null: not asked, because nothing needs it here */
+  openLogs: boolean | null;
   ok: boolean;
 }
 
-/** Read-only capability check for the configured RPC. Never prints the URL. */
-export async function probeRpc(rpc: Rpc): Promise<ProbeReport> {
+/** Read-only capability check for the configured RPC. Never prints the URL. `open`: this one also has to give the events of all contracts at once. */
+export async function probeRpc(rpc: Rpc, open = false): Promise<ProbeReport> {
   const [chainId, head] = await Promise.all([rpc.chainId(), rpc.blockNumber("latest")]);
   const tryRange = async (n: number) => {
     try {
@@ -26,9 +29,10 @@ export async function probeRpc(rpc: Rpc): Promise<ProbeReport> {
       return 0;
     }
   };
-  const [ranges, history] = await Promise.all([
+  const [ranges, history, openLogs] = await Promise.all([
     Promise.all([10, 100, 1_000, 5_000, 10_000, 50_000].map(tryRange)),
     checkHistory(rpc, CHAIN.acl, CHAIN.aclDeployBlock),
+    open ? rpc.getLogs(TOKEN_STREAM.filter, head - 99n, head).then(() => true, (e) => (errorMessage(e), false)) : null,
   ]);
   const largestLogRange = Math.max(...ranges);
   const blocksSinceDeploy = head - CHAIN.aclDeployBlock + 1n;
@@ -40,6 +44,7 @@ export async function probeRpc(rpc: Rpc): Promise<ProbeReport> {
     largestLogRange,
     fullScanCalls: largestLogRange ? Math.ceil(Number(blocksSinceDeploy) / largestLogRange) : null,
     history,
-    ok: chainId === CHAIN.id && largestLogRange >= 1_000 && history.ok,
+    openLogs,
+    ok: chainId === CHAIN.id && largestLogRange >= 1_000 && history.ok && openLogs !== false,
   };
 }
