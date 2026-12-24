@@ -1,3 +1,4 @@
+import { redact } from "../lib/env.js";
 import { createPublicClient, hexToBigInt, http, keccak256, parseAbi, stringToBytes, toHex, type Address } from "viem";
 import { ACL_ABI, decodeAclLog, decodeTokenLog, TOKEN_ABI, TOPIC } from "../lib/abi.js";
 import { CHAIN, WILDCARD } from "../lib/chains.js";
@@ -17,7 +18,7 @@ const HCU_ABI = parseAbi([
 /** Read the deployed contracts at the latest block and decode recent real logs. Needs no history. */
 export async function checkFacts(url: string, rpc: Rpc, logBlocks = 9_000n) {
   const c = createPublicClient({ chain: CHAIN.viem, transport: http(url, { batch: { batchSize: 25 }, timeout: 20_000 }) });
-  const settle = async <T>(p: Promise<T>): Promise<T | { error: string }> => p.catch((e: { shortMessage?: string; message: string }) => ({ error: (e.shortMessage ?? e.message).slice(0, 140) }));
+  const settle = async <T>(p: Promise<T>): Promise<T | { error: string }> => p.catch((e: { shortMessage?: string; message: string }) => ({ error: redact(e.shortMessage ?? e.message).slice(0, 140) }));
   const acl = { address: CHAIN.acl as Address, abi: ACL_ABI } as const;
   const block = await c.getBlock();
   const implOf = async (a: Address) => {

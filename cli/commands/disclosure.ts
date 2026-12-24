@@ -15,9 +15,8 @@ import { CHAIN } from "../lib/chains.js";
 import { canonicalHash } from "../lib/canonical.js";
 import { deployments, type Deployment } from "../lib/deployments.js";
 import { UsageError } from "../lib/env.js";
-import { messageOf } from "../lib/errors.js";
 import * as live from "../lib/live.js";
-import { log } from "../lib/log.js";
+import { errorMessage, log } from "../lib/log.js";
 import { multicall } from "../lib/multicall.js";
 import type { Hex } from "../lib/rpc.js";
 import { checkSources, healthy, jobSources, type Source } from "../lib/sources.js";
@@ -268,7 +267,7 @@ export async function create(o: CreateOptions, all: Source[]): Promise<Created> 
   if (!o.skipAmountCheck) {
     // Only the holder can see that a payment is 0 and protects nothing (P6-C1). The amounts are not printed.
     const w = weigh(await live.readAll(o.as, pick.amounts, o.token as Address).catch((e: unknown) => {
-      throw new Error(`the amounts could not be read first: ${messageOf(e).slice(0, 200)}. Try again, or pass --skip-amount-check`);
+      throw new Error(`the amounts could not be read first: ${errorMessage(e).slice(0, 200)}. Try again, or pass --skip-amount-check`);
     }));
     if (w.refuse) throw new UsageError(w.refuse);
     if (w.warn) log("disclosure.weigh", { text: w.warn });

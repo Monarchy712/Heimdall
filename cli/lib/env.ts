@@ -13,8 +13,11 @@ export function loadDotEnv(path = ".env"): void {
 export function registerSecret(value: string): void {
   if (!value) return;
   secrets.add(value);
+  if (/^0x[0-9a-f]{64}$/i.test(value)) secrets.add(value.slice(2));
   try {
     const u = new URL(value);
+    // A provider that refuses a key names it alone, without the rest of the URL.
+    for (const part of [...u.pathname.split("/"), ...u.hostname.split(".")]) if (part.length >= 16 || (part.length >= 8 && /\d/.test(part) && /[a-z]/i.test(part))) secrets.add(part);
     if (u.pathname.length > 8) secrets.add(u.pathname);
     for (const v of u.searchParams.values()) if (v.length >= 8) secrets.add(v);
     if (u.username) secrets.add(u.username);
@@ -29,7 +32,7 @@ export function registerSecret(value: string): void {
 export function redact(text: string): string {
   let out = text;
   // longest first, so a full URL is replaced before its parts
-  for (const s of [...secrets].sort((a, b) => b.length - a.length)) out = out.split(s).join("<redacted>");
+  for (const s of [...secrets].sort((a, b) => b.length - a.length)) out = out.replace(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "<redacted>");
   return out;
 }
 

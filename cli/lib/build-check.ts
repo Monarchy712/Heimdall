@@ -1,16 +1,18 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { privateKeyToAddress } from "viem/accounts";
+import { english, privateKeyToAddress } from "viem/accounts";
 import { gunzipSync } from "node:zlib";
 import { numbersOf, type Packed } from "../core/pack.js";
 import { isPublicRpc } from "./public-rpcs.js";
 import type { Hex } from "./rpc.js";
 
 /**
- * Search files that will be published for keys and private RPC URLs. Three independent ways:
+ * Search files that will be published for keys and private RPC URLs. Four independent ways:
  *   1. any secret value from the environment, whole or in part (a key without 0x, the host or the token of a URL);
  *   2. any 32-byte number that is the private key of an address we use, which works without an .env;
- *   3. any URL that looks like it carries an API token: in its path, its query, its login or its host name.
+ *   3. any URL that looks like it carries an API token: in its path, its query, its login or its host name;
+ *   4. what a secret of anybody else looks like: a number called a private key, a recovery phrase, a token of a known
+ *      service. The first two ways cannot know the owner's own wallet (P7-F).
  * It reports the file and the kind of secret, never the secret.
  */
 export interface Leak {
@@ -21,9 +23,32 @@ const strip = (s: string) => s.toLowerCase().replace(/^0x/, "");
 const REST = "[^\\s\"'`<>\\\\)]*?";
 const MIXED = "(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])";
 /** A login, a long word without hyphens in the host name, or a long word after a slash or an equals sign. */
-const TOKEN_URL = new RegExp(`(?:https?|wss?)://(?:[^\\s"'\`<>\\\\)/@]+:[^\\s"'\`<>\\\\)/@]+@|[A-Za-z0-9.-]*?(?<![A-Za-z0-9])${MIXED}[A-Za-z0-9]{20,}(?![A-Za-z0-9])|${REST}[/=]${MIXED}(?:[A-Za-z0-9]{20,}|[A-Za-z0-9_-]{24,})(?![A-Za-z0-9_-]))`, "g");
+const TOKEN_URL = new RegExp(`(?:https?|wss?|HTTPS?|WSS?)://(?:${MIXED}[A-Za-z0-9_-]{16,}@|[^\\s"'\`<>\\\\)/@]+:[^\\s"'\`<>\\\\)/@]+@|[A-Za-z0-9.-]*?(?<![A-Za-z0-9])${MIXED}[A-Za-z0-9]{20,}(?![A-Za-z0-9])|${REST}[/=]${MIXED}(?:[A-Za-z0-9]{20,}|[A-Za-z0-9_-]{24,})(?![A-Za-z0-9_-]))`, "g");
 // Zama's public key files carry their ID in the URL. The ID is public.
 // A package file of the npm registry (package-lock.json) has a long name with digits, but only up to its version.
+const KNOWN: [RegExp, string][] = [
+  [/(?:private.?key|_pk|_key(?:_\w+)?|secret)["'\s:=]{1,8}(?:0x)?[0-9a-f]{64}(?![0-9a-f])/i, "a number that is called a private key"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key file"],
+  [/(?<![A-Za-z0-9])(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{60}|npm_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}(?![0-9A-Z])|AIza[\w-]{35}|sk-ant-[\w-]{30})/, "a token of a known service"],
+];
+const WORDS = new Map(english.map((w, i) => [w, i]));
+/**
+ * Twelve words of the BIP-39 list in a row. Ordinary text has "the", "of" and "a" in between, which are not in it. The page
+ * ships the list itself, in a library: words in the order of the list are no phrase. Neither is Zama's public test phrase
+ * ("test test test ..."): twelve words drawn by chance are nearly all different.
+ */
+function hasPhrase(text: string): boolean {
+  let row: number[] = [];
+  for (const m of text.matchAll(/([a-z]+)([\s,"']*)/g)) {
+    const at = WORDS.get(m[1]!);
+    row = at === undefined ? [] : [...row.slice(-11), at];
+    if (row.length === 12 && new Set(row).size >= 9 && row.some((x, i) => i > 0 && x !== row[i - 1]! + 1)) return true;
+    if (!m[2] || m[2].length > 6) row = [];
+  }
+  return false;
+}
+/** A URL can be written with escaped slashes (JSON) or percent signs. */
+const plain = (t: string) => t.replace(/\\+\//g, "/").replace(/%3a%2f%2f/gi, "://").replace(/%2f/gi, "/").replace(/%3f/gi, "?").replace(/%3d/gi, "=");
 /** An address in the link of an explorer is no token. 64 digits could be a key, so they still count. */
 const ADDRESS = /(?<=[/=])0x[0-9a-f]{40}(?![0-9a-z])/gi;
 const PUBLIC_URL = /amazonaws\.com\/PUB-p\d+\/(PublicKey|CRS)\/|^https:\/\/registry\.npmjs\.org\/(@[\w.-]+\/)?[\w.-]+\/-\/[\w.-]+$/;
@@ -65,8 +90,11 @@ export function checkText(text: string, secrets: ReturnType<typeof secretsOf>, o
       if (address) found.push(`the private key of ${address}`);
       else tested.add(n);
     }
-  const urls = [...text.matchAll(TOKEN_URL)].map((m) => /^[^\s"'`<>\\)]*/.exec(text.slice(m.index, m.index + 2_000))![0]);
+  const read = plain(text);
+  const urls = [...read.matchAll(TOKEN_URL)].map((m) => /^[^\s"'`<>\\)]*/.exec(read.slice(m.index, m.index + 2_000))![0]);
   if (urls.some((u) => !PUBLIC_URL.test(u) && u.replace(ADDRESS, "0x").search(TOKEN_URL) >= 0)) found.push("a URL with what looks like an API token");
+  for (const [shape, what] of KNOWN) if (shape.test(text)) found.push(what);
+  if (hasPhrase(text)) found.push("a recovery phrase");
   return [...new Set(found)];
 }
 

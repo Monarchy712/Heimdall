@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
+import { english, generateMnemonic, generatePrivateKey, privateKeyToAddress } from "viem/accounts";
 import { describe, expect, it } from "vitest";
 import { pack } from "../core/pack.js";
 import type { Hex } from "../lib/rpc.js";
@@ -33,6 +33,24 @@ describe("no key and no private RPC URL in a published build (P4-D2)", () => {
   });
   it("finds a key of one of our wallets without any .env", () => {
     expect(run(`k="${key.slice(2)}"`, "assets/a.js", {}, [privateKeyToAddress(key)]).leaks).toEqual([{ file: "assets/a.js", what: `the private key of ${privateKeyToAddress(key).toLowerCase()}` }]);
+  });
+  // Nobody told the search about these: the owner's own wallet, or an account at another service (P7-F).
+  it.each([
+    ["a stranger's key by its name", `PRIVATE_KEY=0x${key.slice(2)}`, "a number that is called a private key"],
+    ["the same in JSON", `{"privateKey":"${key.slice(2)}"}`, "a number that is called a private key"],
+    ["a recovery phrase", `phrase = "${generateMnemonic(english)}"`, "a recovery phrase"],
+    ["a private key file", ["-----BEGIN EC", "PRIVATE KEY-----"].join(" "), "a private key file"],
+    ["a token of GitHub", `ghp${"_"}${token}abcd`, "a token of a known service"],
+    ["a URL with escaped slashes", `{"u":"https:\\/\\/bsc.other.io\\/v2\\/${token}"}`, "a URL with what looks like an API token"],
+    ["a URL with percent signs", encodeURIComponent(`https://bsc.other.io/v2/${token}`), "a URL with what looks like an API token"],
+    ["a URL whose login is the token", `https://${token}@bsc.other.io/`, "a URL with what looks like an API token"],
+  ])("finds %s without any .env", (_what, text, what) => {
+    expect(run(text, "assets/a.js", {}).leaks).toEqual([{ file: "assets/a.js", what }]);
+  });
+  it("the list of recovery words itself is no phrase, and neither are a transaction, a topic or ordinary text", () => {
+    expect(run(`w="${english.join(" ")}"; tx="${key}"; topic: "${key}"; key: "abc"; handleKey("${key}")`, "assets/a.js", {}).leaks).toEqual([]);
+    expect(run("`test test test test test test test future home engine virtual motion`", "assets/a.js", {}).leaks).toEqual([]);
+    expect(run("The holder can end a permission, and the page says who may still read an amount after that.", "a.txt", {}).leaks).toEqual([]);
   });
   it("a page without the licence texts of its packages is not published (P6-C6)", () => {
     const names = ["@fhevm/sdk", "@zama-fhe/sdk", "preact", "viem"];
