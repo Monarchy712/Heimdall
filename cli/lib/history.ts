@@ -32,9 +32,9 @@ export async function checkHistory(rpc: Rpc, acl: Hex, deployBlock: bigint, { tr
   const checks: HistoryCheck["checks"] = [];
   // Load-balanced endpoints mix pruned and archive nodes, so every one of `tries` answers has to be right.
   const all = async (name: string, f: () => Promise<{ ok: boolean; detail: string }>) => {
-    const rs = await Promise.all(
-      Array.from({ length: tries }, () => patient(f, { waitMs }, logsOnly ? isMissingHistory : undefined).catch((e: unknown) => ({ ok: false, detail: errorMessage(e).slice(0, 160) }))),
-    );
+    // One after the other: questions that are asked at once travel in one request, and one machine answers all of them.
+    const rs: { ok: boolean; detail: string }[] = [];
+    for (let i = 0; i < tries; i++) rs.push(await patient(f, { waitMs }, logsOnly ? isMissingHistory : undefined).catch((e: unknown) => ({ ok: false, detail: errorMessage(e).slice(0, 160) })));
     const bad = rs.find((r) => !r.ok);
     checks.push({ name, ok: !bad, detail: (bad ?? rs[0])?.detail ?? "" });
   };

@@ -7,7 +7,8 @@ export function log(event: string, fields: Record<string, unknown> = {}): void {
   const line = JSON.stringify({ t: new Date().toISOString(), event, ...fields }, (_k, v) =>
     typeof v === "bigint" ? v.toString() : v,
   );
-  process.stderr.write(redact(line) + "\n");
+  // GitHub also takes "##[error]..." for a command, anywhere in a line, and the text can come from a provider.
+  process.stderr.write(redact(line).replaceAll("##[", "## [") + "\n");
 }
 
 export const errorMessage = (e: unknown): string => redact(messageOf(e));

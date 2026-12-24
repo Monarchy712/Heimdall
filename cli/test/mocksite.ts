@@ -34,7 +34,7 @@ export function siteOf(w: World, cut: number, change: (path: string, v: any) => 
   };
 }
 
-export const raw = (l: SlimLog): RawLog => ({ blockNumber: `0x${l[0].toString(16)}`, transactionIndex: "0x0", logIndex: `0x${l[2].toString(16)}`, transactionHash: l[3], address: l[4], topics: l[5], data: l[6], blockHash: hashOf(l[0]) });
+export const raw = (l: SlimLog): RawLog => ({ blockNumber: `0x${l[0].toString(16)}`, transactionIndex: `0x${l[1].toString(16)}`, logIndex: `0x${l[2].toString(16)}`, transactionHash: l[3], address: l[4], topics: l[5], data: l[6], blockHash: hashOf(l[0]) });
 const MULTI = parseAbi(["struct Call { address target; bool allowFailure; bytes callData; }", "struct Result { bool success; bytes returnData; }", "function aggregate3(Call[] calls) payable returns (Result[])"]);
 /** A provider that answers from the full history of a world, views included. */
 export function node(name: string, w: World, head: number, o: { contracts?: number | null; rpc?: Partial<Rpc>; lie?: string; disclosures?: (contract: Hex, id: bigint) => Hex | null } = {}): Provider & { asked: number; names: number } {

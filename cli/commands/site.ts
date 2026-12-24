@@ -24,6 +24,7 @@ import type { Source } from "../lib/sources.js";
 import { ACL_STREAM, downloadWindows, readWindows, TOKEN_STREAM, type SlimLog, type Stream } from "../lib/windows.js";
 import { confirmedIn } from "./confirm.js";
 import { basis } from "./scan.js";
+import { tokenStreams } from "./second.js";
 import { downloadEvents } from "./tape.js";
 
 /**
@@ -37,7 +38,14 @@ export class NoAnswer extends SiteError {}
 /** One file of the published site, or null if it does not exist. Any other failure throws. */
 export type Get = (path: string) => Promise<Buffer | null>;
 export const getFrom = (base: string): Get => async (path) => {
-  const r = await fetch(new URL(`${path}?at=${Date.now()}`, base.endsWith("/") ? base : `${base}/`), { cache: "no-store", signal: AbortSignal.timeout(60_000) });
+  const once = () => fetch(new URL(`${path}?at=${Date.now()}`, base.endsWith("/") ? base : `${base}/`), { cache: "no-store", signal: AbortSignal.timeout(60_000) });
+  // One short failure must not cost a run: GitHub starts only a few a day.
+  let r = await once().catch(() => null);
+  for (let i = 1; i < 3 && (!r || r.status >= 500); i++) {
+    await new Promise((ok) => setTimeout(ok, 2_000 * i));
+    r = await (i < 2 ? once().catch(() => null) : once());
+  }
+  if (!r) throw new SiteError(`the published site did not answer for ${path}`);
   if (r.status === 404) return null;
   if (!r.ok) throw new SiteError(`the published site answered HTTP ${r.status} for ${path}`);
   return Buffer.from(await r.arrayBuffer());
@@ -180,16 +188,13 @@ async function tokenEvents(s: Source, old: SlimLog[], fresh: SlimLog[], from: nu
       if (e.kind === "allow") named.add(e.caller);
     }
   const all = [...named].sort();
-  const groups = Array.from({ length: Math.ceil(all.length / NAMED_PER_CALL) }, (_, i) => all.slice(i * NAMED_PER_CALL, (i + 1) * NAMED_PER_CALL));
-  const parts = await pool(groups, s.concurrency, (address) => recent(s, { name: `token-${address[0]!.slice(2, 14)}-${address.length}`, filter: { address, topics: TOKEN_STREAM.filter.topics } }, from, to));
+  const parts = await pool(tokenStreams(all), s.concurrency, (stream) => recent(s, stream, from, to));
   return mergeLogs([], parts.flat());
 }
-/** PublicNode's limit, measured (ADR-011) */
-const NAMED_PER_CALL = 10;
 
 const DISCLOSURES = (): Stream => ({ name: "disclosure", filter: { address: disclosureContracts().map((c) => c.address), topics: [[TOPIC.OPENED, TOPIC.ADDED, TOPIC.CLOSED, TOPIC.CANCELLED]] } });
 const refuse = (wrong: Mismatch[], what: string) => {
-  if (wrong.length) throw new SiteError(`${wrong.length} new ${what}${wrong.length === 1 ? "" : "s"} differ between providers, so nothing is published. First: ${wrong[0]!.event}, ${wrong[0]!.rebuilt}, ${wrong[0]!.chain}`);
+  if (wrong.length) throw new SiteError(`${wrong.length} new ${what}${wrong.length === 1 ? "" : "s"} differ between providers, so nothing is published. First: ${wrong[0]!.event}, ${wrong[0]!.rebuilt}, ${wrong[0]!.chain}. If the next run says the same: run "tape update" and "tape confirm", and push the result`);
 };
 
 export interface JobSources {
@@ -235,7 +240,7 @@ async function askAgain(start: Published, p: JobSources, target: number): Promis
   const last = tape.manifest.pinned.block;
   if (repository === undefined || repository >= last) return;
   const parts = Math.ceil((last - repository) / PART);
-  const from = repository + 1 + (Math.floor(target / 8_000) % parts) * PART;
+  const from = repository + 1 + ((Math.imul(Math.floor(target / 8_000), 2_654_435_761) >>> 8) % parts) * PART;
   const to = Math.min(last, from + PART - 1);
   const mine = tape.logs.filter((l) => l[0] >= from && l[0] <= to);
   const isAcl = (l: SlimLog) => l[4] === low(CHAIN.acl);
@@ -253,6 +258,16 @@ async function askAgain(start: Published, p: JobSources, target: number): Promis
   log("site.askedAgain", { from, to, events: mine.length, by });
 }
 
+/** What is known about the addresses at a block, from two providers. */
+async function metaAt(p: JobSources, all: SlimLog[], old: Tape["meta"], block: number): Promise<Tape["meta"]> {
+  const unknown = toAsk(all, old);
+  const [fresh, again] = await Promise.all([p.builder, p.tokens].map((s) => readMeta(s.rpc, all, BigInt(block), unknown, { concurrency: s.concurrency })));
+  // A contract can answer every provider differently, on purpose. Then it has no name, and the job goes on.
+  for (const t of Object.keys(fresh!.tokens) as Addr[]) if (!isDeepStrictEqual(fresh!.tokens[t], again!.tokens[t])) fresh!.tokens[t] = again!.tokens[t] = { symbol: "", decimals: null };
+  if (!isDeepStrictEqual(fresh, again)) throw new SiteError(`${p.builder.name} and ${p.tokens.name} disagree about which addresses are contracts`);
+  return { contracts: [...new Set([...old.contracts, ...fresh!.contracts])].sort(), tokens: sorted({ ...fresh!.tokens, ...old.tokens }) };
+}
+
 /** The events after the last block of `start`, collected from one provider and confirmed by two others. */
 export async function extend(start: Published, p: JobSources, to?: number): Promise<Published> {
   const old = start.tape;
@@ -267,7 +282,8 @@ export async function extend(start: Published, p: JobSources, to?: number): Prom
   for (const [s, h] of [[p.builder, mine], [p.tokens, theirs]] as const) if (h!.hash !== pinned.hash) throw new SiteError(`${s.name} has another block ${pinned.block} than the published history`);
   await askAgain(start, p, target);
   const disclosures = await moreDisclosures(start.disclosures, p, target);
-  if (target <= pinned.block) return { ...start, disclosures };
+  // Also without new blocks: `startFrom` leaves out what the site knows about addresses of the repository's history.
+  if (target <= pinned.block) return { ...start, disclosures, tape: withMeta(old, await metaAt(p, old.logs, old.meta, pinned.block)) };
 
   const from = pinned.block + 1;
   const built = downloadEvents(p.builder, from, target);
@@ -284,12 +300,7 @@ export async function extend(start: Published, p: JobSources, to?: number): Prom
   log("site.confirmed", { from, to: target, events: logs.length, acl: acl.by, tokens: p.tokens.name });
 
   const all = [...old.logs, ...logs];
-  const unknown = toAsk(all, old.meta);
-  const [fresh, again] = await Promise.all([p.builder, p.tokens].map((s) => readMeta(s.rpc, all, BigInt(target), unknown, { concurrency: s.concurrency })));
-  // A contract can answer every provider differently, on purpose. Then it has no name, and the job goes on.
-  for (const t of Object.keys(fresh!.tokens) as Addr[]) if (!isDeepStrictEqual(fresh!.tokens[t], again!.tokens[t])) fresh!.tokens[t] = again!.tokens[t] = { symbol: "", decimals: null };
-  if (!isDeepStrictEqual(fresh, again)) throw new SiteError(`${p.builder.name} and ${p.tokens.name} disagree about which addresses are contracts`);
-  const meta = { contracts: [...new Set([...old.meta.contracts, ...fresh!.contracts])].sort(), tokens: sorted({ ...fresh!.tokens, ...old.meta.tokens }) };
+  const meta = await metaAt(p, all, old.meta, target);
   const tape = append(old, logs, { block: target, hash: h.hash, timestamp: Number(h.timestamp) }, meta, p.builder.name);
   const last = start.checked.at(-1);
   const now: Checked = { from, to: target, events: logs.length, acl: acl.by, tokens: p.tokens.name };

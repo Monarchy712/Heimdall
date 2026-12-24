@@ -61,8 +61,10 @@ export async function fetchLogsAdaptive(
   let counted = 0;
   if (toBlock < fromBlock) return { logs: out, truncated: false, coveredTo: fromBlock - 1n };
   const full = toBlock - fromBlock + 1n;
-  let window = state.knownGood !== undefined && state.knownGood < full ? state.knownGood : full;
-  if (state.maxRange !== undefined && window > state.maxRange) window = state.maxRange;
+  const most = state.maxRange !== undefined && full > state.maxRange ? state.maxRange : full;
+  // A size that worked is a limit only if a larger one failed. A short window says nothing about longer ones.
+  const best = () => (state.knownBad !== undefined && state.knownGood !== undefined && state.knownGood < most ? state.knownGood : most);
+  let window = best();
   let cursor = fromBlock;
   let retries = 0;
   while (cursor <= toBlock) {
@@ -84,7 +86,7 @@ export async function fetchLogsAdaptive(
       cursor = end + 1n;
       if (opts.cap !== undefined && counted >= opts.cap) return { logs: out, truncated: cursor <= toBlock, coveredTo: end };
       // reuse the largest known-good size
-      window = state.knownGood;
+      window = best();
     } catch (e) {
       state.failures++;
       const msg = errorMessage(e);
